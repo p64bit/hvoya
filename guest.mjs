@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,brand,api,toast,dlg,show,close,setDialogHook,titleBar,stepper,calendar,addMonth,onAction,errorPage,when,shortDate,prettyPhone,urlOf,rootPath,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,plural} from './domain.mjs'
 import {createBooking} from './booking.mjs'
 import {createChat} from './chat.mjs'
 import {openTour} from './tour.mjs'
@@ -104,7 +104,7 @@ function home(){
       </div>
       <div class="ratingPill" aria-label="Рейтинг ${esc(c.reviews.rating)} из 5">
         <strong>★ ${Number(c.reviews.rating||5).toFixed(1)}</strong>
-        <span>${c.reviews.count?c.reviews.count+' оценок':'Проверено'}${c.reviews.source?' · '+esc(c.reviews.source):''}</span>
+        <span>${c.reviews.count?c.reviews.count+' '+plural(c.reviews.count,'оценка','оценки','оценок'):'Проверено'}${c.reviews.source?' · '+esc(c.reviews.source):''}</span>
       </div>
     </div>
     <div class="revGrid">${c.reviews.items.map(it=>`<article class="revCard">
@@ -177,7 +177,8 @@ function renderCards(){
     }catch{}
     const hasFree=available.length>0
     const next=hasFree?(slotDate<=plusDay(today,1)?when(slotDate,today):shortDate(slotDate))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
-    const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}${cardExtras.hot?' (с чаном)':''}`:''
+    const perHead=estTotal&&selected.people>=2?` (≈ ${rub(Math.round(estTotal/selected.people))}/чел.)`:''
+    const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}${cardExtras.hot?' с чаном':''}${perHead}`:''
     return `<article class="card">
       <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
         <img src="${img(r.photo)}" width="1536" height="1024" alt="${esc(r.name)}">

@@ -1,4 +1,5 @@
-import {$,$$,esc,toast} from './ui.mjs'
+import {$,$$,esc,toast,show,titleBar,dlg} from './ui.mjs'
+import {qrSvg} from './qr.mjs'
 import {encodePreset} from './preset.mjs'
 import {initTma,haptic,currentTheme,toggleTheme} from './tma.mjs'
 import {icon} from './icons.mjs'
@@ -22,9 +23,9 @@ const PUBLIC_WEB='https://p64bit.github.io/hvoya/'
 const TG_ROOT='https://t.me/'
 
 const SAMPLES={
-  kedr:{n:'Бани «Кедр»',h:'Бани на дровах с чаном',a:'Казань, ул. Лесная, 14',ph:'+7 (917) 000-00-00',ht:3500,m:'',r1:'Сруб с чаном',p1:2800,r2:'Семейная',p2:2000,r3:'Большая',p3:3600,pc:'KEDR10',pp:10,tour:true},
-  les:{n:'Банька у леса',h:'Тихие срубы с горячей купелью',a:'Екатеринбург, Чусовской тракт, 7 км',ph:'+7 (922) 000-00-00',ht:4000,m:'',r1:'Панорамная',p1:3200,r2:'Берёзовая',p2:2200,r3:'Усадьба',p3:4500,pc:'LES15',pp:15,tour:true},
-  hutor:{n:'Хутор Пар',h:'Сибирская парная и чан на травах',a:'Новосибирск, Заельцовский бор, 3',ph:'+7 (913) 000-00-00',ht:3000,m:'',r1:'Кедровый зал',p1:2600,r2:'Охотничья',p2:2100,r3:'Большой сруб',p3:3800,pc:'PAR10',pp:10,tour:true}
+  kedr:{n:'Бани «Кедр»',h:'Бани на дровах с чаном',a:'Казань, ул. Лесная, 14',ph:'+7 (917) 000-00-00',ht:3500,m:'',r1:'Сруб с чаном',p1:2800,r2:'Семейная',p2:2000,r3:'Большая',p3:3600,pc:'KEDR10',pp:10,rt:4.9,rc:124,tour:true},
+  les:{n:'Банька у леса',h:'Тихие срубы с горячей купелью',a:'Екатеринбург, Чусовской тракт, 7 км',ph:'+7 (922) 000-00-00',ht:4000,m:'',r1:'Панорамная',p1:3200,r2:'Берёзовая',p2:2200,r3:'Усадьба',p3:4500,pc:'LES15',pp:15,rt:4.8,rc:96,tour:true},
+  hutor:{n:'Хутор Пар',h:'Сибирская парная и чан на травах',a:'Новосибирск, Заельцовский бор, 3',ph:'+7 (913) 000-00-00',ht:3000,m:'',r1:'Кедровый зал',p1:2600,r2:'Охотничья',p2:2100,r3:'Большой сруб',p3:3800,pc:'PAR10',pp:10,rt:5.0,rc:62,tour:true}
 }
 
 const BATCH_SAMPLE=[
@@ -57,6 +58,7 @@ function update(){
     r3:fd.get('r3'), p3:fd.get('p3'),
     ht:fd.get('ht'),
     pc:fd.get('pc'), pp:fd.get('pp'),
+    rt:fd.get('rt'), rc:fd.get('rc'),
     t:fd.has('tour')?1:0
   }
   const token=encodePreset(payload)
@@ -234,3 +236,10 @@ $('#copyWeb').onclick=()=>copyText($('#webUrl').textContent,'Веб-ссылка
 $('#copyPitch').onclick=()=>copyText($('#pitchText').textContent,'Сообщение скопировано')
 update()
 parseBatch()
+
+if($('#showBuilderQr'))$('#showBuilderQr').onclick=()=>{
+  const url=$('#tgUrl').textContent
+  const club=String(form.elements.namedItem('n')?.value||'клуба').trim()
+  const svg=qrSvg(url,{fg:'#102f28',bg:'#ffffff',margin:4})
+  show(titleBar('QR-код · '+club)+`<div class="pad flow" style="text-align:center"><div style="background:#fff;padding:14px;border-radius:18px;width:min(240px,100%);margin:0 auto">${svg}</div><p class="sub">Наведите камеру телефона — откроется персональный Telegram Mini App для «${esc(club)}».</p></div>`,'smallDialog')
+}

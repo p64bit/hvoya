@@ -3,6 +3,7 @@ import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
+import {qrSvg} from './qr.mjs'
 initTma({onBack:()=>{
   if(!dlg.open)return
   const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
@@ -430,6 +431,7 @@ function settings(){
         ${b('exportVenueJson',i('download',17)+'Скачать venue.json','outline')}
         ${b('copyClubTg',i('send',17)+'TG-ссылка клуба','light')}
         ${b('copyClubWeb',i('ext',17)+'Веб-ссылка клуба','outline')}
+        ${b('showQr',i('expand',17)+'QR-код для ресепшен','solid')}
       </div>
     </fieldset>`
   $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1></div>
@@ -494,6 +496,59 @@ function switchTab(name){
   page()
   if(name==='calendar')refresh(true)
 }
+
+function clubLinks(){
+  const c=data.config
+  const tok=encodePreset({
+    n:c.name, h:c.headline, a:c.address, ph:c.phone, m:c.map,
+    r1:c.rooms[0]?.name, p1:c.rooms[0]?.weekday,
+    r2:c.rooms[1]?.name, p2:c.rooms[1]?.weekday,
+    r3:c.rooms[2]?.name, p3:c.rooms[2]?.weekday,
+    ht:c.extras.find(e=>e.id==='hot')?.price,
+    pc:c.promo?.enabled?c.promo.code:'', pp:c.promo?.enabled?c.promo.percent:undefined,
+    rt:c.reviews?.enabled?c.reviews.rating:undefined, rc:c.reviews?.enabled?c.reviews.count:undefined,
+    t:c.rooms[0]?.tour===false?0:1
+  })
+  const tg=`https://t.me/hvoya_banya_bot/app${tok?'?startapp='+tok:''}`
+  const web=`https://p64bit.github.io/hvoya/${tok?'?p='+tok:''}`
+  return {tg,web,tok}
+}
+function openQrModal(mode='tg'){
+  const c=data.config, links=clubLinks()
+  const url=mode==='web'?links.web:links.tg
+  const svg=qrSvg(url,{fg:'#102f28',bg:'#ffffff',margin:4})
+  show(titleBar('QR-код для гостей')+`<div class="pad flow qrModal">
+    <div class="modeTabs qrModeTabs">
+      <button type="button" data-qrmode="tg" class="${mode==='tg'?'on':''}">Telegram Mini App</button>
+      <button type="button" data-qrmode="web" class="${mode==='web'?'on':''}">Веб-ссылка</button>
+    </div>
+    <div class="qrCard">
+      <div class="qrFrame">${svg}</div>
+      <strong>${esc(c.name)}</strong>
+      <span>Онлайн-запись · 3D-разрез · расчёт стоимости</span>
+    </div>
+    <p class="dim qrUrlText">${esc(url)}</p>
+    <div class="pair">
+      <button type="button" class="solid" id="dlQrSvg">${i('download',17)} Скачать SVG</button>
+      <button type="button" class="outline" id="printQrTent">${i('ext',17)} Табличка для печати</button>
+    </div>
+  </div>`,'smallDialog')
+  for(const btn of $$('[data-qrmode]',dlg))btn.onclick=()=>openQrModal(btn.dataset.qrmode)
+  $('#dlQrSvg',dlg).onclick=()=>{
+    const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'})
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob);a.download=`qr-${mode}-${c.name.replace(/[^a-zа-яё0-9]+/gi,'-')}.svg`;a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+    toast('QR-код сохранён в SVG')
+  }
+  $('#printQrTent',dlg).onclick=()=>{
+    const tent=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>QR · ${esc(c.name)}</title><style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:400 16px/1.4 system-ui,sans-serif;background:#f7f8f4;color:#152c27}.tent{width:340px;padding:32px 26px;border-radius:24px;background:#fff;border:2px solid #183e35;text-align:center}svg{width:240px;height:240px;display:block;margin:16px auto}h1{margin:0;font-size:28px;color:#183e35}p{margin:8px 0 0;color:#4f6459}@media print{body{background:#fff}.tent{box-shadow:none}}</style></head><body><div class="tent"><h1>${esc(c.name)}</h1><p>Наведите камеру, чтобы выбрать баню и свободное время</p>${svg}<p style="font-size:13px">${mode==='tg'?'Открывается прямо в Telegram':'Открывается по ссылке без установки'}</p></div><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`
+    const blobUrl=URL.createObjectURL(new Blob([tent],{type:'text/html;charset=utf-8'}))
+    window.open(blobUrl,'_blank','noopener')
+    setTimeout(()=>URL.revokeObjectURL(blobUrl),15000)
+  }
+}
+
 onAction(async(act,btn)=>{
   const {value,id,room,minute,step}=btn.dataset
   if(act==='logout'){await api('logout',{});dirty=false;return login()}
@@ -527,20 +582,10 @@ onAction(async(act,btn)=>{
     toast('Файл venue.json скачан')
     return
   }
+  if(act==='showQr'){openQrModal('tg');return}
   if(act==='copyClubTg'||act==='copyClubWeb'){
-    const c=data.config
-    const tok=encodePreset({
-      n:c.name, h:c.headline, a:c.address, ph:c.phone, m:c.map,
-      r1:c.rooms[0]?.name, p1:c.rooms[0]?.weekday,
-      r2:c.rooms[1]?.name, p2:c.rooms[1]?.weekday,
-      r3:c.rooms[2]?.name, p3:c.rooms[2]?.weekday,
-      ht:c.extras.find(e=>e.id==='hot')?.price,
-      pc:c.promo?.enabled?c.promo.code:'', pp:c.promo?.enabled?c.promo.percent:undefined,
-      t:c.rooms[0]?.tour===false?0:1
-    })
-    const link=act==='copyClubTg'
-      ?`https://t.me/hvoya_banya_bot/app${tok?'?startapp='+tok:''}`
-      :`https://p64bit.github.io/hvoya/${tok?'?p='+tok:''}`
+    const {tg,web}=clubLinks()
+    const link=act==='copyClubTg'?tg:web
     return navigator.clipboard?.writeText(link).then(()=>toast(act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована')).catch(()=>toast(link))
   }
   if(act==='copyGuestLink'){

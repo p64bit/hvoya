@@ -197,8 +197,8 @@ export function createBooking(ctx){
       ${bill?lineItems(bill.lines,bill.total):summary(c,r)}
       <p class="dim">До подтверждения время остаётся доступным другим гостям.</p>
     </div><div class="footbar">
-      <div><span class="dim">${bill?hhmm(q.start)+'–'+hhmm(q.start+60*q.duration):hours(q.duration)}</span>
-      <b>${bill?rub(bill.total):low?'от '+rub(low):'Нет мест'}</b></div>
+      <div><span class="dim">${bill?hhmm(q.start)+'–'+hhmm(q.start+60*q.duration):hours(q.duration)}${bill&&q.people>=2?' · ≈ '+rub(Math.round(bill.total/q.people))+'/чел.':''}</span>
+      <b class="perPerson">${bill?rub(bill.total):low?'от '+rub(low):'Нет мест'}</b></div>
       ${b('checkout','Продолжить '+i('arrow',18),'solid',bill?'':'disabled')}
     </div>`,'booking')
     if(preserve){
@@ -228,7 +228,7 @@ function checkout(){
         <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea>
           <div class="noteChips" role="group" aria-label="Быстрые пожелания">${NOTE_CHIPS.map(t=>b('noteChip',esc(t),draft.note.includes(t)?'on':'',`data-value="${esc(t)}" aria-pressed="${draft.note.includes(t)}"`)).join('')}</div>
         </label>
-        ${lineItems(bill.lines,bill.total)}
+        ${lineItems(bill.lines,bill.total)}${q.people>=2?`<p class="sub perHeadNote">На компанию из ${guests(q.people)} выходит примерно <b>${rub(Math.round(bill.total/q.people))} с человека</b>.</p>`:''}
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку имени и телефона для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
       </div>

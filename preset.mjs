@@ -29,6 +29,8 @@ export function encodePreset(obj){
   str('r3',30); num('p3',300,200000)
   num('ht',0,100000)
   str('pc',20); num('pp',1,50)
+  const rtVal=Math.round(Number(obj?.rt)*10)/10;if(Number.isFinite(rtVal)&&rtVal>=1&&rtVal<=5)clean.rt=rtVal
+  num('rc',0,100000)
   if(obj?.t===0||obj?.t===false)clean.t=0
   if(!Object.keys(clean).length)return ''
   return toB64Url(enc.encode(JSON.stringify(clean)))
@@ -62,6 +64,7 @@ export function readPresetFromEnv(search=globalThis.location?.search||'',tgStart
     r3:sp.get('r3')||'', p3:sp.get('p3'),
     ht:sp.get('hot'),
     pc:sp.get('promo')||'', pp:sp.get('disc'),
+    rt:sp.get('rating'), rc:sp.get('reviews'),
     t:sp.get('tour')==='0'?0:1
   }
   const encTok=encodePreset(obj)
@@ -105,6 +108,16 @@ export function applyPreset(baseConfig,preset){
     const code=String(preset.pc).trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g,'').slice(0,20)
     const pct=Math.max(1,Math.min(50,Math.round(Number(preset.pp||10))||10))
     if(code.length>=2)c.promo={enabled:true,code,percent:pct,label:`Скидка ${pct}% на первый визит`}
+  }
+  if(preset.rt!==undefined||preset.rc!==undefined){
+    const rtVal=Math.round(Number(preset.rt)*10)/10
+    const rcVal=Math.round(Number(preset.rc))
+    c.reviews={
+      ...(c.reviews||{enabled:true,rating:4.9,count:84,source:'Яндекс Карты и 2ГИС',items:[]}),
+      enabled:true,
+      ...(Number.isFinite(rtVal)&&rtVal>=1&&rtVal<=5?{rating:rtVal}:{}),
+      ...(Number.isFinite(rcVal)&&rcVal>=0&&rcVal<=100000?{count:rcVal}:{})
+    }
   }
   if(preset.t===0&&c.rooms[0])c.rooms[0].tour=false
   return c

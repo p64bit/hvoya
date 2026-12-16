@@ -1,234 +1,206 @@
-// Zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level L, v1..18).
-const EXP=new Uint8Array(512), LOG=new Uint8Array(256)
-{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=285}for(let i=255;i<512;i++)EXP[i]=EXP[i-255]}
-const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0
-function rsGen(deg){
+// Zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level L, Versions 1..20).
+const GF_EXP=new Uint8Array(512), GF_LOG=new Uint8Array(256)
+for(let x=1,i=0;i<255;i++){GF_EXP[i]=x;GF_LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+for(let i=255;i<512;i++)GF_EXP[i]=GF_EXP[i-255]
+const gfMul=(a,b)=>a&&b?GF_EXP[GF_LOG[a]+GF_LOG[b]]:0
+
+function rsPoly(deg){
   let p=[1]
   for(let i=0;i<deg;i++){
     const next=new Array(p.length+1).fill(0)
-    for(let j=0;j<p.length;j++){next[j]^=p[j];next[j+1]^=mul(p[j],EXP[i])}
+    const root=GF_EXP[i]
+    for(let j=0;j<p.length;j++){
+      next[j]^=p[j]
+      next[j+1]^=gfMul(p[j],root)
+    }
     p=next
   }
   return p
 }
-function rsRem(data,deg){
-  const gen=rsGen(deg), rem=new Uint8Array(deg)
+
+function rsRemainder(data,ecLen){
+  const gen=rsPoly(ecLen)
+  const rem=new Uint8Array(ecLen)
   for(const b of data){
-    const f=b^rem[0]
-    rem.copyWithin(0,1);rem[deg-1]=0
-    if(f)for(let i=0;i<deg;i++)rem[i]^=mul(gen[i+1],f)
+    const factor=b^rem[0]
+    rem.copyWithin(0,1)
+    rem[ecLen-1]=0
+    if(factor)for(let i=0;i<ecLen;i++)rem[i]^=gfMul(gen[i+1],factor)
   }
   return rem
 }
 
-const VER=[
+const VER_L=[
   null,
-  [26,7,1,19,0,0],
-  [44,10,1,34,0,0],
-  [70,15,1,55,0,0],
-  [100,20,1,80,0,0],
-  [134,26,1,108,0,0],
-  [172,18,2,68,0,0],
-  [196,20,2,78,0,0],
-  [242,24,2,97,0,0],
-  [292,30,2,116,0,0],
-  [346,18,2,68,2,69],
-  [404,20,4,81,0,0],
-  [466,24,2,92,2,93],
-  [532,26,4,107,0,0],
-  [581,30,3,115,1,116],
-  [655,22,5,87,1,88],
-  [733,24,5,98,1,99],
-  [815,28,1,107,5,108],
-  [901,30,5,120,1,121]
-]
-const ALIGN=[
-  null,[],[6,18],[6,22],[6,26],[6,30],[6,34],
-  [6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],
-  [6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82]
+  [26,7,1,19,0,0],[44,10,1,34,0,0],[70,15,1,55,0,0],[100,20,1,80,0,0],
+  [134,26,1,108,0,0],[172,18,2,68,0,0],[196,20,2,78,0,0],[242,24,2,97,0,0],
+  [292,30,2,116,0,0],[346,18,2,68,2,69],[404,20,4,81,0,0],[466,24,2,92,2,93],
+  [532,26,4,107,0,0],[581,30,3,115,1,116],[655,22,5,87,1,88],[733,24,5,98,1,99],
+  [815,28,1,107,5,108],[901,30,5,120,1,121],[991,28,3,113,4,114],[1085,28,3,107,5,108]
 ]
 
-function encodeBits(bytes,v){
-  const [total,ec,g1,d1,g2,d2]=VER[v]
-  const cap=g1*d1+g2*d2
-  const bits=[]
-  const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1)}
-  push(4,4)
-  push(bytes.length,v<10?8:16)
-  for(const b of bytes)push(b,8)
-  const maxBits=cap*8
-  const term=Math.min(4,maxBits-bits.length)
-  for(let i=0;i<term;i++)bits.push(0)
-  while(bits.length%8)bits.push(0)
-  const cw=[]
-  for(let i=0;i<bits.length;i+=8){
-    let val=0;for(let k=0;k<8;k++)val=(val<<1)|bits[i+k]
-    cw.push(val)
-  }
-  const pad=[0xEC,0x11]
-  for(let i=0;cw.length<cap;i++)cw.push(pad[i&1])
-  const blocks=[], ecs=[]
-  let off=0
-  for(let i=0;i<g1;i++){const b=cw.slice(off,off+d1);off+=d1;blocks.push(b);ecs.push(rsRem(b,ec))}
-  for(let i=0;i<g2;i++){const b=cw.slice(off,off+d2);off+=d2;blocks.push(b);ecs.push(rsRem(b,ec))}
-  const out=[]
-  const maxD=Math.max(d1,d2)
-  for(let i=0;i<maxD;i++)for(const b of blocks)if(i<b.length)out.push(b[i])
-  for(let i=0;i<ec;i++)for(const e of ecs)out.push(e[i])
-  return out
-}
+const ALIGN=[
+  null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],
+  [6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],
+  [6,30,56,82],[6,30,58,86],[6,34,62,90]
+]
 
 function bchFormat(mask){
   const data=(1<<3)|mask
-  let rem=data<<10
-  for(let i=14;i>=10;i--)if((rem>>i)&1)rem^=0x537<<(i-10)
-  return ((data<<10)|rem)^0x5412
+  let d=data<<10
+  for(let i=4;i>=0;i--)if((d>>(i+10))&1)d^=0x537<<i
+  return ((data<<10)|d)^0x5412
 }
 
-function bchVersion(v){
-  let rem=v<<12
-  for(let i=17;i>=12;i--)if((rem>>i)&1)rem^=0x1F25<<(i-12)
-  return (v<<12)|rem
+function bchVersion(ver){
+  let d=ver<<12
+  for(let i=5;i>=0;i--)if((d>>(i+12))&1)d^=0x1f25<<i
+  return (ver<<12)|d
 }
 
-function buildMatrix(v,codewords){
-  const n=17+v*4
-  const m=Array.from({length:n},()=>new Int8Array(n))
+export function qrMatrix(text){
+  const bytes=new TextEncoder().encode(String(text||''))
+  let ver=0
+  for(let v=1;v<VER_L.length;v++){
+    const [, , g1, d1, g2, d2]=VER_L[v]
+    const capBytes=g1*d1+g2*d2
+    const overheadBits=4+(v<10?8:16)
+    if(overheadBits+bytes.length*8<=capBytes*8){ver=v;break}
+  }
+  if(!ver)throw new Error('Текст слишком длинный для QR-кода')
+
+  const [, ecLen, g1, d1, g2, d2]=VER_L[ver]
+  const dataCap=g1*d1+g2*d2
+  const bits=[]
+  const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1)}
+  push(0b0100,4)
+  push(bytes.length,ver<10?8:16)
+  for(const b of bytes)push(b,8)
+  for(let i=0;i<4&&bits.length<dataCap*8;i++)bits.push(0)
+  while(bits.length%8)bits.push(0)
+  const dataBytes=new Uint8Array(dataCap)
+  for(let i=0;i<bits.length/8;i++){
+    let b=0
+    for(let j=0;j<8;j++)b=(b<<1)|bits[i*8+j]
+    dataBytes[i]=b
+  }
+  const pad=[0xec,0x11]
+  for(let i=bits.length/8,k=0;i<dataCap;i++,k++)dataBytes[i]=pad[k&1]
+
+  const blocks=[], ecs=[]
+  let off=0
+  for(let i=0;i<g1;i++){const blk=dataBytes.subarray(off,off+d1);blocks.push(blk);ecs.push(rsRemainder(blk,ecLen));off+=d1}
+  for(let i=0;i<g2;i++){const blk=dataBytes.subarray(off,off+d2);blocks.push(blk);ecs.push(rsRemainder(blk,ecLen));off+=d2}
+  const maxD=Math.max(d1,d2), finalBytes=[]
+  for(let i=0;i<maxD;i++)for(const blk of blocks)if(i<blk.length)finalBytes.push(blk[i])
+  for(let i=0;i<ecLen;i++)for(const ec of ecs)finalBytes.push(ec[i])
+
+  const n=ver*4+17
+  const mat=Array.from({length:n},()=>new Uint8Array(n))
   const fn=Array.from({length:n},()=>new Uint8Array(n))
-  const set=(r,c,dark,isFn=true)=>{if(r>=0&&c>=0&&r<n&&c<n){m[r][c]=dark?1:-1;if(isFn)fn[r][c]=1}}
+  const setFn=(r,c,v)=>{if(r>=0&&r<n&&c>=0&&c<n){mat[r][c]=v?1:0;fn[r][c]=1}}
+
   const finder=(r0,c0)=>{
     for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++){
+      const r=r0+dr,c=c0+dc
+      if(r<0||r>=n||c<0||c>=n)continue
       const inside=dr>=0&&dr<=6&&dc>=0&&dc<=6
       const dark=inside&&(dr===0||dr===6||dc===0||dc===6||(dr>=2&&dr<=4&&dc>=2&&dc<=4))
-      set(r0+dr,c0+dc,dark)
+      setFn(r,c,dark)
     }
   }
   finder(0,0);finder(0,n-7);finder(n-7,0)
-  for(let i=8;i<n-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
-  const al=ALIGN[v], firstA=al[0], lastA=al[al.length-1]
-  for(const r of al)for(const c of al){
-    if((r===firstA&&c===firstA)||(r===firstA&&c===lastA)||(r===lastA&&c===firstA))continue
+  for(let i=8;i<n-8;i++){setFn(6,i,(i&1)===0);setFn(i,6,(i&1)===0)}
+
+  const pos=ALIGN[ver]
+  for(const r0 of pos)for(const c0 of pos){
+    if((r0===6&&c0===6)||(r0===6&&c0===n-7)||(r0===n-7&&c0===6))continue
     for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
-      set(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1)
+      setFn(r0+dr,c0+dc,Math.abs(dr)===2||Math.abs(dc)===2||(dr===0&&dc===0))
     }
   }
-  set(n-8,8,true)
-  for(let i=0;i<9;i++){if(!fn[8][i])fn[8][i]=1;if(!fn[i][8])fn[i][8]=1}
-  for(let i=0;i<8;i++){fn[8][n-1-i]=1;fn[n-1-i][8]=1}
-  if(v>=7){
-    const bits=bchVersion(v)
+
+  for(let i=0;i<9;i++){if(i!==6){setFn(8,i,0);setFn(i,8,0)}}
+  for(let i=n-8;i<n;i++){setFn(8,i,0);setFn(i,8,0)}
+  setFn(4*ver+9,8,1)
+
+  if(ver>=7){
+    const vbits=bchVersion(ver)
     for(let i=0;i<18;i++){
-      const dark=Boolean((bits>>i)&1)
-      const r=Math.floor(i/3), c=n-11+(i%3)
-      set(r,c,dark);set(c,r,dark)
+      const bit=(vbits>>i)&1, a=Math.floor(i/3), b=n-11+(i%3)
+      setFn(a,b,bit);setFn(b,a,bit)
     }
   }
-  const bitStream=[]
-  for(const cw of codewords)for(let i=7;i>=0;i--)bitStream.push((cw>>i)&1)
-  let bi=0, up=true
+
+  let bi=0
+  const totalBits=finalBytes.length*8
+  let up=true
   for(let col=n-1;col>0;col-=2){
     if(col===6)col--
-    for(let step=0;step<n;step++){
-      const r=up?n-1-step:step
-      for(let k=0;k<2;k++){
-        const c=col-k
-        if(!fn[r][c]){
-          m[r][c]=(bi<bitStream.length?bitStream[bi++]:0)?1:-1
-        }
+    for(let i=0;i<n;i++){
+      const r=up?n-1-i:i
+      for(let dx=0;dx<2;dx++){
+        const c=col-dx
+        if(fn[r][c])continue
+        let bit=0
+        if(bi<totalBits)bit=(finalBytes[bi>>3]>>(7-(bi&7)))&1
+        mat[r][c]=bit
+        bi++
       }
     }
     up=!up
   }
+
   const masks=[
-    (r,c)=>(r+c)%2===0,
-    (r)=>r%2===0,
-    (_,c)=>c%3===0,
-    (r,c)=>(r+c)%3===0,
-    (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,
-    (r,c)=>((r*c)%2+(r*c)%3)===0,
-    (r,c)=>(((r*c)%2+(r*c)%3)%2)===0,
-    (r,c)=>(((r+c)%2+(r*c)%3)%2)===0
+    (r,c)=>(r+c)%2===0,(r)=>r%2===0,(_,c)=>c%3===0,(r,c)=>(r+c)%3===0,
+    (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,(r,c)=>((r*c)%2+(r*c)%3)===0,
+    (r,c)=>(((r*c)%2+(r*c)%3)%2)===0,(r,c)=>(((r+c)%2+(r*c)%3)%2)===0
   ]
-  const applyFormat=(grid,mask)=>{
-    const fmt=bchFormat(mask)
-    const bit=i=>(fmt>>i)&1?1:-1
-    for(let i=0;i<=5;i++)grid[8][i]=bit(14-i)
-    grid[8][7]=bit(8);grid[8][8]=bit(7);grid[7][8]=bit(6)
-    for(let i=0;i<=5;i++)grid[5-i][8]=bit(5-i)
-    for(let i=0;i<8;i++)grid[8][n-1-i]=bit(i)
-    for(let i=0;i<7;i++)grid[n-1-i][8]=bit(14-i)
+  const applyFormat=(m,mask)=>{
+    const f=bchFormat(mask)
+    const c1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]]
+    const c2=[[n-1,8],[n-2,8],[n-3,8],[n-4,8],[n-5,8],[n-6,8],[n-7,8],[8,n-8],[8,n-7],[8,n-6],[8,n-5],[8,n-4],[8,n-3],[8,n-2],[8,n-1]]
+    for(let i=0;i<15;i++){
+      const bit=(f>>(14-i))&1
+      m[c1[i][0]][c1[i][1]]=bit
+      m[c2[i][0]][c2[i][1]]=bit
+    }
   }
-  const score=grid=>{
+  const score=m=>{
     let pen=0, dark=0
     for(let r=0;r<n;r++){
-      let run=1
+      let runR=1,runC=1
       for(let c=0;c<n;c++){
-        if(grid[r][c]===1)dark++
-        if(c>0){if(grid[r][c]===grid[r][c-1])run++;else{if(run>=5)pen+=3+(run-5);run=1}}
+        if(m[r][c])dark++
+        if(c>0){if(m[r][c]===m[r][c-1])runR++;else{if(runR>=5)pen+=runR-2;runR=1}}
+        if(c>0){if(m[c][r]===m[c-1][r])runC++;else{if(runC>=5)pen+=runC-2;runC=1}}
+        if(r<n-1&&c<n-1&&m[r][c]===m[r][c+1]&&m[r][c]===m[r+1][c]&&m[r][c]===m[r+1][c+1])pen+=3
       }
-      if(run>=5)pen+=3+(run-5)
-    }
-    for(let c=0;c<n;c++){
-      let run=1
-      for(let r=1;r<n;r++){
-        if(grid[r][c]===grid[r-1][c])run++;else{if(run>=5)pen+=3+(run-5);run=1}
-      }
-      if(run>=5)pen+=3+(run-5)
-    }
-    for(let r=0;r<n-1;r++)for(let c=0;c<n-1;c++){
-      const v0=grid[r][c]
-      if(v0===grid[r][c+1]&&v0===grid[r+1][c]&&v0===grid[r+1][c+1])pen+=3
-    }
-    const patA=[1,-1,1,1,1,-1,1,-1,-1,-1,-1], patB=[-1,-1,-1,-1,1,-1,1,1,1,-1,1]
-    for(let r=0;r<n;r++)for(let c=0;c<=n-11;c++){
-      let a=1,b=1,va=1,vb=1
-      for(let k=0;k<11;k++){
-        if(grid[r][c+k]!==patA[k])a=0
-        if(grid[r][c+k]!==patB[k])b=0
-        if(grid[c+k][r]!==patA[k])va=0
-        if(grid[c+k][r]!==patB[k])vb=0
-      }
-      if(a||b)pen+=40
-      if(va||vb)pen+=40
+      if(runR>=5)pen+=runR-2
+      if(runC>=5)pen+=runC-2
     }
     const pct=Math.abs(dark*100/(n*n)-50)
     pen+=Math.floor(pct/5)*10
     return pen
   }
-  let best=null, bestPen=Infinity
+
+  let bestMat=null, bestPen=Infinity
   for(let mk=0;mk<8;mk++){
-    const g=m.map((row,r)=>row.map((val,c)=>!fn[r][c]&&masks[mk](r,c)?-val:val))
-    applyFormat(g,mk)
-    const p=score(g)+(mk===2?250:mk===7?120:mk===0?80:0)
-    if(p<bestPen){bestPen=p;best=g}
+    const cand=mat.map((row,r)=>{
+      const out=new Uint8Array(row)
+      for(let c=0;c<n;c++)if(!fn[r][c]&&masks[mk](r,c))out[c]^=1
+      return out
+    })
+    applyFormat(cand,mk)
+    const p=score(cand)
+    if(p<bestPen){bestPen=p;bestMat=cand}
   }
-  return best
+  return bestMat
 }
 
-export function qrMatrix(text){
-  const bytes=new TextEncoder().encode(String(text||''))
-  let version=0
-  for(let v=1;v<VER.length;v++){
-    const [,,g1,d1,g2,d2]=VER[v]
-    const cap=g1*d1+g2*d2
-    const overhead=v<10?2:3
-    if(bytes.length+overhead<=cap){version=v;break}
-  }
-  if(!version)throw new Error('Ссылка слишком длинная для QR-кода')
-  return buildMatrix(version,encodeBits(bytes,version))
-}
-
-export function qrSvg(text,{fg='#183e35',bg='#ffffff',margin=3}={}){
-  const grid=qrMatrix(text), n=grid.length, size=n+margin*2
-  let path=''
-  for(let r=0;r<n;r++){
-    let c=0
-    while(c<n){
-      if(grid[r][c]!==1){c++;continue}
-      const start=c
-      while(c<n&&grid[r][c]===1)c++
-      path+=`M${start+margin} ${r+margin}h${c-start}v1h-${c-start}z`
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR-код"><rect width="${size}" height="${size}" fill="${bg}"/><path d="${path}" fill="${fg}"/></svg>`
+export function qrSvg(text,{fg='#102f28',bg='#ffffff',margin=4}={}){
+  const m=qrMatrix(text), n=m.length, size=n+margin*2
+  let d=''
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r][c])d+=`M${c+margin},${r+margin}h1v1h-1z`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR-код ссылки"><rect width="${size}" height="${size}" fill="${bg}"/><path d="${d}" fill="${fg}"/></svg>`
 }
