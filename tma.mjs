@@ -1,37 +1,119 @@
-// Telegram Mini App & Theme integration. Safely no-ops in ordinary browsers.
+// Telegram Mini App & Theme integration. Zero render-blocking requests in ordinary browsers.
 let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
+let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false
 const THEME_KEY='hvoya-theme:v1'
+const TG_SDK_URL='https://telegram.org/js/telegram-web-app.js'
 
-function detect(){
+function parseHashCtx(){
+  try{
+    const raw=(globalThis.location?.hash||'').replace(/^#/,'')
+    if(!raw||!raw.includes('tgWebApp'))return null
+    const sp=new URLSearchParams(raw)
+    const dataStr=sp.get('tgWebAppData')||''
+    const platform=sp.get('tgWebAppPlatform')||''
+    let themeParams={}
+    try{themeParams=JSON.parse(sp.get('tgWebAppThemeParams')||'{}')||{}}catch{}
+    let user=null, startParam=''
+    if(dataStr){
+      const dp=new URLSearchParams(dataStr)
+      startParam=dp.get('start_param')||''
+      try{user=JSON.parse(dp.get('user')||'null')}catch{}
+    }
+    let colorScheme=''
+    const bg=String(themeParams.bg_color||'').replace('#','')
+    if(/^[0-9a-f]{6}$/i.test(bg)){
+      const r=parseInt(bg.slice(0,2),16), g=parseInt(bg.slice(2,4),16), b=parseInt(bg.slice(4,6),16)
+      colorScheme=(0.299*r+0.587*g+0.114*b)<128?'dark':'light'
+    }
+    if(!dataStr&&!platform&&!colorScheme)return null
+    return {initData:dataStr,platform:platform||'unknown',user,startParam,colorScheme}
+  }catch{return null}
+}
+
+function isTelegramEnv(){
+  const tg=globalThis.Telegram?.WebApp
+  if(tg&&(tg.initData||(tg.platform&&tg.platform!=='unknown')))return true
+  if(globalThis.TelegramWebviewProxy)return true
+  return Boolean(parseHashCtx())
+}
+
+function detectSdk(){
   const tg=globalThis.Telegram?.WebApp
   if(!tg)return null
   const inApp=Boolean(tg.initData||(tg.platform&&tg.platform!=='unknown'))
   return inApp?tg:null
 }
 
+function bindSdk(tg){
+  if(!tg)return
+  tgRef=tg
+  active=true
+  const root=document.documentElement
+  root.classList.add('tma')
+  if(tg.platform)root.dataset.tgPlatform=tg.platform
+  const syncMetrics=()=>{
+    if(tg.viewportStableHeight)root.style.setProperty('--tma-vh',tg.viewportStableHeight+'px')
+    const top=(tg.safeAreaInset?.top||0)+(tg.contentSafeAreaInset?.top||0)
+    const bottom=(tg.safeAreaInset?.bottom||0)+(tg.contentSafeAreaInset?.bottom||0)
+    root.style.setProperty('--tma-top',top+'px')
+    root.style.setProperty('--tma-bottom',bottom+'px')
+  }
+  try{
+    tg.ready()
+    tg.expand()
+    applyTheme(currentTheme(),false)
+    syncMetrics()
+    tg.onEvent?.('viewportChanged',syncMetrics)
+    tg.onEvent?.('safeAreaChanged',syncMetrics)
+    tg.onEvent?.('contentSafeAreaChanged',syncMetrics)
+    if(!themeBound){
+      themeBound=true
+      tg.onEvent?.('themeChanged',()=>{
+        if(!savedTheme()&&(tg.colorScheme==='dark'||tg.colorScheme==='light'))applyTheme(tg.colorScheme,false)
+      })
+    }
+    if(savedBackCb&&tg.BackButton&&!backBound){
+      backBound=true
+      tg.BackButton.onClick(()=>savedBackCb())
+    }
+    if(backVisible)tg.BackButton?.show?.()
+    if(lastMainOpts)syncMainButton(lastMainOpts)
+  }catch{}
+}
+
+function loadSdkAsync(){
+  if(sdkRequested||detectSdk()||typeof document==='undefined')return
+  sdkRequested=true
+  const s=document.createElement('script')
+  s.src=TG_SDK_URL
+  s.async=true
+  s.onload=()=>{const tg=detectSdk();if(tg)bindSdk(tg)}
+  document.head.appendChild(s)
+}
+
 export function isTma(){
   if(initialized)return active
-  return Boolean(detect())
+  return isTelegramEnv()
 }
 
 export function tmaStartParam(){
-  return detect()?.initDataUnsafe?.start_param||''
+  return detectSdk()?.initDataUnsafe?.start_param||parseHashCtx()?.startParam||''
 }
 
 export function tmaUser(){
-  const u=detect()?.initDataUnsafe?.user
+  const u=detectSdk()?.initDataUnsafe?.user||parseHashCtx()?.user
   if(!u)return {name:'',username:'',id:null}
   const name=[u.first_name,u.last_name].filter(Boolean).join(' ').trim()
   return {name,username:u.username||'',id:u.id??null}
 }
 
 export function canRequestPhone(){
-  const tg=tgRef||detect()
+  const tg=tgRef||detectSdk()
   return Boolean(tg&&typeof tg.requestContact==='function')
 }
 
 export function requestTelegramPhone(){
-  const tg=tgRef||detect()
+  const tg=tgRef||detectSdk()
   if(!tg||typeof tg.requestContact!=='function')return Promise.resolve('')
   return new Promise(resolve=>{
     let settled=false
@@ -47,7 +129,7 @@ export function requestTelegramPhone(){
 }
 
 export function haptic(kind='light'){
-  const hf=tgRef?.HapticFeedback||detect()?.HapticFeedback
+  const hf=tgRef?.HapticFeedback||detectSdk()?.HapticFeedback
   if(!hf)return
   try{
     if(kind==='success'||kind==='error'||kind==='warning')hf.notificationOccurred?.(kind)
@@ -56,6 +138,7 @@ export function haptic(kind='light'){
 }
 
 export function syncBackButton(visible){
+  backVisible=Boolean(visible)
   if(!active||!tgRef?.BackButton)return
   try{
     if(visible)tgRef.BackButton.show()
@@ -75,7 +158,7 @@ export function currentTheme(){
   if(cur==='dark'||cur==='light')return cur
   const pref=savedTheme()
   if(pref)return pref
-  const tgScheme=(tgRef||detect())?.colorScheme
+  const tgScheme=(tgRef||detectSdk())?.colorScheme||parseHashCtx()?.colorScheme
   if(tgScheme==='dark'||tgScheme==='light')return tgScheme
   return 'light'
 }
@@ -88,7 +171,7 @@ export function applyTheme(theme,persist=false){
   }
   const meta=document.querySelector('meta[name="theme-color"]')
   if(meta)meta.setAttribute('content',next==='dark'?'#0d1815':'#183e35')
-  const tg=tgRef||detect()
+  const tg=tgRef||detectSdk()
   if(tg){
     try{
       tg.setHeaderColor?.(next==='dark'?'#0d1815':'#183e35')
@@ -107,69 +190,43 @@ export function toggleTheme(){
 
 export function initTheme(){
   applyTheme(currentTheme(),false)
-  const tg=tgRef||detect()
-  if(tg&&!themeBound){
-    themeBound=true
-    try{
-      tg.onEvent?.('themeChanged',()=>{
-        if(!savedTheme()&&(tg.colorScheme==='dark'||tg.colorScheme==='light')){
-          applyTheme(tg.colorScheme,false)
-        }
-      })
-    }catch{}
-  }
   return currentTheme()
 }
 
 export function initTma({onBack}={}){
+  if(onBack)savedBackCb=onBack
   if(initialized){initTheme();return active}
   initialized=true
-  tgRef=detect()
-  active=Boolean(tgRef)
+  const sdk=detectSdk()
+  const hashCtx=parseHashCtx()
+  active=Boolean(sdk||hashCtx||globalThis.TelegramWebviewProxy)
   initTheme()
   if(!active)return false
 
   const root=document.documentElement
   root.classList.add('tma')
-  if(tgRef.platform)root.dataset.tgPlatform=tgRef.platform
+  const plat=sdk?.platform||hashCtx?.platform
+  if(plat&&plat!=='unknown')root.dataset.tgPlatform=plat
 
-  const syncMetrics=()=>{
-    if(tgRef.viewportStableHeight)root.style.setProperty('--tma-vh',tgRef.viewportStableHeight+'px')
-    const top=(tgRef.safeAreaInset?.top||0)+(tgRef.contentSafeAreaInset?.top||0)
-    const bottom=(tgRef.safeAreaInset?.bottom||0)+(tgRef.contentSafeAreaInset?.bottom||0)
-    root.style.setProperty('--tma-top',top+'px')
-    root.style.setProperty('--tma-bottom',bottom+'px')
-  }
-
-  try{
-    tgRef.ready()
-    tgRef.expand()
-    applyTheme(currentTheme(),false)
-    syncMetrics()
-    tgRef.onEvent?.('viewportChanged',syncMetrics)
-    tgRef.onEvent?.('safeAreaChanged',syncMetrics)
-    tgRef.onEvent?.('contentSafeAreaChanged',syncMetrics)
-    if(onBack&&tgRef.BackButton&&!backBound){
-      backBound=true
-      tgRef.BackButton.onClick(()=>onBack())
-    }
-  }catch{}
-
+  if(sdk)bindSdk(sdk)
+  else loadSdkAsync()
   return true
 }
 
 export function hideMainButton(){
   mainHandler=null
-  const mb=(tgRef||detect())?.MainButton
+  lastMainOpts=null
+  const mb=(tgRef||detectSdk())?.MainButton
   if(!mb)return
   try{mb.hideProgress?.();mb.hide?.()}catch{}
 }
 
 export function syncMainButton({text='',enabled=true,visible=true,progress=false,onClick=null}={}){
   if(!isTma())return false
-  const mb=(tgRef||detect())?.MainButton
-  if(!mb)return false
   if(!visible||!text){hideMainButton();return false}
+  lastMainOpts={text,enabled,visible,progress,onClick}
+  const mb=(tgRef||detectSdk())?.MainButton
+  if(!mb)return false
   mainHandler=typeof onClick==='function'?onClick:null
   try{
     if(!mainBound&&typeof mb.onClick==='function'){
