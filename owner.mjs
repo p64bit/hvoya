@@ -1,7 +1,7 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo} from './domain.mjs'
-import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange} from './tma.mjs'
+import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
 onThemeChange(next=>{
@@ -68,7 +68,7 @@ function header(){
   </div></header>
   <div class="ownerQuickBar"><div class="wrap ownerQuickIn">
     ${b('copyGuestLink',i('send',15)+'<span>Скопировать ссылку для гостей</span>','quickLinkBtn')}
-    <a href="${pageHref()}" target="_blank" rel="noopener noreferrer" class="quickLinkBtn primarySite"><span>Открыть полную компьютерную версию</span>${i('ext',15)}</a>
+    ${b('openFullSite',`<span>Открыть полную компьютерную версию</span>${i('ext',15)}`,'quickLinkBtn primarySite')}
   </div></div>`
 }
 function page(){
@@ -661,6 +661,7 @@ onAction(async(act,btn)=>{
     const link=act==='copyClubTg'?tg:web
     return copyText(link,act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована',link)
   }
+  if(act==='openFullSite'){return openExternalUrl(new URL(pageHref(),location.href).href)}
   if(act==='copyGuestLink'){
     const link=new URL(pageHref(),location.href).href
     return copyText(link,'Ссылка для гостей скопирована',link)

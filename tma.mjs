@@ -269,3 +269,14 @@ export function syncMainButton({text='',enabled=true,visible=true,progress=false
     return true
   }catch{return false}
 }
+
+export function openExternalUrl(url){
+  const href=new URL(url,globalThis.location?.href).href
+  const tg=tgRef||detectSdk()
+  if(tg&&typeof tg.openLink==='function'){
+    try{tg.openLink(href);return true}catch{}
+  }
+  const win=globalThis.open?.(href,'_blank','noopener,noreferrer')
+  if(!win&&globalThis.location)globalThis.location.href=href
+  return true
+}

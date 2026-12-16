@@ -2,7 +2,7 @@ import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
-import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange} from './tma.mjs'
+import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl} from './tma.mjs'
 
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
@@ -609,7 +609,7 @@ function syncRoomMedia(r,minD){
           <div class="clubLinks">
             ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
             ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}
-            <a href="${pageHref('owner')}">Кабинет владельца</a>
+            ${b('copyGuestLink','Скопировать ссылку для гостей','textLink')}<a href="${pageHref('owner')}">Кабинет владельца</a>
           </div>
         </div>
       </div>`
@@ -777,7 +777,7 @@ function showMenu(){
     ${b('chat','Помощник по расписанию '+i('chat',18))}
     ${b('mine','Мои брони '+i('book',18))}
     ${b('copyGuestLink','Скопировать ссылку для гостей '+i('send',16))}
-    <a href="${esc(fullUrl)}" target="_blank" rel="noopener noreferrer">Открыть полную компьютерную версию ${i('ext',16)}</a>
+    ${b('openFullSite','Открыть полную компьютерную версию '+i('ext',16),'fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
     ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
     ${b('terms','Условия записи')}
     ${b('install','На главный экран '+i('download',16),'onlyWeb')}
@@ -830,7 +830,7 @@ onAction(async(act,btn,event)=>{
       }else{
         const avail=validStartsFor(r,sel.date,nextDur,busyFromBlocks(r,sel.date,others))
         const wAvail=avail.filter(m=>m%60===0);if(avail.length)last.start=(wAvail[0]??avail[0]), last.duration=nextDur
-        else sel.blocks=[]
+        else sel.blocks=others
       }
       syncPrimaryFromBlocks()
       return updateUI(false)
@@ -869,6 +869,7 @@ onAction(async(act,btn,event)=>{
     const r=activeRoom()
     return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,blocks:sel.blocks.map(x=>({...x})),extras:{...sel.extras}})
   }
+  if(act==='openFullSite'){haptic('light');return openExternalUrl(value||pageHref())}
   if(act==='copyGuestLink'){
     haptic('light')
     const link=new URL(pageHref(),location.href).href
