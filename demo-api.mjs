@@ -49,8 +49,8 @@ function seedInitialDemoBusy(st){
   const sample=[
     {date:d0,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Алексей М.',phone:'+79162014411',source:'site'},
     {date:d0,room:rooms[0]?.id,start:19*60,duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant'},
-    {date:d1,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
-    {date:d1,room:rooms[0]?.id,start:18*60,duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant'},
+    {date:d1,room:rooms[0]?.id,start:14*60,duration:2,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
+    {date:d1,room:rooms[0]?.id,start:19*60,duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant'},
     {date:d1,room:rooms[1]?.id,start:14*60,duration:2,people:2,name:'Игорь С.',phone:'+79265551100',source:'phone'},
     {date:d1,room:rooms[2]?.id,start:15*60,duration:3,people:8,name:'Компания друзей',phone:'+79037774422',source:'site'},
     {date:d2,room:rooms[0]?.id,start:15*60,duration:3,people:4,name:'Дмитрий Р.',phone:'@dmitry_r',source:'site'}

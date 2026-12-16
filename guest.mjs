@@ -227,7 +227,11 @@ function handleCinemaTap(m){
     lastAnimKey='slot-'+m
     return render(false)
   }
-  const covering=availMin.filter(s=>m>=s&&m<s+minD*60)
+  if(sel.start!==null&&m>=sel.start&&m<sel.start+sel.duration*60){
+    toast('Минимум для этой бани · '+minD+' ч')
+    return
+  }
+  const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
   if(covering.length){
     sel.start=covering[covering.length-1]; sel.duration=minD
     lastAnimKey='slot-'+m
