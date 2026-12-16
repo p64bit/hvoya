@@ -1,4 +1,4 @@
-import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath} from './ui.mjs'
+import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones} from './domain.mjs'
 import {initTma,syncBackButton} from './tma.mjs'
@@ -32,7 +32,7 @@ function login(message=''){
     <p class="sub">Управляйте расписанием, ценами и услугами банного клуба.</p>
     <label class="field">Пароль<input type="password" name="password" autocomplete="current-password" maxlength="256" placeholder="Введите пароль" required></label>
     <p class="error" role="alert">${esc(message)}</p>
-    <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button><a class="textLink" href="${rootPath}">Вернуться к гостевой странице</a></form></div>`
+    <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button><a class="textLink" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
   $('#loginForm').onsubmit=async e=>{
     e.preventDefault();const f=e.target,btn=$('[type=submit]',f)
     changeLabel(btn,'Проверяем…')
@@ -45,7 +45,7 @@ function header(){
   const c=data.config
   const head=`<header class="ownerHead"><div class="wrap">${brand(c)}
     <nav>${tabs(nav,current,'tab')}</nav>
-    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}<a href="${rootPath}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
+    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
   </div></header>`
   return head
 }
@@ -285,7 +285,7 @@ let dirty=false
 function settings(){
   const c=data.config,editPrice=current==='prices'
   const card=r=>`<fieldset class="roomEdit">
-    <div class="roomHead"><img alt="" src="${urlOf('assets/'+r.photo+'.webp')}"><h2>${esc(r.name)}</h2>${ck('Принимать брони',r.id+'-enabled',r.enabled)}</div>
+    <div class="roomHead"><img alt="" src="${mediaUrl(r.photo,data.version)}"><h2>${esc(r.name)}</h2>${ck('Принимать брони',r.id+'-enabled',r.enabled)}</div>
     <div class="priceFields">
       ${num('Будни, ₽/ч',r.id+'-weekday',r.weekday,1)}
       ${num('Вечер, ₽/ч',r.id+'-eveningRate',r.eveningRate,1)}
@@ -411,7 +411,7 @@ function photos(){
   const target=[['hero','Главная фотография','Широкий кадр. Основной объект лучше расположить правее центра.'],...data.config.rooms.map(r=>[r.photo,r.name,'Горизонтальный кадр с пропорцией 3 к 2.'])]
   $('#board').innerHTML=`<div class="ownerTitle"><h1>Фотографии</h1></div>
     <div class="photoAdmin">${target.map(([slot,title,hint])=>`<section class="roomEdit" data-slot="${slot}">
-      <h2>${esc(title)}</h2><img src="${urlOf('assets/'+slot+'.webp')}?v=${data.version}" alt="${esc(title)}">
+      <h2>${esc(title)}</h2><img src="${mediaUrl(slot,data.version)}" alt="${esc(title)}">
       <p class="sub">${hint}</p>
       <div class="photoPick"><label class="solid">Заменить<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Заменить · ${esc(title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
       <p class="error" role="alert"></p>
@@ -448,12 +448,13 @@ function photos(){
       try{
         if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>15*1024*1024)throw new Error('Выберите JPG, PNG или WebP до 15 МБ')
         const bitmap=await createImageBitmap(f)
-        const scale=Math.min(1,(slot==='hero'?2048:1440)/bitmap.width,1440/bitmap.height)
+        const maxDim=globalThis.__HVOYA_API__?960:(slot==='hero'?2048:1440)
+        const scale=Math.min(1,maxDim/bitmap.width,maxDim/bitmap.height)
         const canvas=document.createElement('canvas')
         canvas.width=Math.max(1,Math.round(bitmap.width*scale))
         canvas.height=Math.max(1,Math.round(bitmap.height*scale))
         canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
-        const dataUrl=canvas.toDataURL('image/webp',.86)
+        const dataUrl=canvas.toDataURL('image/webp',globalThis.__HVOYA_API__?.78:.86)
         if(!dataUrl.startsWith('data:image/webp'))throw new Error('Для загрузки фото откройте кабинет в Chrome или Edge')
         preview(dataUrl,false)
       }catch(e){if(dlg.open)close();formError(section,e.message||'Не удалось открыть фото')}

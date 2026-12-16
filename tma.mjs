@@ -13,11 +13,36 @@ export function isTma(){
   return Boolean(detect())
 }
 
+export function tmaStartParam(){
+  return detect()?.initDataUnsafe?.start_param||''
+}
+
 export function tmaUser(){
   const u=detect()?.initDataUnsafe?.user
   if(!u)return {name:'',username:'',id:null}
   const name=[u.first_name,u.last_name].filter(Boolean).join(' ').trim()
   return {name,username:u.username||'',id:u.id??null}
+}
+
+export function canRequestPhone(){
+  const tg=tgRef||detect()
+  return Boolean(tg&&typeof tg.requestContact==='function')
+}
+
+export function requestTelegramPhone(){
+  const tg=tgRef||detect()
+  if(!tg||typeof tg.requestContact!=='function')return Promise.resolve('')
+  return new Promise(resolve=>{
+    let settled=false
+    const done=v=>{if(!settled){settled=true;resolve(v||'')}}
+    try{
+      tg.requestContact((ok,payload)=>{
+        const phone=payload?.responseUnsafe?.contact?.phone_number||''
+        done(ok?phone:'')
+      })
+      setTimeout(()=>done(''),15000)
+    }catch{done('')}
+  })
 }
 
 export function haptic(kind='light'){

@@ -1,13 +1,13 @@
-import { $, $$,esc,button as b,iconBtn,brand,api,toast,dlg,show,close,setDialogHook,titleBar,stepper,calendar,addMonth,onAction,errorPage,when,shortDate,prettyPhone,urlOf,rootPath } from './ui.mjs'
+import { $, $$,esc,button as b,iconBtn,brand,api,toast,dlg,show,close,setDialogHook,titleBar,stepper,calendar,addMonth,onAction,errorPage,when,shortDate,prettyPhone,urlOf,rootPath,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote} from './domain.mjs'
 import {createBooking} from './booking.mjs'
 import {createChat} from './chat.mjs'
 import {openTour} from './tour.mjs'
 import {initTma,syncBackButton,isTma} from './tma.mjs'
 const app=$('#app')
 let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', pick=null, install=null
-const img=(id)=>urlOf('assets/'+id+'.webp')
+const img=(id)=>mediaUrl(id,data?.version)
 initTma({onBack:()=>{
   if(!dlg.open)return
   const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
@@ -95,7 +95,7 @@ function home(){
         <div><h3>Связаться</h3>${c.phone?`<a class="mapLink" href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}${b('chat','Помощник по записи '+i('chat',19),'mapLink')}</div>
       </div>
       ${c.locationNote?`<p class="guide">${esc(c.locationNote)}</p>`:''}
-      <div class="footNav">${b('install','На главный экран '+i('download',16),'onlyWeb')}${b('terms','Условия записи')}<a href="${urlOf('owner')}">${i('lock',15)} Вход для владельца</a></div>
+      <div class="footNav">${b('install','На главный экран '+i('download',16),'onlyWeb')}${b('terms','Условия записи')}${data.demo?`<a href="${pageHref('showcase')}">${i('spark',15)} Презентация</a><a href="${urlOf('builder')}">${i('edit',15)} Под свой клуб</a>`:''}<a href="${pageHref('owner')}">${i('lock',15)} Кабинет владельца</a></div>
     </div>
   </footer>
   `
@@ -110,26 +110,33 @@ function renderCards(){
   $('#rooms').dataset.size=String(rooms.length)
   $('#rooms').innerHTML=rooms.map(r=>{
     const lead=minimum(c,r,selected.date)
-    let available=[]
-    try{available=slots(c,data.busy,{...selected,room:r.id,duration:Math.max(lead,selected.duration)},data.now)}catch{}
-    const next=available.length?(selected.date<=plusDay(today,1)?when(selected.date,today):shortDate(selected.date))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
+    const dur=Math.max(lead,selected.duration)
+    let available=[], estTotal=0
+    try{
+      available=slots(c,data.busy,{...selected,room:r.id,duration:dur},data.now)
+      if(available.length)estTotal=Math.min(...available.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:{}}).total))
+    }catch{}
+    const hasFree=available.length>0
+    const next=hasFree?(selected.date<=plusDay(today,1)?when(selected.date,today):shortDate(selected.date))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
+    const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}`:''
     return `<article class="card">
       <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
         <img src="${img(r.photo)}" width="1536" height="1024" alt="${esc(r.name)}">
         <span class="badge">${i('guests',16)} До ${r.capacity} чел.</span>
+        ${r.tour?`<span class="badge3d">${i('cube',14)} 3D</span>`:''}
         <span class="openPhoto">${i('ext',19)}</span>
       </button>
       <div class="cardText">
         <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
-        <p>${esc(r.feature)} · от ${lead} ч</p>
-        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}"`)}<span>${esc(next)}</span></div>
+        <p>${esc(r.feature)} · от ${lead} ч${estLine}</p>
+        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}"`)}<span class="availTag ${hasFree?'isFree':''}">${hasFree?'<i class="liveDot" aria-hidden="true"></i>':''}${esc(next)}</span></div>
       </div>
     </article>`
   }).join('')
 }
 function goTo(id){close();document.getElementById(id)?.scrollIntoView()}
 function showMenu(){
-  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${urlOf('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
+  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${pageHref('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
 }
 function openPicker(key,state=selected,done=null,back=null,limits={}){
   pick={key,copy:{...state},month:state.date,done,back,limits}

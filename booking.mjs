@@ -1,9 +1,9 @@
-import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf } from './ui.mjs'
+import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend} from './domain.mjs'
-import {tmaUser,haptic} from './tma.mjs'
+import {tmaUser,haptic,canRequestPhone,requestTelegramPhone} from './tma.mjs'
 
-const asset=id=>urlOf('assets/'+id+'.webp')
+const asset=id=>mediaUrl(id,ctx.data()?.version)
 const cache='hvoya-receipts:v1'
 const initial=()=>({name:tmaUser().name||'',phone:'',note:'',consent:false})
 const keep=key=>{try{localStorage.setItem(cache,JSON.stringify([key,...stored().filter(k=>k!==key)].slice(0,50)));return true}catch{return false}}
@@ -170,12 +170,12 @@ function checkout(){
     const from=dayOf(q.date)+q.start
     ticket={...q,from,end:from+q.duration*60,roomName:r.name,...bill}
     view='checkout'
-    show(titleBar('Подтвердите бронь','toForm')+`<form id="userForm" autocomplete="on">
+    show(titleBar('Подтвердите бронь','toForm')+`<form id="userForm" autocomplete="on" novalidate>
       <div class="pad flow">
         ${receipt(ticket)}
         ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом календаре. Реальные контакты не нужны.<br>${b('fake','Заполнить тестовыми данными','textLink')}</div>`:''}
         <label class="field">Как вас зовут<input name="name" autocomplete="given-name" placeholder="Имя" maxlength="64" required value="${esc(draft.name)}"></label>
-        <label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}"></label>
+        <label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
         <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea></label>
         ${lineItems(bill.lines,bill.total)}
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку имени и телефона для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
@@ -192,8 +192,9 @@ function checkout(){
     form.onsubmit=async ev=>{
       ev.preventDefault();save()
       if(requestInProgress)return
-      if(!draft.name.trim())return formError(form,'Укажите имя')
-      if(!/^(?:7|8)?\d{10}$/.test(draft.phone.replace(/[()\s+-]/g,'')))return formError(form,'Проверьте номер. Пример +7 (000) 000-00-00')
+      if(!draft.name.trim()){form.elements.namedItem('name')?.focus();return formError(form,'Укажите имя')}
+      if(!/^(?:7|8)?\d{10}$/.test(draft.phone.replace(/[()\s+-]/g,''))){form.elements.namedItem('phone')?.focus();return formError(form,'Проверьте номер. Пример +7 (000) 000-00-00')}
+      if(!draft.consent){form.elements.namedItem('consent')?.focus();return formError(form,'Подтвердите согласие с условиями записи')}
       const sb=$('[type=submit]',form)
       const fetchKey=key
       const sent={...q,...draft,total:bill.total,source:fromChat?'assistant':'site',version:ctx.data().version,key:fetchKey}
@@ -239,7 +240,8 @@ function checkout(){
         <div class="note stack">${receipt(x)}<p>${esc(c.address)}</p></div>
         ${lineItems(x.lines,x.total)}
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
-        ${!x.cancelled?b('ics',i('calendar',19)+'Добавить в календарь','outline wide'):''}
+        ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
+        ${ctx.data().demo?`<a class="outline wide" href="${pageHref('owner')}">${i('lock',17)} Открыть в кабинете владельца</a>`:''}
         ${b('close','Готово','solid wide')}
       </div>`,'booking')
   }
@@ -324,6 +326,22 @@ function checkout(){
       el.elements.namedItem('consent').focus()
     }
     if(act==='ics')return downloadCal()
+    if(act==='tgPhone'){
+      return requestTelegramPhone().then(ph=>{
+        const el=$('#userForm')
+        if(ph&&el){
+          el.elements.namedItem('phone').value=ph.startsWith('+')?ph:'+'+ph
+          el.dispatchEvent(new Event('input',{bubbles:true}))
+          toast('Номер подставлен из Telegram')
+        }else toast('Введите номер вручную')
+      })
+    }
+    if(act==='shareTicket'&&lastBooking){
+      const c=ctx.data().config, x=lastBooking
+      const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}\nАдрес: ${c.address}`
+      if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
+      return navigator.clipboard?.writeText(text).then(()=>toast('Карточка брони скопирована')).catch(()=>toast('Номер брони: '+x.id))
+    }
     if(act==='toBaths')return ctx.goTo('baths')
   }
   return {search,start,mine,detail:details,terms,click}

@@ -2,12 +2,25 @@ import {icon} from './icons.mjs'
 import {dayOf,plusDay,dateLabel,dateOf,weekDay,rub,hhmm,guests,hours} from './domain.mjs'
 export const rootPath=new URL('./',import.meta.url).pathname
 export const urlOf=p=>rootPath+String(p).replace(/^\/+/,'')
+export function pageHref(p=''){
+  const base=p?urlOf(p):rootPath
+  const tok=globalThis.__HVOYA_PRESET_TOKEN__||new URLSearchParams(globalThis.location?.search||'').get('p')||''
+  return tok?base+'?p='+encodeURIComponent(tok):base
+}
+export function mediaUrl(slot,ver,original=false){
+  if(!original&&globalThis.__HVOYA_PHOTO__){
+    const custom=globalThis.__HVOYA_PHOTO__(slot)
+    if(custom)return custom
+  }
+  const q=original?'?original=1':(ver?'?v='+ver:'')
+  return urlOf('assets/'+slot+'.webp')+q
+}
 export const $=(s,el=document)=>el.querySelector(s)
 export const $$=(s,el=document)=>[...el.querySelectorAll(s)]
 export function esc(s){return String(s??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 export const button=(act,html,css='',attr='')=>`<button type="button" class="${css}" data-act="${act}" ${attr}>${html}</button>`
 export const iconBtn=(act,name,title,css='',attr='')=>button(act,icon(name,21),'round '+css,`aria-label="${esc(title)}" title="${esc(title)}" ${attr}`)
-export function brand(c){return `<a class="brand" href="${rootPath}" aria-label="${esc(c.name)} · На главную">${icon('brand',40)}<span>${esc(c.name)}</span></a>`}
+export function brand(c){return `<a class="brand" href="${pageHref()}" aria-label="${esc(c.name)} · На главную">${icon('brand',40)}<span>${esc(c.name)}</span></a>`}
 export const money=n=>rub(n)
 export const when=(date,today)=>date===today?'Сегодня':date===plusDay(today,1)?'Завтра':dateLabel(date,{weekday:'short'})
 export const shortDate=d=>dateLabel(d,{day:'numeric',month:'short'}).replace(/\.$/,'')
