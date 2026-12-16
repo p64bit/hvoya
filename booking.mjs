@@ -4,7 +4,44 @@ import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxPa
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
 const cache='hvoya-receipts:v1'
-const initial=()=>({name:tmaUser().name||'',phone:'',note:'',consent:false})
+const PROFILE_KEY='hvoya-profile:v1'
+export function loadProfile(){
+  const tg=tmaUser()
+  let saved=null
+  try{saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')}catch{}
+  if(saved&&typeof saved==='object'){
+    return {
+      mode:saved.mode==='telegram'?'telegram':'phone',
+      name:saved.name||tg.name||'',
+      phone:saved.phone||'',
+      telegram:saved.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:''),
+      verified:Boolean(saved.verified)
+    }
+  }
+  const hasTg=Boolean(tg.id||tg.username)
+  return {
+    mode:hasTg?'telegram':'phone',
+    name:tg.name||'',
+    phone:'',
+    telegram:tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'',
+    verified:hasTg
+  }
+}
+export function saveProfile(p){
+  const clean={
+    mode:p.mode==='telegram'?'telegram':'phone',
+    name:String(p.name||'').trim().slice(0,64),
+    phone:String(p.phone||'').trim().slice(0,30),
+    telegram:String(p.telegram||'').trim().slice(0,40),
+    verified:Boolean(p.verified)
+  }
+  try{localStorage.setItem(PROFILE_KEY,JSON.stringify(clean))}catch{}
+  return clean
+}
+const initial=()=>{
+  const p=loadProfile()
+  return {contactMode:p.mode,name:p.name,phone:p.phone,telegram:p.telegram,note:'',consent:p.verified}
+}
 const NOTE_CHIPS=['Нужен травяной чай','Затопить пожарче','Будем с детьми','Запарка с эвкалиптом']
 function formatPhoneLive(raw){
   let d=String(raw||'').replace(/\D/g,'')
@@ -213,18 +250,95 @@ export function createBooking(ctx){
       onClick:()=>{if(bill)checkout()}
     })
   }
-function checkout(){
+  function openAuth(defaultMode){
+    hideMainButton()
+    const prof=loadProfile(), tg=tmaUser(), demo=ctx.data()?.demo
+    let mode=defaultMode||prof.mode||(tg.id?'telegram':'phone')
+    let codeSent=false
+    const draw=()=>{
+      const hasTgSession=Boolean(tg.id||tg.username)
+      const tgVal=prof.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'')
+      show(titleBar('Профиль и вход')+`<form id="authForm" class="pad flow" novalidate>
+        <div class="authTabs" role="tablist" aria-label="Способ входа">
+          <button type="button" data-authmode="telegram" class="${mode==='telegram'?'on':''}" role="tab" aria-selected="${mode==='telegram'}">Через Telegram</button>
+          <button type="button" data-authmode="phone" class="${mode==='phone'?'on':''}" role="tab" aria-selected="${mode==='phone'}">По телефону</button>
+        </div>
+        ${mode==='telegram'?`
+          <div class="note">${hasTgSession?`<strong>Telegram подключён</strong><br>${esc(tg.name||'Пользователь')} ${tg.username?'(@'+esc(tg.username)+')':tg.id?'(ID '+tg.id+')':''}`:'Укажите имя и ваш @username в Telegram для подтверждения записи и уведомлений.'}</div>
+          <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||tg.name||'')}"></label>
+          <label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgVal)}"></label>
+          <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" value="${esc(prof.phone)}">${canRequestPhone()?b('tgPhoneAuth',i('phone',15)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
+          <p class="error" role="alert"></p>
+          <button type="submit" class="solid wide">Сохранить профиль Telegram</button>
+        `:`
+          <p class="sub">Сохраните имя и номер телефона, чтобы записываться в 1 касание без повторного ввода.</p>
+          <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||'')}"></label>
+          <label class="field">Номер телефона<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" required value="${esc(prof.phone)}"></label>
+          ${codeSent?`<label class="field">Код подтверждения <em>${demo?'Демо-код: 4821':'Из SMS'}</em><input name="smsCode" inputmode="numeric" maxlength="6" placeholder="4821" value="${demo?'4821':''}"></label>`:''}
+          <p class="error" role="alert"></p>
+          <button type="submit" class="solid wide">${codeSent?'Подтвердить и сохранить':'Получить код и войти'}</button>
+        `}
+        ${prof.verified?`<button type="button" id="logoutProfile" class="textLink">Выйти из профиля</button>`:''}
+      </form>`,'smallDialog')
+      const f=$('#authForm',dlg)
+      for(const tb of $$('[data-authmode]',f))tb.onclick=()=>{haptic('light');mode=tb.dataset.authmode;codeSent=false;draw()}
+      const ph=f.elements.namedItem('phone')
+      if(ph)ph.addEventListener('input',ev=>{if(ev.inputType?.startsWith('delete'))return;const fm=formatPhoneLive(ph.value);if(fm&&fm!==ph.value)ph.value=fm})
+      const tgBtn=$('[data-act="tgPhoneAuth"]',f)
+      if(tgBtn)tgBtn.onclick=async()=>{
+        const got=await requestTelegramPhone()
+        if(got&&ph){ph.value=formatPhoneLive(got)||got;toast('Номер получен из Telegram')}
+      }
+      const lo=$('#logoutProfile',f)
+      if(lo)lo.onclick=()=>{try{localStorage.removeItem(PROFILE_KEY)}catch{};close();ctx.refresh?.();toast('Профиль очищен')}
+      f.onsubmit=ev=>{
+        ev.preventDefault()
+        const fd=new FormData(f), name=String(fd.get('name')||'').trim()
+        if(!name)return formError(f,'Укажите имя')
+        if(mode==='telegram'){
+          let tgh=String(fd.get('telegram')||'').trim()
+          if(!tgh)return formError(f,'Укажите @username в Telegram')
+          if(!/^tg:\d{5,15}$/i.test(tgh)&&!tgh.startsWith('@'))tgh='@'+tgh.replace(/^https?:\/\/t\.me\//i,'')
+          if(!/^tg:\d{5,15}$/i.test(tgh)&&!/^@[a-zA-Z0-9_]{3,32}$/.test(tgh))return formError(f,'Проверьте @username (латиница, от 3 знаков)')
+          saveProfile({mode:'telegram',name,telegram:tgh,phone:String(fd.get('phone')||'').trim(),verified:true})
+          haptic('success');close();ctx.refresh?.();toast('Вход через Telegram выполнен')
+          return
+        }
+        const phone=String(fd.get('phone')||'').trim()
+        if(!/^(?:7|8)?\d{10}$/.test(phone.replace(/[()\s+-]/g,'')))return formError(f,'Проверьте номер: +7 (000) 000-00-00')
+        if(!codeSent){codeSent=true;prof.name=name;prof.phone=phone;haptic('light');draw();toast(demo?'Тестовый код: 4821':'Код отправлен');return}
+        const code=String(fd.get('smsCode')||'').trim()
+        if(code.length<4)return formError(f,'Введите 4-значный код подтверждения')
+        saveProfile({mode:'phone',name,phone,telegram:prof.telegram,verified:true})
+        haptic('success');close();ctx.refresh?.();toast('Телефон подтверждён')
+      }
+    }
+    draw()
+  }
+
+  function checkout(){
     const {config:c,demo}=ctx.data(),r=roomOf(c,q.room)
     const bill=quote(c,q)
     const from=dayOf(q.date)+q.start
     ticket={...q,from,end:from+q.duration*60,roomName:r.name,...bill}
     view='checkout'
+    const tg=tmaUser()
+    const cm=draft.contactMode||'phone'
+    const tgDisplay=draft.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'')
     show(titleBar('Подтвердите бронь','toForm')+`<form id="userForm" autocomplete="on" novalidate>
       <div class="pad flow">
         ${receipt(ticket)}
-        ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом календаре. Реальные контакты не нужны.<br>${b('fake','Заполнить тестовыми данными','textLink')}</div>`:''}
+        ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом расписании. ${b('fake','Заполнить тест','textLink')}</div>`:''}
+        <div class="authTabs" role="tablist" aria-label="Способ связи для записи">
+          <button type="button" data-act="contactMode" data-value="telegram" class="${cm==='telegram'?'on':''}" role="tab" aria-selected="${cm==='telegram'}">Через Telegram</button>
+          <button type="button" data-act="contactMode" data-value="phone" class="${cm==='phone'?'on':''}" role="tab" aria-selected="${cm==='phone'}">По телефону</button>
+        </div>
         <label class="field">Как вас зовут<input name="name" autocomplete="given-name" placeholder="Имя" maxlength="64" required value="${esc(draft.name)}"></label>
-        <label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
+        ${cm==='telegram'
+          ?`<label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgDisplay)}">${tg.id?`<span class="dim">Привязано к вашему Telegram${tg.username?' (@'+esc(tg.username)+')':''}</span>`:''}</label>
+            <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>`
+          :`<label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>`
+        }
         <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea>
           <div class="noteChips" role="group" aria-label="Быстрые пожелания">${NOTE_CHIPS.map(t=>b('noteChip',esc(t),draft.note.includes(t)?'on':'',`data-value="${esc(t)}" aria-pressed="${draft.note.includes(t)}"`)).join('')}</div>
         </label>
@@ -234,7 +348,7 @@ function checkout(){
             <div class="promoHint"><span>${esc(c.promo.label||'Скидка '+c.promo.percent+'%')}</span>${b('quickPromo','Применить '+esc(c.promo.code),'textLink',`data-value="${esc(c.promo.code)}"`)}</div>`
         }</div>`:''}
         ${lineItems(bill.lines,bill.total)}${q.people>=2?`<p class="sub perHeadNote">На ${q.people} чел. выходит примерно <b>${rub(Math.round(bill.total/q.people))} с человека</b>.</p>`:''}
-        <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку имени и телефона для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
+        <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку контакта для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
       </div>
       <div class="footbar"><button class="solid wide" type="submit">${demo?'Подтвердить в демо':'Забронировать'} · ${rub(bill.total)}</button></div>
@@ -244,7 +358,14 @@ function checkout(){
     syncMainButton({text:submitLabel,enabled:true,visible:true,onClick:()=>form.requestSubmit()})
     function save(){
       const fd=new FormData(form)
-      draft={name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),consent:fd.has('consent')}
+      draft={
+        ...draft,
+        name:fd.get('name')??draft.name,
+        phone:fd.has('phone')?fd.get('phone'):draft.phone,
+        telegram:fd.has('telegram')?fd.get('telegram'):draft.telegram,
+        note:fd.get('note')??draft.note,
+        consent:fd.has('consent')
+      }
     }
     const phoneEl=form.elements.namedItem('phone')
     if(phoneEl){
@@ -258,15 +379,24 @@ function checkout(){
     form.onsubmit=async ev=>{
       ev.preventDefault();save()
       if(requestInProgress)return
-      if(!draft.name.trim()){form.elements.namedItem('name')?.focus();return formError(form,'Укажите имя')}
-      if(!/^(?:7|8)?\d{10}$/.test(draft.phone.replace(/[()\s+-]/g,''))){form.elements.namedItem('phone')?.focus();return formError(form,'Проверьте номер. Пример +7 (000) 000-00-00')}
+      if(!String(draft.name||'').trim()){form.elements.namedItem('name')?.focus();return formError(form,'Укажите имя')}
+      let cleanPh=String(draft.phone||'').trim(), cleanTg=String(draft.telegram||'').trim()
+      if(draft.contactMode==='telegram'){
+        if(!cleanTg){form.elements.namedItem('telegram')?.focus();return formError(form,'Укажите @username в Telegram')}
+        if(!/^tg:\d{5,15}$/i.test(cleanTg)&&!cleanTg.startsWith('@'))cleanTg='@'+cleanTg.replace(/^https?:\/\/t\.me\//i,'')
+        if(!/^tg:\d{5,15}$/i.test(cleanTg)&&!/^@[a-zA-Z0-9_]{3,32}$/.test(cleanTg)){form.elements.namedItem('telegram')?.focus();return formError(form,'Проверьте @username в Telegram')}
+        if(cleanPh&&!/^(?:7|8)?\d{10}$/.test(cleanPh.replace(/[()\s+-]/g,''))){form.elements.namedItem('phone')?.focus();return formError(form,'Проверьте номер телефона или оставьте поле пустым')}
+      }else{
+        if(!/^(?:7|8)?\d{10}$/.test(cleanPh.replace(/[()\s+-]/g,''))){form.elements.namedItem('phone')?.focus();return formError(form,'Проверьте номер. Пример +7 (000) 000-00-00')}
+      }
       if(!draft.consent){form.elements.namedItem('consent')?.focus();return formError(form,'Подтвердите согласие с условиями записи')}
       const sb=$('[type=submit]',form)
       const fetchKey=key
-      const sent={...q,...draft,total:bill.total,source:fromChat?'assistant':'site',version:ctx.data().version,key:fetchKey}
+      const sent={...q,name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,total:bill.total,source:fromChat?'assistant':'site',version:ctx.data().version,key:fetchKey}
       requestInProgress=true;changeLabel(sb,'Проверяем время…');syncMainButton({text:'Проверяем время…',enabled:false,visible:true,progress:true})
       try{
         lastBooking=await api('book',sent)
+        saveProfile({mode:draft.contactMode,name:draft.name,phone:cleanPh,telegram:cleanTg,verified:true})
         haptic('success')
         const ok=keep(fetchKey)
         if(form.isConnected)success(lastBooking,ok)
@@ -297,6 +427,7 @@ function checkout(){
       }finally{changeLabel(sb);requestInProgress=false;if(form.isConnected)syncMainButton({text:submitLabel,enabled:true,visible:true,onClick:()=>form.requestSubmit()})}
     }
   }
+
   function success(x,saved){
     hideMainButton()
     const c=ctx.data().config
@@ -475,5 +606,5 @@ function checkout(){
     }
     return checkout()
   }
-  return {search,start,directCheckout,mine,detail:details,terms,click}
+  return {search,start,directCheckout,openAuth,mine,detail:details,terms,click}
 }

@@ -1,14 +1,14 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend} from './domain.mjs'
-import {createBooking} from './booking.mjs'
+import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf} from './domain.mjs'
+import {createBooking,loadProfile} from './booking.mjs'
 import {openTour} from './tour.mjs'
 import {createChat} from './chat.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
 
 const app=$('#app')
-let data, version, today, pick=null, install=null
-let sel={room:'',date:'',people:2,duration:3,start:null,extras:{}}
+let data, version, today, pick=null, install=null, lastAnimKey=''
+let sel={room:'',date:'',people:2,duration:2,start:null,extras:{}}
 const ctx={
   data:()=>data,
   defaults:()=>({date:sel.date,people:sel.people,duration:sel.duration}),
@@ -50,6 +50,23 @@ function activeRoom(){
   return rooms.find(r=>r.id===sel.room)||rooms[0]
 }
 
+function validStartsFor(r,date,dur){
+  const c=data.config
+  try{return slots(c,data.busy,{room:r.id,date,people:sel.people,duration:dur,extras:sel.extras},data.now)}
+  catch{return []}
+}
+
+function isHourOccupied(r,date,m){
+  const c=data.config, day=dayOf(date), from=day+m, end=from+60
+  const prep=sel.extras.hot?Math.max(c.lead,c.hotLead):c.lead
+  if(from<data.now+prep)return true
+  for(const e of data.busy){
+    if(e.room!==r.id)continue
+    if(from<e.to&&end>e.from)return true
+  }
+  return false
+}
+
 function clampSelection(autoPickSlot=true){
   const c=data.config, r=activeRoom()
   if(!r)return []
@@ -62,20 +79,18 @@ function clampSelection(autoPickSlot=true){
     }
   }
   sel.people=Math.max(1,Math.min(sel.people,r.capacity))
-  const minD=minimum(c,r,sel.date), maxD=Math.min(8,c.close-c.open)
+  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
   sel.duration=Math.max(minD,Math.min(sel.duration,maxD))
   if(!r.allowsHot)delete sel.extras.hot
 
-  let avail=[]
-  try{avail=slots(c,data.busy,{room:r.id,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},data.now)}catch{}
+  let avail=validStartsFor(r,sel.date,sel.duration)
 
   if(!avail.length&&autoPickSlot&&sel.date===today){
     for(let k=1;k<=7;k++){
       const nd=plusDay(today,k)
       if(nd>plusDay(today,c.horizon))break
       const ndur=Math.max(minimum(c,r,nd),sel.duration)
-      let nxt=[]
-      try{nxt=slots(c,data.busy,{room:r.id,date:nd,people:sel.people,duration:ndur,extras:sel.extras},data.now)}catch{}
+      const nxt=validStartsFor(r,nd,ndur)
       if(nxt.length){
         sel.date=nd; sel.duration=ndur; avail=nxt; break
       }
@@ -92,35 +107,38 @@ function dayStatusForRoom(d,r){
   const c=data.config
   if(c.closedDays.includes(weekDay(d)))return 'closed'
   const dur=Math.max(minimum(c,r,d),sel.duration)
-  try{
-    const n=slots(c,data.busy,{room:r.id,date:d,people:Math.min(sel.people,r.capacity),duration:dur,extras:sel.extras},data.now).length
-    return n===0?'busy':n<=4?'few':'free'
-  }catch{return 'busy'}
+  const n=validStartsFor(r,d,dur).length
+  return n===0?'busy':n<=4?'few':'free'
 }
 
-function renderDateStrip(r){
-  const c=data.config, maxD=plusDay(today,c.horizon)
-  let first=sel.date===today?today:plusDay(sel.date,-1)
-  if(first<today)first=today
-  if(plusDay(first,5)>maxD)first=plusDay(maxD,-5)
-  if(first<today)first=today
-  return `<div class="dateStrip">${Array.from({length:Math.min(6,c.horizon+1)},(_,k)=>{
-    const d=plusDay(first,k)
-    const st=dayStatusForRoom(d,r)
-    const closed=st==='closed'
-    const lbl=d===today?'Сег':dateLabel(d,{weekday:'short'})
-    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st,`data-value="${d}" aria-label="${dateLabel(d)}" aria-pressed="${sel.date===d}" ${closed?'disabled':''}`)
-  }).join('')}${iconBtn('openCal','calendar','Выбрать другую дату')}</div>`
+function renderDateCarousel(r){
+  const c=data.config, totalDays=Math.min(14,c.horizon+1)
+  const days=Array.from({length:totalDays},(_,k)=>plusDay(today,k))
+  if(!days.includes(sel.date))days.push(sel.date)
+  days.sort()
+  return `<div class="dateCarouselWrap">
+    ${iconBtn('scrollDates','left','Предыдущие дни','carArrow','data-dir="-1"')}
+    <div class="dateCarousel" id="dateCarousel" role="listbox" aria-label="Лента дат">${days.map(d=>{
+      const st=dayStatusForRoom(d,r), closed=st==='closed'
+      const lbl=d===today?'Сег':dateLabel(d,{weekday:'short'})
+      return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st,`data-value="${d}" aria-label="${dateLabel(d)}" aria-selected="${sel.date===d}" ${closed?'disabled':''}`)
+    }).join('')}</div>
+    ${iconBtn('scrollDates','right','Следующие дни','carArrow','data-dir="1"')}
+    ${iconBtn('openCal','calendar','Полный календарь','carCalBtn')}
+  </div>`
 }
 
-function renderScheduleGrid(r,avail){
+function renderCinemaSchedule(r,avail){
   const c=data.config
-  const isWknd=weekend(c,sel.date), evMin=c.evening*60
-  const maxStart=c.close*60-sel.duration*60
+  const isWknd=weekend(c,sel.date), evMin=c.evening*60, minD=minimum(c,r,sel.date)
+  const maxD=Math.min(10,c.close-c.open)
   const hoursList=[]
-  for(let m=c.open*60;m<=maxStart;m+=60)hoursList.push(m)
-  const halfOnly=avail.filter(m=>m%60===30&&!hoursList.includes(m-30))
-  const gridTimes=[...new Set([...hoursList,...halfOnly])].sort((a,b)=>a-b)
+  for(let h=c.open;h<c.close;h++)hoursList.push(h*60)
+
+  const canExtNext=sel.start!==null&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start)
+  const canExtPrev=sel.start!==null&&sel.start-60>=c.open*60&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start-60)
+  const extNextM=canExtNext?sel.start+sel.duration*60:-1
+  const extPrevM=canExtPrev?sel.start-60:-1
 
   const rateNote=isWknd
     ?`Выходной · ${rub(r.weekend)}/ч`
@@ -128,22 +146,94 @@ function renderScheduleGrid(r,avail){
       ?`${rub(r.weekday)}/ч`
       :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`
 
-  const cells=gridTimes.map(m=>{
-    const isFree=avail.includes(m)
-    const isStart=sel.start===m
-    const inRange=sel.start!==null&&m>sel.start&&m<sel.start+sel.duration*60
-    const cls=['slotCell',isStart?'isStart':inRange?'isRange':isFree?'isFree':'isBusy'].join(' ')
-    const costTitle=isFree?rub(quote(c,{room:r.id,date:sel.date,start:m,people:sel.people,duration:sel.duration,extras:sel.extras}).total):'Занято или недоступно'
-    return `<button type="button" class="${cls}" data-act="pickTime" data-value="${m}" ${isFree?'':'disabled'} aria-pressed="${isStart}" title="${esc(costTitle)}"><b>${hhmm(m)}</b>${isStart?`<em>до ${hhmm(m+sel.duration*60)}</em>`:''}</button>`
+  const cells=hoursList.map(m=>{
+    const occupied=isHourOccupied(r,sel.date,m)
+    const inSel=sel.start!==null&&m>=sel.start&&m<sel.start+sel.duration*60
+    const isFirst=sel.start!==null&&m===sel.start
+    const isLast=sel.start!==null&&m===sel.start+(sel.duration-1)*60
+    const isExt=(m===extNextM||m===extPrevM)&&!occupied
+    const canPick=inSel||isExt||(!occupied&&(avail.includes(m)||validStartsFor(r,sel.date,minD).some(s=>m>=s&&m<s+minD*60)))
+
+    const cls=[
+      'slotCell',
+      inSel?'isPicked':occupied?'isBusy':isExt?'isExtend':canPick?'isFree':'isMuted',
+      isFirst?'isFirst':'',
+      isLast?'isLast':''
+    ].filter(Boolean).join(' ')
+
+    let tag=''
+    if(isFirst&&sel.duration>1)tag='начало'
+    else if(isLast&&sel.duration>minD)tag='−1 ч'
+    else if(isLast)tag=`до ${hhmm(m+60)}`
+    else if(isExt)tag='+1 ч'
+    else if(occupied)tag='занято'
+
+    const title=inSel?`Выбрано: ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`
+      :isExt?'Нажмите, чтобы добавить +1 час'
+      :occupied?'Этот час занят'
+      :`Начать с ${hhmm(m)}`
+
+    return `<button type="button" class="${cls}" data-act="cinemaTap" data-value="${m}" ${canPick?'':'disabled'} aria-pressed="${inSel}" title="${esc(title)}"><b>${hhmm(m)}</b>${tag?`<em>${tag}</em>`:''}</button>`
   }).join('')
 
-  const emptyHint=!avail.length?`<div class="emptySlots">На ${dateLabel(sel.date)} свободных окон на ${hours(sel.duration)} нет. Выберите другой день или уменьшите длительность.</div>`:''
+  const emptyHint=!avail.length?`<div class="emptySlots">На ${dateLabel(sel.date)} нет свободного окна на ${hours(sel.duration)}. Выберите другой день или уменьшите длительность.</div>`:''
   return `<div class="schedHead">
     <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
-    <div class="schedLegend"><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
+    <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
   </div>
   ${emptyHint}
-  <div class="schedGrid" role="group" aria-label="Свободные и занятые часы">${cells}</div>`
+  <div class="schedGrid" role="group" aria-label="Выбор часов как в кинотеатре">${cells}</div>
+  <p class="cinemaHint">Нажмите на соседний час (<b>+1 ч</b>) или на крайний выбранный (<b>−1 ч</b>)</p>`
+}
+
+function handleCinemaTap(m){
+  const c=data.config, r=activeRoom()
+  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
+  haptic('light')
+
+  if(sel.start!==null){
+    const endM=sel.start+sel.duration*60
+    if(m===endM&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start)){
+      sel.duration+=1
+      lastAnimKey='slot-'+m
+      return render(false)
+    }
+    if(m===sel.start-60&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(m)){
+      sel.start=m; sel.duration+=1
+      lastAnimKey='slot-'+m
+      return render(false)
+    }
+    if(m===endM-60&&sel.duration>minD){
+      sel.duration-=1
+      lastAnimKey='slot-'+(sel.start+(sel.duration-1)*60)
+      return render(false)
+    }
+    if(m===sel.start&&sel.duration>minD){
+      sel.start+=60; sel.duration-=1
+      lastAnimKey='slot-'+sel.start
+      return render(false)
+    }
+  }
+
+  const availCur=validStartsFor(r,sel.date,sel.duration)
+  if(availCur.includes(m)){
+    sel.start=m
+    lastAnimKey='slot-'+m
+    return render(false)
+  }
+  const availMin=validStartsFor(r,sel.date,minD)
+  if(availMin.includes(m)){
+    sel.start=m; sel.duration=minD
+    lastAnimKey='slot-'+m
+    return render(false)
+  }
+  const covering=availMin.filter(s=>m>=s&&m<s+minD*60)
+  if(covering.length){
+    sel.start=covering[covering.length-1]; sel.duration=minD
+    lastAnimKey='slot-'+m
+    return render(false)
+  }
+  toast('На этот час нельзя собрать сеанс от '+minD+' ч')
 }
 
 function renderExtrasRow(r){
@@ -159,21 +249,23 @@ function renderExtrasRow(r){
 function render(autoPickSlot=false){
   const c=data.config, rooms=c.rooms.filter(r=>r.enabled), r=activeRoom()
   if(!r)return
+  const prevScroll=$('#dateCarousel')?.scrollLeft||0
   const avail=clampSelection(autoPickSlot)
-  const minD=minimum(c,r,sel.date), maxD=Math.min(6,c.close-c.open)
-  const durOpts=[]
-  for(let h=minD;h<=Math.min(maxD,minD+3);h++)durOpts.push(h)
-  if(!durOpts.includes(sel.duration))durOpts.push(sel.duration)
-  durOpts.sort((a,b)=>a-b)
+  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
+  const durOpts=[2,3,4,5,6].filter(h=>h<=maxD)
+  if(sel.duration>6&&!durOpts.includes(sel.duration))durOpts.push(sel.duration)
 
   const bill=sel.start!==null?quote(c,{room:r.id,date:sel.date,start:sel.start,people:sel.people,duration:sel.duration,extras:sel.extras}):null
   const mineCount=savedBookingCount()
+  const prof=loadProfile()
+  const authLabel=prof.verified?(prof.name.split(' ')[0]||prof.telegram||'Профиль'):'Войти'
   document.title=c.name+' · Онлайн-запись'
 
   app.innerHTML=`<header class="appBar">
     <div class="wrap appBarIn">
       <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)} · ${esc(c.address.split(',')[0])}</span></div>
       <div class="inline topBtns">
+        ${b('auth',i('guests',16)+`<span>${esc(authLabel)}</span>`,prof.verified?'authPill verifiedPill':'authPill')}
         ${b('chat',i('chat',18)+'<span>Помощник</span>','deskOnlyBtn')}
         ${b('mine',i('book',18)+'<span>Мои брони</span>','deskOnlyBtn')}
         ${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}
@@ -226,7 +318,7 @@ function render(autoPickSlot=false){
           <h2>Дата и параметры</h2>
           <span class="monthLbl">${dateLabel(sel.date,{month:'long'})}</span>
         </div>
-        ${renderDateStrip(r)}
+        ${renderDateCarousel(r)}
         <div class="ctrlRow">
           <div class="ctrlBox">
             <span class="ctrlLbl">Гости</span>
@@ -237,8 +329,11 @@ function render(autoPickSlot=false){
             </div>
           </div>
           <div class="ctrlBox durBox">
-            <span class="ctrlLbl">Длительность</span>
-            <div class="durPills">${durOpts.map(h=>b('pickDur',h+' ч',sel.duration===h?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${sel.duration===h}"`)).join('')}</div>
+            <span class="ctrlLbl">Длительность${minD>2?` <em class="minNote">от ${minD} ч</em>`:''}</span>
+            <div class="durPills">${durOpts.map(h=>{
+              const dis=h<minD
+              return b('pickDur',h+' ч',sel.duration===h?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${sel.duration===h}" ${dis?`disabled title="Минимум ${minD} ч на эту дату"`:''}`)
+            }).join('')}</div>
           </div>
         </div>
       </div>
@@ -247,9 +342,9 @@ function render(autoPickSlot=false){
         <div class="blockHead">
           <span class="stepNum">2</span>
           <h2>Время посещения</h2>
-          ${sel.start!==null?`<span class="pickedTag">${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}</span>`:''}
+          ${sel.start!==null?`<span class="pickedTag">${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)} · ${hours(sel.duration)}</span>`:''}
         </div>
-        ${renderScheduleGrid(r,avail)}
+        ${renderCinemaSchedule(r,avail)}
       </div>
 
       <div class="paneBlock">
@@ -284,6 +379,19 @@ function render(autoPickSlot=false){
     ${b('chat',`${i('chat',20)}<span>Помощник</span>`,'tabBtn')}
     ${b('mine',`${i('book',20)}<span>Брони</span><em id="tabMineCount" class="tabBadge" ${mineCount?'':'hidden'}>${mineCount>9?'9+':mineCount}</em>`,'tabBtn')}
   </nav>`
+
+  const car=$('#dateCarousel')
+  if(car){
+    car.scrollLeft=prevScroll
+    const onBtn=$('.on',car)
+    if(onBtn)onBtn.scrollIntoView({inline:'center',block:'nearest',behavior:prevScroll?'smooth':'instant'})
+  }
+  if(lastAnimKey&&lastAnimKey.startsWith('slot-')){
+    const m=lastAnimKey.slice(5)
+    const el=$(`.slotCell[data-value="${m}"]`)
+    if(el){el.classList.add('justPopped');setTimeout(()=>el.classList.remove('justPopped'),280)}
+    lastAnimKey=''
+  }
 }
 
 function goTo(id){close();document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
@@ -311,7 +419,7 @@ function drawPicker(){
 }
 
 function showMenu(){
-  const c=data.config
+  const c=data.config, prof=loadProfile()
   show(titleBar(c.name)+`<div class="pad flow menuList">
     <div class="note stack">
       <strong>${esc(c.address)}</strong>
@@ -319,6 +427,7 @@ function showMenu(){
       ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
       ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть на карте ${i('ext',14)}</a>`:''}
     </div>
+    ${b('auth',(prof.verified?'Профиль: '+esc(prof.name):'Войти через Telegram / телефон')+' '+i('guests',18))}
     ${b('chat','Помощник по расписанию '+i('chat',18))}
     ${b('mine','Мои брони '+i('book',18))}
     ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
@@ -351,11 +460,16 @@ async function load(paint=true){
 }
 
 onAction(async(act,btn,event)=>{
-  const {value,room,step,delta,id}=btn.dataset
+  const {value,room,step,delta,id,dir}=btn.dataset
   if(act==='pickRoom'){haptic('light');sel.room=room;sel.start=null;return render(true)}
   if(act==='pickDay'){haptic('light');sel.date=value;sel.start=null;return render(true)}
+  if(act==='scrollDates'){
+    const car=$('#dateCarousel')
+    if(car)car.scrollBy({left:Number(dir||1)*190,behavior:'smooth'})
+    return
+  }
   if(act==='pickDur'){haptic('light');sel.duration=+value;return render(true)}
-  if(act==='pickTime'){haptic('light');sel.start=+value;return render(false)}
+  if(act==='cinemaTap')return handleCinemaTap(+value)
   if(act==='guestsStep'){
     haptic('light')
     const r=activeRoom()
@@ -376,6 +490,7 @@ onAction(async(act,btn,event)=>{
     const r=activeRoom()
     return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,extras:{...sel.extras}})
   }
+  if(act==='auth'){haptic('light');return book.openAuth()}
   if(act==='toggleTheme'){
     const next=toggleTheme()
     const tb=$('.themeBtn')

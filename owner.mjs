@@ -293,8 +293,8 @@ function viewEntry(id){
   if(!x){close();toast('Запись уже обновлена');return}
   focusEntry=id
   const isBooking=x.kind==='booking'
-  const tgPhoneLink=x.phone?`https://t.me/${encodeURIComponent(x.phone)}`:''
-  const details=isBooking?`${receipt(x)}<div class="note stack"><div><strong>${esc(x.name)}</strong><br><a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a></div><div class="contactBtns"><a class="light" href="tel:${esc(x.phone)}">${i('phone',16)} Позвонить</a>${tgPhoneLink?`<a class="light" href="${tgPhoneLink}" target="_blank" rel="noopener noreferrer">${i('chat',16)} Telegram</a>`:''}</div></div>
+  const isTgOnly=x.phone&&(String(x.phone).startsWith('@')||String(x.phone).startsWith('tg:'));const tgPhoneLink=x.phone?(String(x.phone).startsWith('@')?`https://t.me/${encodeURIComponent(x.phone.slice(1))}`:String(x.phone).startsWith('tg:')?'':`https://t.me/${encodeURIComponent(x.phone)}`):''
+  const details=isBooking?`${receipt(x)}<div class="note stack"><div><strong>${esc(x.name)}</strong><br>${isTgOnly?`<span>Telegram: ${esc(x.phone)}</span>`:`<a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a>`}</div><div class="contactBtns">${!isTgOnly?`<a class="light" href="tel:${esc(x.phone)}">${i('phone',16)} Позвонить</a>`:""}${tgPhoneLink?`<a class="light" href="${tgPhoneLink}" target="_blank" rel="noopener noreferrer">${i('chat',16)} Telegram</a>`:''}</div></div>
     ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)}${x.promo?' · Промокод '+esc(x.promo):''} · № ${esc(x.id)}</p>`:
     `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
   show(titleBar(x.cancelled?'Отменено':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">

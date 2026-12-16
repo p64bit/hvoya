@@ -18,6 +18,14 @@ function cleanPhone(str){
   ensure(/^7\d{10}$/.test(d),'Укажите телефон с кодом +7 и десятью цифрами')
   return '+'+d
 }
+function cleanTelegram(str){
+  let s=String(str||'').trim()
+  if(!s)return ''
+  if(/^tg:\d{5,15}$/i.test(s))return 'tg:'+s.slice(3)
+  s=s.replace(/^https?:\/\/t\.me\//i,'').replace(/^@+/,'')
+  ensure(/^[a-zA-Z0-9_]{3,32}$/.test(s),'Укажите корректный @username в Telegram')
+  return '@'+s
+}
 function loadPhotos(){
   try{return JSON.parse(localStorage.getItem(PHOTO_KEY)||'{}')||{}}catch{return {}}
 }
@@ -30,7 +38,35 @@ function loadState(){
     const raw=JSON.parse(localStorage.getItem(KEY)||'null')
     if(raw&&raw.config&&Array.isArray(raw.entries))return raw
   }catch{}
-  return {config:structuredClone(seedConfig),version:1,entries:[]}
+  const st={config:structuredClone(seedConfig),version:1,entries:[]}
+  seedInitialDemoBusy(st)
+  return st
+}
+function seedInitialDemoBusy(st){
+  const c=st.config, now=localNow(c.timezone,Date.now())
+  const d0=dateOf(now), d1=plusDay(d0,1), d2=plusDay(d0,2)
+  const rooms=c.rooms.filter(r=>r.enabled)
+  const sample=[
+    {date:d0,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Алексей М.',phone:'+79162014411',source:'site'},
+    {date:d0,room:rooms[0]?.id,start:19*60,duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant'},
+    {date:d1,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
+    {date:d1,room:rooms[0]?.id,start:18*60,duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant'},
+    {date:d1,room:rooms[1]?.id,start:14*60,duration:2,people:2,name:'Игорь С.',phone:'+79265551100',source:'phone'},
+    {date:d1,room:rooms[2]?.id,start:15*60,duration:3,people:8,name:'Компания друзей',phone:'+79037774422',source:'site'},
+    {date:d2,room:rooms[0]?.id,start:15*60,duration:3,people:4,name:'Дмитрий Р.',phone:'@dmitry_r',source:'site'}
+  ]
+  for(const it of sample){
+    if(!it.room)continue
+    const rObj=roomOf(c,it.room)
+    if(!rObj?.enabled)continue
+    const dur=Math.max(it.duration,minimum(c,rObj,it.date))
+    const ppl=Math.min(it.people,rObj.capacity)
+    const busy=st.entries.filter(e=>!e.cancelled).map(e=>({room:e.room,from:e.from,to:e.to}))
+    try{
+      const rec=verify(c,busy,{room:it.room,date:it.date,start:it.start,people:ppl,duration:dur,extras:{},promo:''},now,{staff:true})
+      st.entries.push({...rec,id:rndId(),clientKey:'demo-seed-'+rndId(),name:it.name,phone:it.phone,note:'',kind:'booking',source:it.source,created:Date.now()-3600000,revision:1,cancelled:false})
+    }catch{}
+  }
 }
 function saveState(st){
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
@@ -77,7 +113,7 @@ async function handleApi(route,data){
     const rec=verify(c,busy,data,now,{staff})
     if(data.total!==rec.total)fail('Цена изменилась. Проверьте итог.',409)
     if(!staff&&data.consent!==true)fail('Подтвердите условия записи',400)
-    const entry={...rec,id:rndId(),clientKey:data.key||crypto.randomUUID(),name:String(data.name||'').trim().slice(0,64),phone:cleanPhone(data.phone),note:String(data.note||'').trim().slice(0,300),kind:'booking',source:staff?'phone':data.source==='assistant'?'assistant':'site',created:Date.now(),revision:1,cancelled:false}
+    const entry={...rec,id:rndId(),clientKey:data.key||crypto.randomUUID(),name:String(data.name||'').trim().slice(0,64),phone:String(data.phone||'').trim()?cleanPhone(data.phone):cleanTelegram(data.telegram),telegram:String(data.telegram||'').trim()?cleanTelegram(data.telegram):'',note:String(data.note||'').trim().slice(0,300),kind:'booking',source:staff?'phone':data.source==='assistant'?'assistant':'site',created:Date.now(),revision:1,cancelled:false}
     st.entries.push(entry);saveState(st);return safePublic(entry)
   }
   if(route.startsWith('owner/')&&!isStaff())fail('Войдите в кабинет владельца',401)

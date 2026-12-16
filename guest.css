@@ -206,3 +206,75 @@
   .rTab span{font-size:10px}
   .schedGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* === V3: Cinema-Style Hourly Picker, Smooth Date Carousel, Auth Tabs & Fixed .addon Cards === */
+@keyframes slotPop{0%{transform:scale(.92)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
+@keyframes softReveal{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.authPill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--white);color:var(--ink);font-size:13px;font-weight:550;max-width:128px;transition:transform .16s var(--ease),border-color .16s,background .16s}
+.authPill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.authPill.verifiedPill{border-color:rgba(169,132,86,.45)}
+.authPill:hover{border-color:var(--smoke)}
+
+.authTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.authTabs button{min-height:36px;border-radius:9px;font-size:13.5px;font-weight:560;color:var(--smoke);text-align:center;transition:background .2s var(--ease),color .2s,transform .14s}
+.authTabs button.on{background:var(--white);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+[data-theme="dark"] .authTabs button.on{background:#23252A;color:#F5F5F7;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+
+.dateCarouselWrap{display:grid;grid-template-columns:28px minmax(0,1fr) 28px 38px;gap:5px;align-items:stretch}
+.dateCarousel{display:flex;gap:5px;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px}
+.dateCarousel::-webkit-scrollbar{display:none}
+.dateCarousel button{flex:0 0 50px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:11px;min-height:54px;background:var(--linen);padding:5px 2px;transition:transform .18s var(--ease),background .2s var(--ease),border-color .2s,color .2s}
+.dateCarousel button span{font-size:11px;color:var(--smoke);text-transform:capitalize}
+.dateCarousel button b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.dateCarousel button.on{background:var(--cta-bg);border-color:var(--cta-bg);color:var(--cta-ink);transform:translateY(-1px)}
+.dateCarousel button.on span{color:inherit;opacity:.75}
+.dateCarousel button.on .stripDot{background:var(--cta-ink)}
+.carArrow,.carCalBtn{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--linen);color:var(--ink);transition:background .16s,transform .14s}
+.carArrow:hover,.carCalBtn:hover{background:var(--soft)}
+
+.minNote{font-style:normal;font-size:11px;color:var(--accent);margin-left:4px;font-weight:560}
+.durPills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.durBtn{transition:background .18s var(--ease),color .18s,transform .14s var(--ease),border-color .16s}
+.durBtn:active:not(:disabled){transform:scale(.94)}
+
+.lgSel{width:8px;height:8px;border-radius:3px;display:inline-block;background:var(--cta-bg)}
+.slotCell{transition:background .18s var(--ease),color .18s,border-color .18s,transform .16s var(--ease),box-shadow .18s}
+.slotCell.justPopped{animation:slotPop .26s var(--ease)}
+.slotCell.isPicked{background:var(--cta-bg);border-color:var(--cta-bg);color:var(--cta-ink);box-shadow:0 3px 12px rgba(0,0,0,.16)}
+.slotCell.isPicked em{opacity:.72;font-weight:520}
+.slotCell.isExtend{background:var(--linen);border:1px dashed var(--accent);color:var(--ink)}
+.slotCell.isExtend em{color:var(--accent);font-weight:600;opacity:1}
+.slotCell.isExtend:hover{background:var(--soft);transform:translateY(-1px)}
+.slotCell.isMuted{opacity:.48;color:var(--smoke)}
+.slotCell.isBusy{opacity:.42;background:repeating-linear-gradient(135deg,transparent,transparent 4px,var(--line) 4px,var(--line) 8px);color:var(--smoke);text-decoration:line-through}
+.slotCell.isBusy em{text-decoration:none;font-size:9.5px;opacity:.75}
+.cinemaHint{font-size:11.5px;color:var(--smoke);text-align:center;margin-top:2px}
+.cinemaHint b{color:var(--ink);font-weight:580}
+
+.roomVisual img{animation:softReveal .28s var(--ease)}
+.exPill,.rTab{transition:background .18s var(--ease),color .18s,border-color .18s,transform .15s var(--ease)}
+.exPill:active,.rTab:active{transform:scale(.96)}
+
+/* FIXED Screenshot 1: Crisp .addon horizontal cards inside Booking Modal */
+.sectionText{font:600 14.5px/1.25 Onest,sans-serif;color:var(--ink);margin-bottom:4px}
+.addon{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:var(--linen);margin-top:8px;transition:border-color .18s,background .18s}
+.addon>.ic{color:var(--accent);flex-shrink:0}
+.addon>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.addon strong{display:block;font-size:14.5px;font-weight:560;line-height:1.25;color:var(--ink)}
+.addon small{display:block;font-size:12.5px;color:var(--smoke);line-height:1.25;font-variant-numeric:tabular-nums}
+.addon:has(.toggle[aria-checked="true"]){border-color:var(--accent)}
+.toggle{transition:background .2s var(--ease)}
+.toggle::after{transition:transform .22s var(--ease),background .2s}
+.stepper .round{transition:transform .14s var(--ease),background .16s}
+.stepper .round:active:not(:disabled){transform:scale(.9)}
+
+@media(max-width:860px){
+  .dateCarouselWrap{grid-template-columns:24px minmax(0,1fr) 24px 36px;gap:4px}
+  .dateCarousel button{flex:0 0 46px;min-height:50px}
+  .durPills{min-width:196px}
+  .authPill{min-height:34px;padding:5px 9px;font-size:12.5px;max-width:104px}
+}
+@media(prefers-reduced-motion:reduce){
+  .slotCell,.dateCarousel button,.roomVisual img,.durBtn,.exPill,.rTab{animation:none!important;transition:none!important}
+}
