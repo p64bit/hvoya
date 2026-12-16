@@ -172,7 +172,7 @@ function dayGrid(c,events){
 }
 function listDay(d,all=false){
   const items=entriesOn(d).filter(x=>all||!x.cancelled)
-  if(!items.length)return `<div class="emptyDay"><strong>На эту дату записей нет</strong><p>Брони гостей и записи по телефону появятся здесь.</p></div>`
+  if(!items.length)return `<div class="emptyDay"><strong>На эту дату записей нет</strong><p>Брони гостей и записи по телефону появятся здесь.</p>${globalThis.__HVOYA_API__?`<div style="margin-top:14px">${b('seedDemo',i('spark',16)+'Заполнить пример дня и недели','solid')}</div>`:''}</div>`
   return `<div class="entryList">${items.map(x=>entryButton(x,`<div><b>${hhmm(x.start)}–${hhmm(x.end-dayOf(x.date))}</b><small>${esc(x.roomName)}</small></div>
     <div><b>${esc(title(x))}</b><small>${x.cancelled?'Отменена':origin(x)}${x.people?' · '+guests(x.people):''}</small></div>
     <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
@@ -211,7 +211,7 @@ function calendarPage(){
       <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
     :`<div class="emptyDay"><strong>Ничего не найдено</strong><p>По запросу «${esc(searchQuery.trim())}» записей нет.</p>${b('clearSearch','Сбросить поиск','outline')}</div>`
   ):''
-  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${globalThis.__HVOYA_API__?b('resetDemo',i('refresh',16)+'Сбросить демо','outline'):''}${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${globalThis.__HVOYA_API__?b('seedDemo',i('spark',16)+'Заполнить пример','light')+b('resetDemo',i('refresh',16)+'Сбросить демо','outline'):''}${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
   ${kpiStrip(c,d,sc)}
   ${switcher()}
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
@@ -557,6 +557,13 @@ onAction(async(act,btn)=>{
   if(act==='sync')return refresh()
   if(act==='exportCsv')return exportCsv()
   if(act==='clearSearch'){searchQuery='';return calendarPage()}
+  if(act==='seedDemo'){
+    const res=await api('owner/seed',{date:selected})
+    searchQuery='';scope='all';channelScope='all'
+    await refresh()
+    toast(res.added?'Добавлено записей для примера: '+res.added:'Примерные записи уже есть в расписании')
+    return
+  }
   if(act==='resetDemo'){
     show(writePanel('Сбросить демо-данные?','<p>Удалятся тестовые записи, перерывы и загруженные фото для этого демо. Базовые тарифы и фото восстановятся.</p>','Сбросить демо'))
     submitForm($('#actionForm'),'Сбрасываем…',async()=>{

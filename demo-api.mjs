@@ -1,4 +1,4 @@
-import {verify,ensure,integer,dayOf,dateOf,localNow,DAY,STEP,roomOf} from './domain.mjs'
+import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum} from './domain.mjs'
 import {answer} from './assistant.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
@@ -121,6 +121,46 @@ async function handleApi(route,data){
     }
     if(!savePhotos(map))fail('Фото слишком большое для памяти браузера. Попробуйте кадр поменьше.',413)
     st.version+=1;saveState(st);return {ok:true,version:st.version}
+  }
+  if(route==='owner/seed'){
+    const d0=dateOf(now), d1=plusDay(d0,1)
+    const rooms=c.rooms.filter(r=>r.enabled)
+    const plan=[
+      {date:d0,room:rooms[0]?.id,pref:11*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'site',name:'Елена Смирнова',phone:'+79161112233',note:'Нужен травяной чай'},
+      {date:d0,room:rooms[1]?.id||rooms[0]?.id,pref:15*60,duration:2,people:2,extras:{broom:1},promo:'',source:'assistant',name:'Игорь Соколов',phone:'+79264445566',note:'Затопить пожарче'},
+      {date:d0,room:rooms[2]?.id||rooms[0]?.id,pref:18*60,duration:3,people:6,extras:rooms[2]?.allowsHot?{hot:1,broom:2}:{broom:2},promo:'',source:'phone',name:'Максим Волков',phone:'+79037778899',note:'Компания друзей'},
+      {date:d1,room:rooms[0]?.id,pref:18*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'assistant',name:'Анна Морозова',phone:'+79172223344',note:'Запарка с эвкалиптом'}
+    ]
+    let added=0
+    for(const item of plan){
+      if(!item.room)continue
+      const rObj=roomOf(c,item.room)
+      if(!rObj?.enabled)continue
+      const dur=Math.max(item.duration,minimum(c,rObj,item.date))
+      const ppl=Math.min(item.people,rObj.capacity)
+      const busy=st.entries.filter(e=>!e.cancelled).map(e=>({room:e.room,from:e.from,to:e.to}))
+      let avail=[]
+      try{avail=slots(c,busy,{room:item.room,date:item.date,people:ppl,duration:dur,extras:item.extras},now,{staff:true})}catch{}
+      if(!avail.length)continue
+      const start=avail.reduce((best,t)=>Math.abs(t-item.pref)<Math.abs(best-item.pref)?t:best,avail[0])
+      try{
+        const rec=verify(c,busy,{room:item.room,date:item.date,start,people:ppl,duration:dur,extras:item.extras,promo:item.promo},now,{staff:true})
+        st.entries.push({...rec,id:rndId(),clientKey:crypto.randomUUID(),name:item.name,phone:item.phone,note:item.note,kind:'booking',source:item.source,created:Date.now(),revision:1,cancelled:false})
+        added++
+      }catch{}
+    }
+    // Add one maintenance block on tomorrow morning if free
+    const bRoom=rooms[1]||rooms[0]
+    if(bRoom){
+      const day=dayOf(d1), bStart=c.open*60, bEnd=Math.min(c.close*60,bStart+90)
+      const from=day+bStart, end=day+bEnd
+      if(bEnd>bStart&&!st.entries.some(e=>!e.cancelled&&e.room===bRoom.id&&e.from<end&&e.to>from)){
+        st.entries.push({kind:'block',source:'owner',room:bRoom.id,roomName:bRoom.name,id:rndId(),date:d1,start:bStart,from,end,to:end,note:'Обслуживание печи',revision:1,created:Date.now(),cancelled:false})
+        added++
+      }
+    }
+    if(added)saveState(st)
+    return {ok:true,added}
   }
   if(route==='owner/reset'){
     try{localStorage.removeItem(KEY);localStorage.removeItem(PHOTO_KEY)}catch{}
