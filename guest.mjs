@@ -1,4 +1,4 @@
-import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
+import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
@@ -9,7 +9,7 @@ const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
 let activeMediaKey='', prevTotal=null
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
-let sel={room:'',date:'',people:2,duration:2,start:null,extras:{}}
+let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
 const ctx={
   data:()=>data,
@@ -27,6 +27,10 @@ const img=id=>mediaUrl(id,data?.version)
 const liveClip=id=>(LIVE_CLIPS.has(id)&&data?.config?.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
+function roomGallery(r){
+  const g=Array.isArray(r?.gallery)&&r.gallery.length?r.gallery:[r?.photo]
+  return g.filter(Boolean)
+}
 function ratingLine(c){
   const rv=c.reviews
   if(!rv?.enabled||!rv.rating)return ''
@@ -63,10 +67,33 @@ function activeRoom(){
   return rooms.find(r=>r.id===sel.room)||rooms[0]
 }
 
-function validStartsFor(r,date,dur){
+function validStartsFor(r,date,dur,extraBusy=[]){
   const c=data.config
-  try{return slots(c,data.busy,{room:r.id,date,people:sel.people,duration:dur,extras:sel.extras},data.now)}
+  try{return slots(c,extraBusy.length?[...data.busy,...extraBusy]:data.busy,{room:r.id,date,people:sel.people,duration:dur,extras:sel.extras},data.now)}
   catch{return []}
+}
+
+function busyFromBlocks(r,date,blocks){
+  const c=data.config, day=dayOf(date)
+  return blocks.map(blk=>({room:r.id,from:day+blk.start,to:day+blk.start+blk.duration*60+c.clean}))
+}
+
+function isBlockValid(r,date,start,dur,otherBlocks=[]){
+  const c=data.config, minD=minimum(c,r,date), maxD=Math.min(10,c.close-c.open)
+  if(dur<minD||dur>maxD)return false
+  return validStartsFor(r,date,dur,busyFromBlocks(r,date,otherBlocks)).includes(start)
+}
+
+function syncPrimaryFromBlocks(){
+  sel.blocks.sort((a,b)=>a.start-b.start)
+  if(sel.blocks.length){
+    const last=sel.blocks[sel.blocks.length-1]
+    sel.start=sel.blocks[0].start
+    sel.duration=last.duration
+    sel.cleared=false
+  }else{
+    sel.start=null
+  }
 }
 
 // Distinguishes exact reason why an hour is unavailable: 'past' | 'busy' | 'clean' | ''
@@ -90,6 +117,8 @@ function clampSelection(autoPickSlot=true){
   const c=data.config, r=activeRoom()
   if(!r)return []
   sel.room=r.id
+  const gal=roomGallery(r)
+  sel.photoIdx=Math.max(0,Math.min(sel.photoIdx,gal.length-1))
   if(!sel.date||sel.date<today||sel.date>plusDay(today,c.horizon)||c.closedDays.includes(weekDay(sel.date))){
     sel.date=today
     for(let k=0;k<14;k++){
@@ -102,9 +131,17 @@ function clampSelection(autoPickSlot=true){
   sel.duration=Math.max(minD,Math.min(sel.duration,maxD))
   if(!r.allowsHot)delete sel.extras.hot
 
+  // Re-validate existing blocks against current busy/room/date
+  const validKept=[]
+  for(const blk of sel.blocks){
+    const d=Math.max(minD,Math.min(blk.duration,maxD))
+    if(isBlockValid(r,sel.date,blk.start,d,validKept))validKept.push({start:blk.start,duration:d})
+  }
+  sel.blocks=validKept
+
   let avail=validStartsFor(r,sel.date,sel.duration)
 
-  if(!avail.length&&autoPickSlot&&sel.date===today){
+  if(!avail.length&&autoPickSlot&&!sel.cleared&&sel.date===today&&!sel.blocks.length){
     for(let k=1;k<=7;k++){
       const nd=plusDay(today,k)
       if(nd>plusDay(today,c.horizon))break
@@ -117,9 +154,10 @@ function clampSelection(autoPickSlot=true){
   }
 
   const wholeAvail=avail.filter(m=>m%60===0)
-  if(sel.start===null||!avail.includes(sel.start)||(sel.start%60!==0&&wholeAvail.length)){
-    sel.start=autoPickSlot?(wholeAvail[0]??avail[0]??null):null
+  if(!sel.blocks.length&&autoPickSlot&&!sel.cleared&&avail.length){
+    sel.blocks=[{start:(wholeAvail[0]??avail[0]),duration:sel.duration}]
   }
+  syncPrimaryFromBlocks()
   return avail
 }
 
@@ -155,17 +193,41 @@ function findNextFreeDate(r,fromDate,dur){
   }
   return ''
 }
+
+function canExtendHour(r,m){
+  const c=data.config, maxD=Math.min(10,c.close-c.open)
+  const rightIdx=sel.blocks.findIndex(b=>b.start+b.duration*60===m)
+  const leftIdx=sel.blocks.findIndex(b=>b.start-60===m)
+  if(rightIdx>=0&&leftIdx>=0){
+    const mergedDur=sel.blocks[rightIdx].duration+1+sel.blocks[leftIdx].duration
+    const others=sel.blocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
+    return mergedDur<=maxD&&isBlockValid(r,sel.date,sel.blocks[rightIdx].start,mergedDur,others)
+  }
+  if(rightIdx>=0){
+    const blk=sel.blocks[rightIdx], others=sel.blocks.filter((_,k)=>k!==rightIdx)
+    return blk.duration<maxD&&isBlockValid(r,sel.date,blk.start,blk.duration+1,others)
+  }
+  if(leftIdx>=0){
+    const blk=sel.blocks[leftIdx], others=sel.blocks.filter((_,k)=>k!==leftIdx)
+    return blk.duration<maxD&&m>=c.open*60&&isBlockValid(r,sel.date,m,blk.duration+1,others)
+  }
+  return false
+}
+
+function findNewBlockForHour(r,m){
+  const c=data.config, minD=minimum(c,r,sel.date)
+  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,sel.blocks))
+  if(availMin.includes(m))return {start:m,duration:minD}
+  const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
+  if(covering.length)return {start:covering[covering.length-1],duration:minD}
+  return null
+}
+
 function renderCinemaScheduleHTML(r,avail){
   const c=data.config
   const isWknd=weekend(c,sel.date), evMin=c.evening*60, minD=minimum(c,r,sel.date)
-  const maxD=Math.min(10,c.close-c.open)
   const hoursList=[]
   for(let h=c.open;h<c.close;h++)hoursList.push(h*60)
-
-  const canExtNext=sel.start!==null&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start)
-  const canExtPrev=sel.start!==null&&sel.start-60>=c.open*60&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start-60)
-  const extNextM=canExtNext?sel.start+sel.duration*60:-1
-  const extPrevM=canExtPrev?sel.start-60:-1
 
   const isSpecDay=c.specialDays.includes(sel.date)
   const rateNote=isWknd
@@ -177,11 +239,13 @@ function renderCinemaScheduleHTML(r,avail){
   const cells=hoursList.map(m=>{
     const blk=hourBlockKind(r,sel.date,m)
     const occupied=Boolean(blk)
-    const inSel=sel.start!==null&&m>=sel.start&&m<sel.start+sel.duration*60
-    const isFirst=sel.start!==null&&m===sel.start
-    const isLast=sel.start!==null&&m===sel.start+(sel.duration-1)*60
-    const isExt=(m===extNextM||m===extPrevM)&&!occupied
-    const canPick=inSel||isExt||(!occupied&&(avail.includes(m)||validStartsFor(r,sel.date,minD).some(s=>s%60===0&&m>=s&&m<s+minD*60)))
+    const ownerBlk=sel.blocks.find(b=>m>=b.start&&m<b.start+b.duration*60)||null
+    const inSel=Boolean(ownerBlk)
+    const isFirst=inSel&&m===ownerBlk.start
+    const isLast=inSel&&m===ownerBlk.start+(ownerBlk.duration-1)*60
+    const isExt=!inSel&&!occupied&&canExtendHour(r,m)
+    const canAddNew=!inSel&&!occupied&&!isExt&&Boolean(findNewBlockForHour(r,m))
+    const canPick=inSel||isExt||canAddNew
 
     const cls=[
       'slotCell',
@@ -191,26 +255,30 @@ function renderCinemaScheduleHTML(r,avail){
     ].filter(Boolean).join(' ')
 
     let tag=''
-    if(isFirst&&sel.duration>1)tag='начало'
-    else if(isLast&&sel.duration>minD)tag='−1 ч'
-    else if(isLast)tag=`до ${hhmm(m+60)}`
-    else if(isExt)tag='+1 ч'
+    if(inSel){
+      if(ownerBlk.duration<=minD&&isLast)tag='убрать'
+      else if(isFirst&&ownerBlk.duration>1)tag='начало'
+      else if(isLast&&ownerBlk.duration>minD)tag='−1 ч'
+      else if(isLast)tag=`до ${hhmm(m+60)}`
+    }else if(isExt)tag='+1 ч'
     else if(blk==='clean')tag='уборка'
     else if(blk==='busy')tag='занято'
     else if(blk==='past')tag='прошло'
 
-    const title=inSel?`Выбрано: ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`
+    const title=inSel
+      ?(ownerBlk.duration<=minD?`Нажмите, чтобы снять ${hours(ownerBlk.duration)}`:`Выбрано: ${hhmm(ownerBlk.start)}–${hhmm(ownerBlk.start+ownerBlk.duration*60)}`)
       :isExt?'Нажмите, чтобы добавить +1 час'
+      :canAddNew?`Добавить сеанс с ${hhmm(m)} (от ${minD} ч)`
       :blk==='clean'?`Уборка и проветривание (${c.clean} мин)`
       :blk==='busy'?'Этот час уже занят'
       :blk==='past'?'Время прошло или нужна подготовка'
-      :`Начать с ${hhmm(m)}`
+      :`Недоступно для сеанса от ${minD} ч`
 
     return `<button type="button" class="${cls}" data-act="cinemaTap" data-value="${m}" ${canPick?'':'disabled'} aria-pressed="${inSel}" title="${esc(title)}"><b>${hhmm(m)}</b>${tag?`<em>${tag}</em>`:''}</button>`
   }).join('')
 
-  let emptyHint=''
-  if(!avail.length){
+  let bottomBox=''
+  if(!avail.length&&!sel.blocks.length){
     const acts=[]
     if(sel.duration>minD){
       for(let h=sel.duration-1;h>=minD;h--){
@@ -224,15 +292,16 @@ function renderCinemaScheduleHTML(r,avail){
     if(nextDay)acts.push(b('pickDay','Свободно '+shortDate(nextDay)+' '+i('arrow',14),'emptyActBtn primary',`data-value="${nextDay}"`))
     const altRoom=c.rooms.find(rm=>rm.enabled&&rm.id!==r.id&&rm.capacity>=sel.people&&validStartsFor(rm,sel.date,Math.max(minimum(c,rm,sel.date),sel.duration)).length)
     if(altRoom)acts.push(b('pickRoom','Свободна «'+esc(altRoom.name)+'»','emptyActBtn',`data-room="${altRoom.id}"`))
-    emptyHint=`<div class="emptySlots"><span>На ${dateLabel(sel.date)} нет окна на ${hours(sel.duration)}.</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
+    bottomBox=`<div class="emptySlots"><span>На ${dateLabel(sel.date)} нет окна на ${hours(sel.duration)}.</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
   }
+
   return `<div class="schedHead">
     <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
     <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
   </div>
-  ${emptyHint}
   <div class="schedGrid" role="group" aria-label="Выбор часов как в кинотеатре">${cells}</div>
-  <p class="cinemaHint">Нажмите на соседний час (<b>+1 ч</b>) или на крайний выбранный (<b>−1 ч</b>)</p>`
+  ${bottomBox}
+  <p class="cinemaHint">${sel.blocks.length?'Тап по соседнему часу добавит <b>+1 ч</b> · тап по выбранному убирает часы · можно выбрать несколько интервалов':'Нажмите на любой свободный час, чтобы выбрать сеанс от '+minD+' ч'}</p>`
 }
 
 function handleCinemaTap(m){
@@ -240,50 +309,80 @@ function handleCinemaTap(m){
   const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
   haptic('light')
 
-  if(sel.start!==null){
-    const endM=sel.start+sel.duration*60
-    if(m===endM&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(sel.start)){
-      sel.duration+=1
+  // 1. Tapping an ALREADY SELECTED hour ALWAYS removes (never jumps/adds!)
+  const bIdx=sel.blocks.findIndex(b=>m>=b.start&&m<b.start+b.duration*60)
+  if(bIdx>=0){
+    const b=sel.blocks[bIdx]
+    const endM=b.start+b.duration*60
+    if(b.duration<=minD){
+      // Remove the entire minD block at once (e.g. both hours of a 2h block!)
+      sel.blocks.splice(bIdx,1)
+      if(!sel.blocks.length)sel.cleared=true
+      syncPrimaryFromBlocks()
+      return updateUI(false)
+    }
+    if(m===endM-60){
+      b.duration-=1
+      lastAnimKey='slot-'+(b.start+(b.duration-1)*60)
+      syncPrimaryFromBlocks()
+      return updateUI(false)
+    }
+    if(m===b.start){
+      b.start+=60; b.duration-=1
+      lastAnimKey='slot-'+b.start
+      syncPrimaryFromBlocks()
+      return updateUI(false)
+    }
+    // Middle hour inside a block longer than minD: split or keep valid half
+    const leftH=(m-b.start)/60
+    const rightH=(endM-(m+60))/60
+    const replacement=[]
+    if(leftH>=minD)replacement.push({start:b.start,duration:leftH})
+    if(rightH>=minD)replacement.push({start:m+60,duration:rightH})
+    sel.blocks.splice(bIdx,1,...replacement)
+    if(!sel.blocks.length)sel.cleared=true
+    syncPrimaryFromBlocks()
+    return updateUI(false)
+  }
+
+  // 2. Tapping an ADJACENT free hour extends (or bridges two blocks!)
+  const rightIdx=sel.blocks.findIndex(b=>b.start+b.duration*60===m)
+  const leftIdx=sel.blocks.findIndex(b=>b.start-60===m)
+  if(rightIdx>=0&&leftIdx>=0){
+    const mergedDur=sel.blocks[rightIdx].duration+1+sel.blocks[leftIdx].duration
+    const others=sel.blocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
+    if(mergedDur<=maxD&&isBlockValid(r,sel.date,sel.blocks[rightIdx].start,mergedDur,others)){
+      sel.blocks=[...others,{start:sel.blocks[rightIdx].start,duration:mergedDur}]
       lastAnimKey='slot-'+m
+      syncPrimaryFromBlocks()
       return updateUI(false)
     }
-    if(m===sel.start-60&&sel.duration<maxD&&validStartsFor(r,sel.date,sel.duration+1).includes(m)){
-      sel.start=m; sel.duration+=1
+  }
+  if(rightIdx>=0){
+    const blk=sel.blocks[rightIdx], others=sel.blocks.filter((_,k)=>k!==rightIdx)
+    if(blk.duration<maxD&&isBlockValid(r,sel.date,blk.start,blk.duration+1,others)){
+      blk.duration+=1
       lastAnimKey='slot-'+m
+      syncPrimaryFromBlocks()
       return updateUI(false)
     }
-    if(m===endM-60&&sel.duration>minD){
-      sel.duration-=1
-      lastAnimKey='slot-'+(sel.start+(sel.duration-1)*60)
-      return updateUI(false)
-    }
-    if(m===sel.start&&sel.duration>minD){
-      sel.start+=60; sel.duration-=1
-      lastAnimKey='slot-'+sel.start
+  }
+  if(leftIdx>=0){
+    const blk=sel.blocks[leftIdx], others=sel.blocks.filter((_,k)=>k!==leftIdx)
+    if(blk.duration<maxD&&m>=c.open*60&&isBlockValid(r,sel.date,m,blk.duration+1,others)){
+      blk.start=m; blk.duration+=1
+      lastAnimKey='slot-'+m
+      syncPrimaryFromBlocks()
       return updateUI(false)
     }
   }
 
-  const availCur=validStartsFor(r,sel.date,sel.duration)
-  if(availCur.includes(m)){
-    sel.start=m
+  // 3. Tapping a SEPARATE free hour ADDS a new block (preserving all existing blocks!)
+  const added=findNewBlockForHour(r,m)
+  if(added){
+    sel.blocks.push(added)
     lastAnimKey='slot-'+m
-    return updateUI(false)
-  }
-  const availMin=validStartsFor(r,sel.date,minD)
-  if(availMin.includes(m)){
-    sel.start=m; sel.duration=minD
-    lastAnimKey='slot-'+m
-    return updateUI(false)
-  }
-  if(sel.start!==null&&m>=sel.start&&m<sel.start+sel.duration*60){
-    toast('Минимум для этой бани · '+minD+' ч')
-    return
-  }
-  const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
-  if(covering.length){
-    sel.start=covering[covering.length-1]; sel.duration=minD
-    lastAnimKey='slot-'+m
+    syncPrimaryFromBlocks()
     return updateUI(false)
   }
   toast('На этот час нельзя собрать сеанс от '+minD+' ч')
@@ -327,6 +426,8 @@ function mountShell(){
           <div class="roomOverlay" id="roomOverlay"></div>
         </button>
         <div class="roomMediaActs" id="roomMediaActs"></div>
+        <button type="button" class="galNav prev" id="galPrev" data-act="photoStep" data-dir="-1" aria-label="Предыдущее фото" hidden>${i('left',16)}</button>
+        <button type="button" class="galNav next" id="galNext" data-act="photoStep" data-dir="1" aria-label="Следующее фото" hidden>${i('right',16)}</button>
         <div class="hallDots" id="hallDots" aria-hidden="true"></div>
       </figure>
 
@@ -388,8 +489,16 @@ function stepRoom(dir){
   const idx=rooms.findIndex(r=>r.id===sel.room)
   const next=rooms[((idx<0?0:idx)+dir+rooms.length)%rooms.length]
   haptic('light')
-  sel.room=next.id; sel.start=null
+  sel.room=next.id; sel.photoIdx=0; sel.blocks=[]; sel.start=null; sel.cleared=false
   updateUI(true)
+}
+function stepPhoto(dir){
+  const r=activeRoom()
+  const gal=roomGallery(r)
+  if(gal.length<2)return
+  haptic('light')
+  sel.photoIdx=(sel.photoIdx+dir+gal.length)%gal.length
+  updateUI(false)
 }
 function bindKeyboardNav(){
   const rTabs=$('#roomTabs')
@@ -407,7 +516,7 @@ function bindKeyboardNav(){
     const next=btns[idx+(e.key==='ArrowRight'?1:-1)]
     if(!next)return
     e.preventDefault()
-    haptic('light'); sel.date=next.dataset.value; sel.start=null
+    haptic('light'); sel.date=next.dataset.value; sel.blocks=[]; sel.start=null; sel.cleared=false
     updateUI(true)
     $('#dateCarousel button.on')?.focus()
   })
@@ -423,7 +532,9 @@ function bindRoomSwipe(){
     const dx=x-sx, dy=y-sy
     if(Math.abs(dx)>=44&&Math.abs(dx)>Math.abs(dy)*1.3){
       swipeSuppressClick=Date.now()+400
-      stepRoom(dx<0?1:-1)
+      const gal=roomGallery(activeRoom())
+      if(gal.length>1)stepPhoto(dx<0?1:-1)
+      else stepRoom(dx<0?1:-1)
     }
   }
   vis.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
@@ -434,10 +545,13 @@ function bindRoomSwipe(){
 
 function syncRoomMedia(r,minD){
   const c=data.config
-  const clip=liveClip(r.photo)
-  const poster=img(r.photo)
+  const gal=roomGallery(r)
+  const pIdx=Math.max(0,Math.min(sel.photoIdx,gal.length-1))
+  const curSlot=gal[pIdx]
+  const clip=pIdx===0?liveClip(curSlot):''
+  const poster=img(curSlot)
   const useVid=Boolean(clip&&!motionPaused)
-  const key=`${r.id}|${poster}|${useVid?clip:'img'}`
+  const key=`${r.id}|${pIdx}|${poster}|${useVid?clip:'img'}`
 
   const btn=$('#roomPhotoBtn')
   if(btn){btn.dataset.room=r.id;btn.setAttribute('aria-label','Подробнее · '+r.name)}
@@ -446,12 +560,14 @@ function syncRoomMedia(r,minD){
   const ov=$('#roomOverlay')
   if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
   const acts=$('#roomMediaActs')
-  if(acts)acts.innerHTML=`${clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}${b('details','О бане','mediaPill',`data-room="${r.id}"`)}`
+  if(acts)acts.innerHTML=`${gal.length>1?`<span class="mediaPill photoCount">${pIdx+1}/${gal.length}</span>`:''}${clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}${b('details','О бане','mediaPill',`data-room="${r.id}"`)}`
+  const gPrev=$('#galPrev'), gNext=$('#galNext')
+  if(gPrev)gPrev.hidden=gal.length<2
+  if(gNext)gNext.hidden=gal.length<2
   const dots=$('#hallDots')
-  if(dots){const rms=data.config.rooms.filter(x=>x.enabled);dots.innerHTML=rms.length>1?rms.map(x=>`<i class="${x.id===r.id?'on':''}"></i>`).join(''):''}
+  if(dots)dots.innerHTML=gal.length>1?gal.map((_,k)=>`<i class="${k===pIdx?'on':''}"></i>`).join(''):''
 
-  // CRITICAL: Only swap media DOM node when room/clip/pause state actually changes!
-  // Layer exact frame-0 poster underneath and fade video in on loadeddata/playing -> 0 black flash!
+  // Only swap media DOM node when room/photo/play state actually changes!
   if(key!==activeMediaKey){
     activeMediaKey=key
     const slot=$('#roomMediaSlot')
@@ -497,16 +613,36 @@ function syncRoomMedia(r,minD){
   }
 }
 
+function summarizeBlocks(c,r){
+  if(!sel.blocks.length)return null
+  let total=0, totalH=0
+  const spans=[]
+  sel.blocks.forEach((blk,idx)=>{
+    const qBill=quote(c,{room:r.id,date:sel.date,start:blk.start,people:sel.people,duration:blk.duration,extras:idx===0?sel.extras:{}})
+    total+=qBill.total
+    totalH+=blk.duration
+    spans.push(`${hhmm(blk.start)}–${hhmm(blk.start+blk.duration*60)}`)
+  })
+  return {
+    total,
+    totalH,
+    count:sel.blocks.length,
+    tag:sel.blocks.length===1?`${spans[0]} · ${hours(totalH)}`:`${sel.blocks.length} сеанса · ${hours(totalH)}`,
+    short:spans.join(' + ')
+  }
+}
+
 function updateUI(autoPickSlot=false){
   if(!mounted||!$('#roomMediaSlot'))mountShell()
   const c=data.config, rooms=c.rooms.filter(r=>r.enabled), r=activeRoom()
   if(!r)return
   const avail=clampSelection(autoPickSlot)
   const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
-  const durOpts=[2,3,4,5,6].filter(h=>h<=maxD)
-  if(sel.duration>6&&!durOpts.includes(sel.duration))durOpts.push(sel.duration)
+  // STRICTLY 5 PILLS ON 1 ROW -> ZERO VERTICAL LAYOUT JUMP!
+  const lastDurPill=sel.duration>6?sel.duration:6
+  const durOpts=[2,3,4,5,lastDurPill].filter(h=>h<=maxD)
 
-  const bill=sel.start!==null?quote(c,{room:r.id,date:sel.date,start:sel.start,people:sel.people,duration:sel.duration,extras:sel.extras}):null
+  const sum=summarizeBlocks(c,r)
   const prof=loadProfile()
   const authLabel=prof.verified?(prof.name.split(' ')[0]||prof.telegram||'Профиль'):'Войти'
   document.title=c.name+' · Онлайн-запись'
@@ -516,7 +652,7 @@ function updateUI(autoPickSlot=false){
   if(aSlot)aSlot.innerHTML=b('auth',i('guests',16)+`<span>${esc(authLabel)}</span>`,prof.verified?'authPill verifiedPill':'authPill')
   syncTabBadge()
 
-  // 2. Room switcher tabs + zero-flicker media sync
+  // 2. Room switcher tabs + zero-flicker gallery sync
   const rTabs=$('#roomTabs')
   if(rTabs)rTabs.innerHTML=rooms.map(rm=>b('pickRoom',`<strong>${esc(rm.name)}</strong><span>до ${rm.capacity} · от ${rub(least(rm))}</span>`,rm.id===r.id?'rTab on':'rTab',`role="tab" aria-selected="${rm.id===r.id}" data-room="${rm.id}"`)).join('')
   syncRoomMedia(r,minD)
@@ -533,7 +669,7 @@ function updateUI(autoPickSlot=false){
     if(onBtn)onBtn.scrollIntoView({inline:'center',block:'nearest',behavior:prevScroll?'smooth':'instant'})
   }
 
-  // 4. Guests & Duration controls
+  // 4. Guests & Duration controls (strict fixed 1-row height!)
   const ctrl=$('#ctrlRow')
   if(ctrl)ctrl.innerHTML=`<div class="ctrlBox">
       <span class="ctrlLbl">Гости</span>
@@ -544,18 +680,19 @@ function updateUI(autoPickSlot=false){
       </div>
     </div>
     <div class="ctrlBox durBox">
-      <span class="ctrlLbl">Длительность${minD>2?` <em class="minNote">от ${minD} ч</em>`:''}</span>
+      <span class="ctrlLbl">Часы${minD>2?` <em class="minNote">от ${minD}</em>`:''}</span>
       <div class="durPills">${durOpts.map(h=>{
         const dis=h<minD
-        return b('pickDur',h+' ч',sel.duration===h?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${sel.duration===h}" ${dis?`disabled title="Минимум ${minD} ч на эту дату"`:''}`)
+        const active=Boolean(sel.blocks.length)&&sel.duration===h
+        return b('pickDur',h+' ч',active?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${active}" ${dis?`disabled title="Минимум ${minD} ч на эту дату"`:''}`)
       }).join('')}</div>
     </div>`
 
   // 5. Cinema schedule grid
   const pTag=$('#pickedTag')
   if(pTag){
-    pTag.hidden=sel.start===null
-    if(sel.start!==null)pTag.textContent=`${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)} · ${hours(sel.duration)}`
+    pTag.hidden=!sum
+    if(sum)pTag.textContent=sum.tag
   }
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
@@ -564,24 +701,24 @@ function updateUI(autoPickSlot=false){
   const eStrip=$('#extraStrip')
   if(eStrip)eStrip.innerHTML=renderExtrasHTML(r)
 
-  // 7. Desktop & Mobile Checkout bars (with subtle price pulse when total changes)
-  const totalChanged=prevTotal!==null&&bill&&prevTotal!==bill.total
-  prevTotal=bill?bill.total:null
+  // 7. Desktop & Mobile Checkout bars
+  const totalChanged=prevTotal!==null&&sum&&prevTotal!==sum.total
+  prevTotal=sum?sum.total:null
   const pulseCls=totalChanged?'pricePulse':''
 
   const dBar=$('#deskBookBar')
   if(dBar)dBar.innerHTML=`<div>
-      <span class="dim">${bill?`${esc(r.name)} · ${shortDate(sel.date)}, ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`:'Выберите свободный час'}</span>
-      <strong class="${pulseCls}">${bill?rub(bill.total):'Нет выбранного времени'}${bill&&sel.people>=2?` <small>≈ ${rub(Math.round(bill.total/sel.people))}/чел.</small>`:''}</strong>
+      <span class="dim">${sum?`${esc(r.name)} · ${shortDate(sel.date)}, ${sum.short}`:'Выберите свободные часы'}</span>
+      <strong class="${pulseCls}">${sum?rub(sum.total):'Часы не выбраны'}${sum&&sel.people>=2?` <small>≈ ${rub(Math.round(sum.total/sel.people))}/чел.</small>`:''}</strong>
     </div>
-    ${b('bookNow','Записаться '+i('arrow',17),'solid',bill?'':'disabled')}`
+    ${b('bookNow','Записаться '+i('arrow',17),'solid',sum?'':'disabled')}`
 
   const sBar=$('#stickyCheckout')
   if(sBar)sBar.innerHTML=`<div class="scMeta">
-      <span>${bill?`${shortDate(sel.date)} · ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`:'Выберите время выше'}</span>
-      <b class="${pulseCls}">${bill?rub(bill.total):'0 ₽'}</b>
+      <span>${sum?`${shortDate(sel.date)} · ${sum.short}`:'Выберите часы выше'}</span>
+      <b class="${pulseCls}">${sum?rub(sum.total):'0 ₽'}</b>
     </div>
-    ${b('bookNow','Записаться '+i('arrow',16),'solid scBtn',bill?'':'disabled')}`
+    ${b('bookNow','Записаться '+i('arrow',16),'solid scBtn',sum?'':'disabled')}`
 
   if(lastAnimKey&&lastAnimKey.startsWith('slot-')){
     const m=lastAnimKey.slice(5)
@@ -617,6 +754,7 @@ function drawPicker(){
 
 function showMenu(){
   const c=data.config, prof=loadProfile()
+  const fullUrl=new URL(pageHref(),location.href).href
   show(titleBar(c.name)+`<div class="pad flow menuList">
     <div class="note stack">
       <strong>${esc(c.address)}</strong>
@@ -628,6 +766,8 @@ function showMenu(){
     ${b('auth',(prof.verified?'Профиль: '+esc(prof.name):'Войти через Telegram / телефон')+' '+i('guests',18))}
     ${b('chat','Помощник по расписанию '+i('chat',18))}
     ${b('mine','Мои брони '+i('book',18))}
+    ${b('copyGuestLink','Скопировать ссылку для гостей '+i('send',16))}
+    <a href="${esc(fullUrl)}" target="_blank" rel="noopener noreferrer">Открыть полную компьютерную версию ${i('ext',16)}</a>
     ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
     ${b('terms','Условия записи')}
     ${b('install','На главный экран '+i('download',16),'onlyWeb')}
@@ -660,14 +800,33 @@ async function load(paint=true){
 
 onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
-  if(act==='pickRoom'){haptic('light');sel.room=room;sel.start=null;return updateUI(true)}
-  if(act==='pickDay'){haptic('light');sel.date=value;sel.start=null;return updateUI(true)}
+  if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;return updateUI(true)}
+  if(act==='photoStep'){return stepPhoto(Number(dir||1))}
+  if(act==='pickDay'){haptic('light');sel.date=value;sel.blocks=[];sel.start=null;sel.cleared=false;return updateUI(true)}
   if(act==='scrollDates'){
     const car=$('#dateCarousel')
     if(car)car.scrollBy({left:Number(dir||1)*190,behavior:'smooth'})
     return
   }
-  if(act==='pickDur'){haptic('light');sel.duration=+value;return updateUI(true)}
+  if(act==='pickDur'){
+    haptic('light')
+    const r=activeRoom(), nextDur=+value
+    sel.duration=nextDur; sel.cleared=false
+    if(sel.blocks.length){
+      const last=sel.blocks[sel.blocks.length-1]
+      const others=sel.blocks.slice(0,-1)
+      if(isBlockValid(r,sel.date,last.start,nextDur,others)){
+        last.duration=nextDur
+      }else{
+        const avail=validStartsFor(r,sel.date,nextDur,busyFromBlocks(r,sel.date,others))
+        const wAvail=avail.filter(m=>m%60===0);if(avail.length)last.start=(wAvail[0]??avail[0]), last.duration=nextDur
+        else sel.blocks=[]
+      }
+      syncPrimaryFromBlocks()
+      return updateUI(false)
+    }
+    return updateUI(true)
+  }
   if(act==='cinemaTap')return handleCinemaTap(+value)
   if(act==='guestsStep'){
     haptic('light')
@@ -680,22 +839,29 @@ onAction(async(act,btn,event)=>{
     const prevDate=sel.date, prevStart=sel.start
     if(sel.extras[id])delete sel.extras[id]
     else sel.extras[id]=1
+    sel.cleared=false
     updateUI(true)
     if(id==='hot'&&sel.extras.hot){
       const c=data.config, waitMin=Math.max(c.lead,c.hotLead)
+      const hotEx=c.extras.find(e=>e.id==='hot')
       if(sel.start===null)toast(`На ${shortDate(sel.date)} не хватает времени на прогрев чана (${waitMin} мин)`)
       else if(sel.date!==prevDate||sel.start!==prevStart)toast(`Чан греется ${hours(Math.ceil(waitMin/60))} · время сдвинуто на ${shortDate(sel.date)}, ${hhmm(sel.start)}`)
-      else toast(`Горячий чан добавлен (+${rub(c.extras[0].price)})`)
+      else if(hotEx)toast(`${hotEx.title} добавлен (+${rub(hotEx.price)})`)
     }
     return
   }
   if(act==='openCal'){
-    return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;sel.start=null;updateUI(true)})
+    return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true)})
   }
   if(act==='bookNow'){
     haptic('light')
     const r=activeRoom()
-    return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,extras:{...sel.extras}})
+    return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,blocks:sel.blocks.map(x=>({...x})),extras:{...sel.extras}})
+  }
+  if(act==='copyGuestLink'){
+    haptic('light')
+    const link=new URL(pageHref(),location.href).href
+    return copyText(link,'Ссылка для гостей скопирована',link)
   }
   if(act==='auth'){haptic('light');return book.openAuth()}
   if(act==='toggleTheme'){
@@ -723,7 +889,7 @@ onAction(async(act,btn,event)=>{
   if(act==='pickDone'&&pick){const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickBack'&&pick){const fn=pick.back;pick=null;return fn()}
   if(act==='section'){if(value==='contacts')return showMenu();return goTo(value)}
-  if(act==='details'){if(Date.now()<swipeSuppressClick)return;return book.detail(room)}
+  if(act==='details'){if(Date.now()<swipeSuppressClick)return;return book.detail(room,sel.photoIdx)}
   if(act==='choose'){
     const opts={}
     if(value)opts.date=value
@@ -740,10 +906,11 @@ function warmSiblingPosters(){
   if(warmed||!data)return
   warmed=true
   for(const rm of data.config.rooms){
-    if(rm.enabled&&rm.id!==sel.room){
+    if(!rm.enabled)continue
+    for(const sl of roomGallery(rm)){
       const im=new Image()
       im.decoding='async'
-      im.src=img(rm.photo)
+      im.src=img(sl)
     }
   }
 }

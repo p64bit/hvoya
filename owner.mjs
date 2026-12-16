@@ -62,11 +62,14 @@ function login(message=''){
 }
 function header(){
   const c=data.config
-  const head=`<header class="ownerHead"><div class="wrap">${brand(c)}
+  return `<header class="ownerHead"><div class="wrap">${brand(c)}
     <nav>${tabs(nav,current,'tab')}</nav>
-    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('copyGuestLink','send','Скопировать ссылку гостям')}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
-  </div></header>`
-  return head
+    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('logout','lock','Выйти')}</div>
+  </div></header>
+  <div class="ownerQuickBar"><div class="wrap ownerQuickIn">
+    ${b('copyGuestLink',i('send',15)+'<span>Скопировать ссылку для гостей</span>','quickLinkBtn')}
+    <a href="${pageHref()}" target="_blank" rel="noopener noreferrer" class="quickLinkBtn primarySite">${i('ext',15)}<span>Открыть полную версию сайта</span></a>
+  </div></div>`
 }
 function page(){
   document.title=data.config.name+' · Кабинет'
@@ -399,9 +402,20 @@ function settings(){
       ${r.id==='lake'?ck('Включить живые видео-обложки залов','lake-tour',r.tour):''}
     </div></details>
   </fieldset>`
-  const extraCard=`<fieldset class="roomEdit">
-    <h2>Дополнения</h2>${c.extras.map(e=>`<div class="extraPrice">${field('Название',e.id+'-title',e.title,'text','required maxlength="40"')}${num('Цена, ₽',e.id+'-price',e.price)}
-    ${field('Пояснение',e.id+'-detail',e.detail,'text','required maxlength="180"')}</div>`).join('')}</fieldset>`
+  const extraRowHtml=(e,idx)=>`<div class="extraPriceRow" data-exid="${esc(e.id)}">
+      <div class="extraRowTop"><strong>${e.id==='hot'?'Горячий чан (основная услуга)':'Доп. услуга #'+(idx+1)}</strong>${e.id==='hot'?'':`<button type="button" class="textLink danger" data-remove-extra="${esc(e.id)}">Удалить</button>`}</div>
+      <div class="extraPrice">
+        ${field('Название','ex_title_'+e.id,e.title,'text','required maxlength="40" placeholder="Например, Травяной чай"')}
+        ${num('Цена, ₽','ex_price_'+e.id,e.price)}
+        ${e.id==='hot'?`<input type="hidden" name="ex_max_hot" value="1">`:select('Режим','ex_max_'+e.id,[option(1,'За сеанс (вкл/выкл)',e.max===1),option(5,'Поштучно (до 5)',e.max===5),option(10,'Поштучно (до 10)',e.max===10),option(20,'Поштучно (до 20)',e.max===20)].join(''))}
+        ${field('Пояснение','ex_detail_'+e.id,e.detail||'','text','maxlength="180" placeholder="Короткое описание для гостя"')}
+      </div>
+    </div>`
+  const extraCard=`<fieldset class="roomEdit" id="extrasEditor">
+    <div class="row"><h2>Дополнения</h2>${b('addExtra',i('plus',16)+'Добавить доп','outline addExtraBtn')}</div>
+    <p class="sub">Добавляйте любые доп. услуги (веники, чай, пармейстер, купель) · они сразу появятся у гостей при записи.</p>
+    <div id="extrasList" class="flow">${c.extras.map((e,idx)=>extraRowHtml(e,idx)).join('')}</div>
+  </fieldset>`
   const mainSettings=`<fieldset class="roomEdit">
     <h2>Гостевая страница</h2>
     <div class="pair">${field('Название','name',c.name,'text','required maxlength="40"')}${field('Заголовок','headline',c.headline,'text','required maxlength="65"')}</div>
@@ -457,6 +471,24 @@ function settings(){
   const form=$('.settingsForm')
   dirty=false
   form.oninput=()=>dirty=true
+  if(editPrice){
+    const exList=$('#extrasList',form)
+    const addBtn=$('[data-act="addExtra"]',form)
+    if(addBtn&&exList)addBtn.onclick=()=>{
+      const cur=$$('.extraPriceRow',exList)
+      if(cur.length>=15)return toast('Максимум 15 доп. услуг')
+      const id='ex_'+Math.random().toString(36).slice(2,8)
+      exList.insertAdjacentHTML('beforeend',extraRowHtml({id,title:'',price:500,max:1,detail:''},cur.length))
+      dirty=true
+      exList.lastElementChild?.querySelector('input[type="text"]')?.focus()
+    }
+    if(exList)exList.addEventListener('click',e=>{
+      const rm=e.target.closest('[data-remove-extra]')
+      if(!rm)return
+      rm.closest('.extraPriceRow')?.remove()
+      dirty=true
+    })
+  }
   form.oninvalid=e=>{const el=e.target.closest('details');if(el)el.open=true}
   form.addEventListener('invalid',form.oninvalid,true)
   submitForm(form,'Сохраняем…',async v=>{
@@ -469,10 +501,17 @@ function settings(){
         for(const k of ['enabled','allowsHot'])r[k]=!!v[r.id+'-'+k]
         if(r.id==='lake')r.tour=!!v['lake-tour']
       }
-      for(const e of draft.extras){
-        e.price=+v[e.id+'-price']
-        e.title=v[e.id+'-title'];e.detail=v[e.id+'-detail']
-      }
+      const rows=$$('#extrasList .extraPriceRow',form)
+      draft.extras=rows.map(row=>{
+        const id=row.dataset.exid
+        return {
+          id,
+          title:String(v['ex_title_'+id]||'').trim(),
+          price:+v['ex_price_'+id],
+          max:id==='hot'?1:Math.max(1,Math.min(20,+(v['ex_max_'+id]||1))),
+          detail:String(v['ex_detail_'+id]||'').trim()
+        }
+      })
     }else{
       for(const k of ['name','headline','address','map','phone','about','locationNote','timezone'])draft[k]=v[k]
       for(const k of ['open','close','evening','lead','clean','hotLead','horizon'])draft[k]=+v[k]
@@ -650,18 +689,45 @@ matchMedia('(max-width:740px)').addEventListener('change',()=>{if(active&&curren
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}})
 accessCheck().catch(errorPage)
 function photos(){
-  const target=[['hero','Главная фотография','Широкий кадр. Основной объект лучше расположить правее центра.'],...data.config.rooms.map(r=>[r.photo,r.name,'Горизонтальный кадр с пропорцией 3 к 2.'])]
+  const target=[
+    {slot:'hero',roomId:null,title:'Главная обложка сайта',hint:'Широкий кадр для соцсетей, презентации и экрана входа.',gallery:[]},
+    ...data.config.rooms.map(r=>({
+      slot:r.photo,
+      roomId:r.id,
+      title:r.name,
+      hint:'Основная обложка + дополнительные фото в карточке этой бани (до 8 шт.).',
+      gallery:Array.isArray(r.gallery)&&r.gallery.length?r.gallery:[r.photo]
+    }))
+  ]
   $('#board').innerHTML=`<div class="ownerTitle"><h1>Фотографии</h1></div>
-    <div class="photoAdmin">${target.map(([slot,title,hint])=>`<section class="roomEdit" data-slot="${slot}">
-      <h2>${esc(title)}</h2><img src="${mediaUrl(slot,data.version)}" alt="${esc(title)}">
-      <p class="sub">${hint}</p>
-      <div class="photoPick"><label class="solid">Заменить<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Заменить · ${esc(title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
+    <div class="photoAdmin">${target.map(t=>`<section class="roomEdit" data-slot="${t.slot}" ${t.roomId?`data-room="${t.roomId}"`:''}>
+      <h2>${esc(t.title)}</h2><img src="${mediaUrl(t.slot,data.version)}" alt="${esc(t.title)}">
+      <p class="sub">${t.hint}</p>
+      <div class="photoPick"><label class="solid">Заменить обложку<input type="file" data-kind="cover" accept="image/jpeg,image/png,image/webp" aria-label="Заменить обложку · ${esc(t.title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
+      ${t.roomId?`<div class="roomGalAdmin">
+        <div class="row"><strong>Фото в карточке бани (${t.gallery.length}/8)</strong><label class="outline addGalBtn">${i('plus',15)} Добавить фото<input type="file" data-kind="gallery" accept="image/jpeg,image/png,image/webp" aria-label="Добавить фото в ${esc(t.title)}"></label></div>
+        <div class="galThumbStrip">${t.gallery.map((sl,idx)=>`<div class="galThumb"><img src="${mediaUrl(sl,data.version)}" alt="Фото ${idx+1}">${t.gallery.length>1?`<button type="button" class="galDelBtn" data-del-photo="${esc(sl)}" aria-label="Удалить фото ${idx+1}" title="Удалить фото">${i('close',13)}</button>`:''}</div>`).join('')}</div>
+      </div>`:''}
       <p class="error" role="alert"></p>
     </section>`).join('')}</div>
-    <p class="tableNote">Поддерживаются JPG, PNG и WebP до 15 МБ. Сохранённые изображения и исходные обложки хранятся отдельно. Загруженное фото сразу заменяет обложку на главной; кнопка «Вернуть образец» восстанавливает исходную живую обложку.</p>`
+    <p class="tableNote">Поддерживаются JPG, PNG и WebP до 15 МБ. Загруженные фото сразу появляются в карусели карточки бани у гостей.</p>`
+  async function encodeFileToWebp(f,isHero=false){
+    if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>15*1024*1024)throw new Error('Выберите JPG, PNG или WebP до 15 МБ')
+    const bitmap=await createImageBitmap(f)
+    const maxDim=globalThis.__HVOYA_API__?960:(isHero?2048:1440)
+    const scale=Math.min(1,maxDim/bitmap.width,maxDim/bitmap.height)
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
+    const dataUrl=canvas.toDataURL('image/webp',globalThis.__HVOYA_API__?.78:.86)
+    if(!dataUrl.startsWith('data:image/webp'))throw new Error('Для загрузки фото откройте кабинет в Chrome или Edge')
+    return dataUrl
+  }
   for(const section of $$('.photoAdmin section')){
-    const slot=section.dataset.slot
-    const input=$('input',section)
+    const slot=section.dataset.slot, roomId=section.dataset.room||''
+    const coverInput=$('input[data-kind="cover"]',section)
+    const galInput=$('input[data-kind="gallery"]',section)
     const preview=(pic,reset)=>{
       show(writePanel(reset?'Вернуть исходное фото?':'Использовать это фото?',`<img class="previewShot" src="${pic}" alt="Предпросмотр"><p class="sub">Изменение увидят гости после обновления страницы.</p>`,'Сохранить фотографию'))
       submitForm($('#actionForm'),'Сохраняем…',async()=>{
@@ -672,34 +738,43 @@ function photos(){
     $('[data-act=original]',section).onclick=()=>preview(urlOf('assets/'+slot+'.webp')+'?original=1',true)
     $('[data-act=choosePhoto]',section).onclick=()=>{
       const labels=['Баня у озера','Парная с окном','Сруб в лесу','Сауна с чаном']
-      show(titleBar('Выберите образец')+`<div class="pad photoSamples">${target.map(([name],idx)=>`<button type="button" data-sample="${name}"><img src="${urlOf('assets/'+name+'.webp')}?original=1" alt=""><span>${labels[idx]}</span></button>`).join('')}</div>`)
+      show(titleBar('Выберите образец')+`<div class="pad photoSamples">${target.map((t,idx)=>`<button type="button" data-sample="${t.slot}"><img src="${urlOf('assets/'+t.slot+'.webp')}?original=1" alt=""><span>${labels[idx]||esc(t.title)}</span></button>`).join('')}</div>`)
       for(const sample of $$('[data-sample]',dlg)){
         sample.onclick=async()=>{
           try{
             const r=await fetch(urlOf('assets/'+sample.dataset.sample+'.webp')+'?original=1')
             if(!r.ok)throw new Error('Не удалось получить фото')
-            await useImage(await r.blob())
+            const dataUrl=await encodeFileToWebp(await r.blob(),slot==='hero')
+            preview(dataUrl,false)
           }catch(e){close();formError(section,e.message)}
         }
       }
     }
-    input.onchange=()=>{
-      const file=input.files[0];input.value='';if(file)useImage(file)
+    if(coverInput)coverInput.onchange=async()=>{
+      const file=coverInput.files[0];coverInput.value='';if(!file)return
+      try{preview(await encodeFileToWebp(file,slot==='hero'),false)}
+      catch(e){formError(section,e.message||'Не удалось открыть фото')}
     }
-    async function useImage(f){
+    if(galInput&&roomId)galInput.onchange=async()=>{
+      const file=galInput.files[0];galInput.value='';if(!file)return
       try{
-        if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>15*1024*1024)throw new Error('Выберите JPG, PNG или WebP до 15 МБ')
-        const bitmap=await createImageBitmap(f)
-        const maxDim=globalThis.__HVOYA_API__?960:(slot==='hero'?2048:1440)
-        const scale=Math.min(1,maxDim/bitmap.width,maxDim/bitmap.height)
-        const canvas=document.createElement('canvas')
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale))
-        canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-        canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
-        const dataUrl=canvas.toDataURL('image/webp',globalThis.__HVOYA_API__?.78:.86)
-        if(!dataUrl.startsWith('data:image/webp'))throw new Error('Для загрузки фото откройте кабинет в Chrome или Edge')
-        preview(dataUrl,false)
-      }catch(e){if(dlg.open)close();formError(section,e.message||'Не удалось открыть фото')}
+        const dataUrl=await encodeFileToWebp(file,false)
+        show(writePanel('Добавить фото в галерею?',`<img class="previewShot" src="${dataUrl}" alt="Новое фото"><p class="sub">Фото добавится в карусель карточки бани.</p>`,'Добавить в галерею'))
+        submitForm($('#actionForm'),'Загружаем…',async()=>{
+          await api('owner/photo',{action:'add',room:roomId,version:data.version,photo:dataUrl})
+          await updateDone('Фото добавлено в галерею')
+        })
+      }catch(e){formError(section,e.message||'Не удалось открыть фото')}
+    }
+    for(const delBtn of $$('[data-del-photo]',section)){
+      delBtn.onclick=()=>{
+        const delSlot=delBtn.dataset.delPhoto
+        show(writePanel('Удалить фото из галереи?',`<img class="previewShot" src="${mediaUrl(delSlot,data.version)}" alt="Фото"><p class="sub">Фото исчезнет из карточки бани.</p>`,'Удалить фото'))
+        submitForm($('#actionForm'),'Удаляем…',async()=>{
+          await api('owner/photo',{action:'remove',room:roomId,slot:delSlot,version:data.version})
+          await updateDone('Фото удалено из галереи')
+        })
+      }
     }
   }
 }

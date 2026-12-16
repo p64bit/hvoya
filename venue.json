@@ -39,7 +39,12 @@
       "weekday": 2500,
       "eveningRate": 3000,
       "weekend": 3500,
-      "allowsHot": true
+      "allowsHot": true,
+      "gallery": [
+        "steam",
+        "steam-2",
+        "hero"
+      ]
     },
     {
       "id": "forest",
@@ -63,7 +68,12 @@
       "weekday": 1800,
       "eveningRate": 2200,
       "weekend": 2500,
-      "allowsHot": false
+      "allowsHot": false,
+      "gallery": [
+        "forest",
+        "forest-2",
+        "services"
+      ]
     },
     {
       "id": "terrace",
@@ -87,7 +97,12 @@
       "weekday": 3500,
       "eveningRate": 4000,
       "weekend": 4500,
-      "allowsHot": true
+      "allowsHot": true,
+      "gallery": [
+        "large",
+        "large-2",
+        "services-2"
+      ]
     }
   ],
   "extras": [

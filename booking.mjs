@@ -86,18 +86,22 @@ ${r.extraGuest&&r.capacity>r.included?row('Сверх '+r.included+' госте�
 export function createBooking(ctx){
   const asset=id=>mediaUrl(id,ctx.data()?.version)
   let q, ticket, view, draft=initial(), key, lastBooking, fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
-  function details(room){
+  function details(room,photoIdx=0){
     hideMainButton()
     const c=ctx.data().config,r=roomOf(c,room)
-    const image=r.photo
-    const hasClip=['steam','forest','large'].includes(image)&&!globalThis.__HVOYA_PHOTO__?.(image)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+    const gal=(Array.isArray(r.gallery)&&r.gallery.length?r.gallery:[r.photo])
+    const idx=Math.max(0,Math.min(photoIdx,gal.length-1))
+    const image=gal[idx]
+    const hasClip=idx===0&&['steam','forest','large'].includes(image)&&c.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(image)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
     const clipSrc=hasClip?urlOf('assets/'+image+'.mp4')+(ctx.data()?.version?'?v='+ctx.data().version:''):''
-    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}">${hasClip?`<video autoplay muted loop playsinline poster="${asset(image)}" src="${clipSrc}"></video>`:`<img src="${asset(image)}" alt="${esc(r.name)}">`}<span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}</div>
+    const hotEx=c.extras.find(e=>e.id==='hot')
+    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}">${hasClip?`<video autoplay muted loop playsinline poster="${asset(image)}" src="${clipSrc}"></video>`:`<img src="${asset(image)}" alt="${esc(r.name)}">`}<span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${gal.length>1?`<span class="detailCount">${idx+1} / ${gal.length}</span>`:''}</div>
+    ${gal.length>1?`<div class="detailThumbs" role="tablist" aria-label="Фотографии бани">${gal.map((sl,k)=>`<button type="button" class="${k===idx?'on':''}" data-act="detailPhoto" data-room="${esc(r.id)}" data-idx="${k}" aria-label="Фото ${k+1}" aria-selected="${k===idx}"><img src="${asset(sl)}" alt=""></button>`).join('')}</div>`:''}
     <div class="pad flow"><h2 id="modal-title">${esc(r.name)}</h2>
       <p>${esc(r.description)}</p><p class="sub">До ${r.capacity} чел. · В будни от ${r.min} ч, в выходные от ${r.weekMin} ч</p>
       <div class="features">${r.features.map(f=>`<span>${i('check',16)} ${esc(f)}</span>`).join('')}</div>
       ${summary(c,r)}
-      ${r.allowsHot?`<p class="sub">Чан можно добавить при записи за ${rub(c.extras[0].price)} на весь сеанс.</p>`:''}
+      ${r.allowsHot&&hotEx?`<p class="sub">${esc(hotEx.title)} можно добавить при записи за ${rub(hotEx.price)} на весь сеанс.</p>`:''}
     </div>
     <div class="footbar">${b('inDetail','Выбрать время '+i('arrow',19),'solid wide',`data-room="${r.id}"`)}</div>`,'details')
   }
@@ -345,16 +349,31 @@ export function createBooking(ctx){
 
   function checkout(){
     const {config:c,demo}=ctx.data(),r=roomOf(c,q.room)
-    const bill=quote(c,q)
-    const from=dayOf(q.date)+q.start
-    ticket={...q,from,end:from+q.duration*60,roomName:r.name,...bill}
+    const blockList=Array.isArray(q.blocks)&&q.blocks.length?q.blocks:[{start:q.start,duration:q.duration}]
+    const multi=blockList.length>1
+    const day=dayOf(q.date)
+    const subBills=blockList.map((blk,idx)=>{
+      const bq={...q,start:blk.start,duration:blk.duration,extras:idx===0?q.extras:{}}
+      const b=quote(c,bq)
+      return {...blk,from:day+blk.start,end:day+blk.start+blk.duration*60,bq,bill:b}
+    })
+    const bill=multi?{
+      lines:subBills.flatMap((sb,idx)=>[{name:`Сеанс ${idx+1} · ${hhmm(sb.start)}–${hhmm(sb.start+sb.duration*60)}`,amount:sb.bill.total,isHead:true}]),
+      total:subBills.reduce((s,sb)=>s+sb.bill.total,0)
+    }:subBills[0].bill
+    const totalHours=blockList.reduce((s,b)=>s+b.duration,0)
+    const from=subBills[0].from
+    ticket={...q,from,end:subBills[0].end,roomName:r.name,blocks:subBills,totalHours,...bill}
+    const receiptHtml=multi
+      ?`<div class="receipt"><h3>${esc(r.name)}</h3>${subBills.map((sb,idx)=>`<div>${i('calendar',18)} Сеанс ${idx+1}: ${stamp(q.date,sb.from,sb.end)} (${hours(sb.duration)})</div>`).join('')}<div>${i('guests',18)} ${guests(q.people)} · всего ${hours(totalHours)}</div></div>`
+      :receipt(ticket)
     view='checkout'
     const tg=tmaUser()
     const cm=draft.contactMode||'phone'
     const tgDisplay=draft.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'')
     show(titleBar('Подтвердите бронь','toForm')+`<form id="userForm" autocomplete="on" novalidate>
       <div class="pad flow">
-        ${receipt(ticket)}
+        ${receiptHtml}
         ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом расписании. ${b('fake','Заполнить тест','textLink')}</div>`:''}
         <div class="authTabs" role="tablist" aria-label="Способ связи для записи">
           <button type="button" data-act="contactMode" data-value="telegram" class="${cm==='telegram'?'on':''}" role="tab" aria-selected="${cm==='telegram'}">Через Telegram</button>
@@ -419,14 +438,22 @@ export function createBooking(ctx){
       if(!draft.consent){form.elements.namedItem('consent')?.focus();return formError(form,'Подтвердите согласие с условиями записи')}
       const sb=$('[type=submit]',form)
       const fetchKey=key
-      const sent={...q,name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,total:bill.total,source:fromChat?'assistant':'site',version:ctx.data().version,key:fetchKey}
       requestInProgress=true;changeLabel(sb,'Проверяем время…');syncMainButton({text:'Проверяем время…',enabled:false,visible:true,progress:true})
       try{
-        lastBooking=await api('book',sent)
+        const createdList=[]
+        const baseContact={name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,source:fromChat?'assistant':'site',version:ctx.data().version}
+        for(let idx=0;idx<subBills.length;idx++){
+          const sbItem=subBills[idx]
+          const k=idx===0?fetchKey:crypto.randomUUID()
+          const sent={room:q.room,date:q.date,people:q.people,promo:q.promo||'',start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,total:sbItem.bill.total,...baseContact,key:k}
+          const created=await api('book',sent)
+          keep(k)
+          createdList.push(created)
+        }
+        lastBooking=createdList[0]
         saveProfile({mode:draft.contactMode,name:draft.name,phone:cleanPh,telegram:cleanTg,verified:true})
         haptic('success')
-        const ok=keep(fetchKey)
-        if(form.isConnected)success(lastBooking,ok)
+        if(form.isConnected)success(lastBooking,true,createdList)
         else toast('Бронь сохранена. Откройте «Мои брони».')
         ctx.refresh().catch(()=>{})
       }catch(e){
@@ -465,15 +492,19 @@ export function createBooking(ctx){
     }
   }
 
-  function success(x,saved){
+  function success(x,saved,all=[x]){
     hideMainButton()
-    const c=ctx.data().config
+    const c=ctx.data().config, multi=all.length>1
+    const allTotal=all.reduce((s,a)=>s+a.total,0)
+    const idBar=all.map(a=>b('copyId','№ '+esc(a.id),'idCopyBtn',`data-value="${esc(a.id)}" title="Нажмите, чтобы скопировать номер"`)).join(' ')
+    const recList=multi?all.map(a=>receipt(a)).join(''):receipt(x)
+    const billHtml=multi?lineItems(all.map((a,k)=>({name:`Сеанс ${k+1} · ${hhmm(a.from-dayOf(a.date))}–${hhmm(a.end-dayOf(a.date))}`,amount:a.total})),allTotal):lineItems(x.lines,x.total)
     show(`<div class="success pad flow">
         <div class="verified">${i('check',39)}</div>
-        <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?'Тестовая бронь создана':'Бронь подтверждена'}</h2>
-        <p class="sub">${b('copyId','№ '+esc(x.id),'idCopyBtn',`data-value="${esc(x.id)}" title="Нажмите, чтобы скопировать номер"`)}</p>
-        <div class="note stack">${receipt(x)}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
-        ${lineItems(x.lines,x.total)}
+        <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?(multi?`Создано ${all.length} тестовых брони`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} брони`:'Бронь подтверждена')}</h2>
+        <p class="sub idRow">${idBar}</p>
+        <div class="note stack">${recList}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
+        ${billHtml}
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
         ${ctx.data().demo?`<a class="outline wide" href="${pageHref('owner')}">${i('lock',17)} Открыть в кабинете владельца</a>`:''}
@@ -561,6 +592,7 @@ export function createBooking(ctx){
       if(fromChat){document.querySelector('[data-act="chat"]')?.click();return}
       return details(q.room)
     }
+    if(act==='detailPhoto')return details(room,+(btn.dataset.idx||0))
     if(act==='inDetail')return start(room,{},'details')
     if(act==='extra'||act==='step'){
       const old=q.extras[id]||0
@@ -652,12 +684,20 @@ export function createBooking(ctx){
     if(q.extras.hot&&!r.allowsHot)delete q.extras.hot
     if(q.promo&&!activePromo(c,q.promo))delete q.promo
     const min=minimum(c,r,q.date)
-    if(q.duration<min)q.duration=min
-    const list=free(q)
-    if(q.start==null||!list.includes(q.start)){
-      delete q.start
+    const rawBlocks=Array.isArray(options.blocks)&&options.blocks.length?options.blocks:[{start:q.start,duration:Math.max(min,q.duration)}]
+    const validBlocks=[]
+    for(const blk of rawBlocks){
+      const dur=Math.max(min,blk.duration)
+      const list=free({...q,duration:dur})
+      if(blk.start!=null&&list.includes(blk.start))validBlocks.push({start:blk.start,duration:dur})
+    }
+    if(!validBlocks.length){
+      delete q.start; delete q.blocks
       return drawForm('Выбранное время уже занято. Уточните начало сеанса.')
     }
+    q.blocks=validBlocks
+    q.start=validBlocks[0].start
+    q.duration=validBlocks[0].duration
     return checkout()
   }
   return {search,start,directCheckout,openAuth,mine,detail:details,terms,click}

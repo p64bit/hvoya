@@ -44,7 +44,12 @@ const INLINE_VENUE={
       "weekday": 2500,
       "eveningRate": 3000,
       "weekend": 3500,
-      "allowsHot": true
+      "allowsHot": true,
+      "gallery": [
+        "steam",
+        "steam-2",
+        "hero"
+      ]
     },
     {
       "id": "forest",
@@ -68,7 +73,12 @@ const INLINE_VENUE={
       "weekday": 1800,
       "eveningRate": 2200,
       "weekend": 2500,
-      "allowsHot": false
+      "allowsHot": false,
+      "gallery": [
+        "forest",
+        "forest-2",
+        "services"
+      ]
     },
     {
       "id": "terrace",
@@ -92,7 +102,12 @@ const INLINE_VENUE={
       "weekday": 3500,
       "eveningRate": 4000,
       "weekend": 4500,
-      "allowsHot": true
+      "allowsHot": true,
+      "gallery": [
+        "large",
+        "large-2",
+        "services-2"
+      ]
     }
   ],
   "extras": [
@@ -306,7 +321,7 @@ async function handleApi(route,data){
   if(route==='owner/settings'){
     if(st.version!==data.version)fail('Прайс уже изменён. Обновите кабинет.',409)
     const cfg=data?.config
-    ensure(cfg&&Array.isArray(cfg.rooms)&&Array.isArray(cfg.extras),'Неверный формат настроек')
+    ensure(cfg&&Array.isArray(cfg.rooms)&&Array.isArray(cfg.extras)&&cfg.extras.length>=1&&cfg.extras.length<=15,'Проверьте список бань и услуг (1–15)')
     ensure(integer(cfg.open,0,23)&&integer(cfg.close,cfg.open+1,24),'Час закрытия должен быть позже открытия')
     ensure(integer(cfg.clean,0,240)&&cfg.clean%STEP===0,'Уборка задаётся с шагом 30 мин')
     ensure(integer(cfg.lead,0,1440)&&cfg.lead%STEP===0&&integer(cfg.hotLead,0,1440)&&cfg.hotLead%STEP===0,'Подготовка задаётся с шагом 30 мин')
@@ -328,8 +343,30 @@ async function handleApi(route,data){
   }
   if(route==='owner/photo'){
     if(st.version!==data.version)fail('Откройте настройки заново.',409)
-    if(!['hero','forest','large','steam'].includes(data.slot))fail('Выберите обложку',400)
     const map=loadPhotos()
+    if(data.action==='add'){
+      const r=roomOf(c,data.room)
+      if(!r)fail('Баня не найдена',400)
+      if(typeof data.photo!=='string'||!data.photo.startsWith('data:image/webp;base64,'))fail('Поддерживается только фото WebP',400)
+      const cur=Array.isArray(r.gallery)&&r.gallery.length?[...r.gallery]:[r.photo]
+      if(cur.length>=8)fail('В галерее одной бани максимум 8 фото',400)
+      const slot='g-'+rndId().toLowerCase()
+      map[slot]=data.photo
+      if(!savePhotos(map))fail('Фото слишком большое для памяти браузера. Попробуйте кадр поменьше.',413)
+      cur.push(slot);r.gallery=cur
+      st.version+=1;saveState(st);return {ok:true,version:st.version,slot,gallery:cur}
+    }
+    if(data.action==='remove'){
+      const r=roomOf(c,data.room)
+      if(!r)fail('Баня не найдена',400)
+      const cur=Array.isArray(r.gallery)&&r.gallery.length?[...r.gallery]:[r.photo]
+      const next=cur.filter(s=>s!==data.slot)
+      if(next.length<1)fail('Оставьте хотя бы одно фото у бани',400)
+      r.gallery=next
+      if(String(data.slot||'').startsWith('g-')){delete map[data.slot];savePhotos(map)}
+      st.version+=1;saveState(st);return {ok:true,version:st.version,gallery:next}
+    }
+    if(!['hero','forest','large','steam'].includes(data.slot))fail('Выберите обложку',400)
     if(data.reset===true)delete map[data.slot]
     else{
       if(typeof data.photo!=='string'||!data.photo.startsWith('data:image/webp;base64,'))fail('Поддерживается только фото WebP',400)
