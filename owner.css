@@ -229,3 +229,6 @@ body{background:#f4f6f2}
 [data-theme="dark"] .demo{background:#302616;color:#f1c97e}
 [data-theme="dark"] .hour,[data-theme="dark"] .blank:nth-child(odd){border-color:#20342e}
 [data-theme="dark"] .blank:nth-child(even){border-color:#192a25}
+
+@media(max-width:740px){.ownerHead>.wrap{gap:8px}.ownerHead .brand{font-size:23px;min-width:0}.ownerHead .inline{gap:4px}.ownerHead .round{width:35px;height:35px}.ownerHead .demo{padding:4px 8px;font-size:12px}}
+@media(max-width:410px){.ownerHead .demo{display:none}}
