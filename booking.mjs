@@ -428,17 +428,27 @@ export function createBooking(ctx){
         if(e.status===409){
           try{
             const clash=await ctx.refresh()
-            if(!roomOf(clash.config,q.room)?.enabled){close();toast('Баня недоступна');return}
-            if(q.people>roomOf(clash.config,q.room).capacity){
-              if(form.isConnected)await start(q.room,{...q},origin)
-              return
+            const rm=roomOf(clash.config,q.room)
+            if(!rm?.enabled){close();toast('Баня недоступна');return}
+            let notice=e.message
+            if(q.people>rm.capacity){
+              q.people=rm.capacity
+              notice=`Вместимость бани изменилась (до ${rm.capacity} чел.). Проверьте время и подтвердите запись.`
             }
             q.duration=Math.min(q.duration,clash.config.close-clash.config.open)
-            if(!roomOf(clash.config,q.room).allowsHot)delete q.extras.hot
-            if(q.date<dateOf(clash.now)||q.date>plusDay(dateOf(clash.now),clash.config.horizon))q.date=dateOf(clash.now)
+            if(!rm.allowsHot)delete q.extras.hot
+            if(q.promo&&!activePromo(clash.config,q.promo))delete q.promo
+            const nowD=dateOf(clash.now), maxD=plusDay(nowD,clash.config.horizon)
+            if(q.date<nowD||q.date>maxD||clash.config.closedDays.includes(weekDay(q.date))){
+              q.date=nowD
+              for(let k=0;k<14;k++){
+                const cand=plusDay(nowD,k)
+                if(cand<=maxD&&!clash.config.closedDays.includes(weekDay(cand))){q.date=cand;break}
+              }
+            }
             delete q.start
             key=crypto.randomUUID()
-            if(form.isConnected)drawForm(e.message)
+            if(form.isConnected)drawForm(notice)
           }catch{formError(form,'Обновите расписание и повторите попытку.')}
         }else{
           formError(form,e.message+(!e.status?' Проверьте раздел «Мои брони» перед повторной записью.':''))

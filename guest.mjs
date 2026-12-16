@@ -90,11 +90,11 @@ function clampSelection(autoPickSlot=true){
   const c=data.config, r=activeRoom()
   if(!r)return []
   sel.room=r.id
-  if(!sel.date||sel.date<today||sel.date>plusDay(today,c.horizon)){
+  if(!sel.date||sel.date<today||sel.date>plusDay(today,c.horizon)||c.closedDays.includes(weekDay(sel.date))){
     sel.date=today
-    for(let k=0;k<10;k++){
+    for(let k=0;k<14;k++){
       const d=plusDay(today,k)
-      if(!c.closedDays.includes(weekDay(d))){sel.date=d;break}
+      if(d<=plusDay(today,c.horizon)&&!c.closedDays.includes(weekDay(d))){sel.date=d;break}
     }
   }
   sel.people=Math.max(1,Math.min(sel.people,r.capacity))
@@ -136,9 +136,10 @@ function renderDateCarouselHTML(r){
   if(!days.includes(sel.date))days.push(sel.date)
   days.sort()
   return days.map(d=>{
-    const st=dayStatusForRoom(d,r), closed=st==='closed'
+    const st=dayStatusForRoom(d,r), closed=st==='closed', isSpec=!closed&&c.specialDays.includes(d)
     const lbl=d===today?'Сег':dateLabel(d,{weekday:'short'})
-    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st,`data-value="${d}" aria-label="${dateLabel(d)}" aria-selected="${sel.date===d}" ${closed?'disabled':''}`)
+    const tip=closed?'Выходной день клуба':isSpec?'Праздничный тариф':dateLabel(d)
+    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st+(isSpec?' isSpecial':''),`data-value="${d}" aria-label="${dateLabel(d)}${closed?', выходной':isSpec?', праздничный тариф':''}" title="${tip}" aria-selected="${sel.date===d}" ${closed?'disabled':''}`)
   }).join('')
 }
 
@@ -165,8 +166,9 @@ function renderCinemaScheduleHTML(r,avail){
   const extNextM=canExtNext?sel.start+sel.duration*60:-1
   const extPrevM=canExtPrev?sel.start-60:-1
 
+  const isSpecDay=c.specialDays.includes(sel.date)
   const rateNote=isWknd
-    ?`Выходной · ${rub(r.weekend)}/ч`
+    ?`${isSpecDay?'Праздничный тариф':'Выходной'} · ${rub(r.weekend)}/ч`
     :r.weekday===r.eveningRate
       ?`${rub(r.weekday)}/ч`
       :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`

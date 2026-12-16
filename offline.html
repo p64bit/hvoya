@@ -1,1 +1,31 @@
-<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141518"><title>Расписание недоступно</title><link rel="stylesheet" href="./ui.css"></head><body><main class="boot"><img src="./mark.svg" width="56" alt=""><h2>Нет соединения</h2><p>Для проверки расписания и записи нужен интернет. Если связь оборвалась при подтверждении, сначала откройте «Мои брони».</p><a class="solid" href="./#mine">Проверить мои брони</a><a class="textLink" href="./">К выбору бани</a></main></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141518">
+  <title>Расписание недоступно · Хвоя</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./ui.css">
+  <style>
+    @media(prefers-color-scheme:dark){
+      :root{--ink:#F5F5F7;--smoke:#8E929A;--soft:#1C1E22;--line:rgba(255,255,255,.09);--linen:#0B0B0D;--white:#141518;--cta-bg:#F5F5F7;--cta-ink:#0B0B0D}
+    }
+    .offCard{max-width:380px;display:grid;gap:14px;justify-items:center}
+    .offActs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;margin-top:4px}
+  </style>
+</head>
+<body>
+  <main class="boot">
+    <div class="offCard">
+      <img src="./mark.svg" width="56" height="56" alt="">
+      <h2>Нет соединения</h2>
+      <p class="sub">Для проверки расписания и записи нужен интернет. Если связь оборвалась при подтверждении, сначала откройте «Мои брони».</p>
+      <div class="offActs">
+        <a class="solid" href="./#mine">Проверить мои брони</a>
+        <a class="outline" href="./">Обновить</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

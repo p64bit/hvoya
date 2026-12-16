@@ -1,4 +1,4 @@
-const tag='hvoya-offline-3'
+const tag='hvoya-offline-4'
 const base=new URL('./',self.location).pathname
 const rel=p=>base+p
 const fallback=['offline.html','mark.svg','ui.css','guest.css','assets/prata.woff2','assets/onest.woff2','assets/app-192.png'].map(rel)
