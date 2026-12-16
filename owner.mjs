@@ -45,7 +45,7 @@ function header(){
   const c=data.config
   const head=`<header class="ownerHead"><div class="wrap">${brand(c)}
     <nav>${tabs(nav,current,'tab')}</nav>
-    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
+    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('copyGuestLink','send','Скопировать ссылку гостям')}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
   </div></header>`
   return head
 }
@@ -83,6 +83,37 @@ function entriesOn(d){
 function summary(d){
   const list=entriesOn(d), bookings=list.filter(x=>!x.cancelled&&x.kind==='booking'), blocks=list.filter(x=>!x.cancelled&&x.kind==='block')
   return {bookings,blocks,total:bookings.reduce((n,x)=>n+x.total,0)}
+}
+function kpiStrip(c,d,sc){
+  const rooms=c.rooms.filter(r=>r.enabled&&(scope==='all'||scope===r.id))
+  const availMins=Math.max(60,rooms.length*(c.close-c.open)*60)
+  const bookedMins=sc.bookings.reduce((n,x)=>n+(x.end-x.from),0)
+  const loadPct=Math.min(100,Math.round(bookedMins*100/availMins))
+  const wkStart=plusDay(d,-weekDay(d)), wkEnd=plusDay(wkStart,6)
+  const wkBookings=data.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.date>=wkStart&&x.date<=wkEnd&&(scope==='all'||scope===x.room))
+  const wkTotal=wkBookings.reduce((n,x)=>n+x.total,0)
+  const bySrc={site:0,assistant:0,phone:0}
+  for(const x of wkBookings)bySrc[x.source]=(bySrc[x.source]||0)+1
+  return `<div class="kpiGrid">
+    <div class="kpiCard"><span class="dim">За день · ${shortDate(d)}</span><strong>${rub(sc.total)}</strong><small>${sc.bookings.length} броней · загрузка ${loadPct}%</small><div class="kpiBar"><i style="width:${loadPct}%"></i></div></div>
+    <div class="kpiCard"><span class="dim">За неделю (${shortDate(wkStart)}–${shortDate(wkEnd)})</span><strong>${rub(wkTotal)}</strong><small>${wkBookings.length} записей в календаре</small></div>
+    <div class="kpiCard"><span class="dim">Каналы за неделю</span><strong>Онлайн ${bySrc.site+bySrc.assistant} / Тел. ${bySrc.phone}</strong><small>Сайт: ${bySrc.site} · ИИ-помощник: ${bySrc.assistant}</small></div>
+  </div>`
+}
+function exportCsv(){
+  const rows=data.entries.filter(x=>x.kind==='booking'&&(scope==='all'||scope===x.room))
+  const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
+  const header=['Номер','Дата','Время','Баня','Гости','Часы','Сумма ₽','Канал','Статус','Имя','Телефон','Комментарий']
+  const lines=[header.map(escCsv).join(';')]
+  for(const x of rows){
+    const day=dayOf(x.date)
+    lines.push([x.id,x.date,hhmm(x.from-day)+'–'+hhmm(x.end-day),x.roomName,x.people,x.duration,x.total,origin(x),x.cancelled?'Отменена':'Активна',x.name,x.phone,x.note||''].map(escCsv).join(';'))
+  }
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download='hvoya-schedule-'+selected+'.csv';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  toast('Таблица выгружена в CSV ('+rows.length+' записей)')
 }
 function switcher(){
   return `<div class="ownerNav"><div class="inline">
@@ -144,7 +175,8 @@ function calendarPage(){
   const mobile=matchMedia('(max-width:740px)').matches
   const next=data.entries.find(x=>!x.cancelled&&x.kind==='booking'&&x.end>data.now&&(scope==='all'||scope===x.room))
   const marker=next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):''
-  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  ${kpiStrip(c,d,sc)}
   ${switcher()}
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
     <span>${shortDate(d)} · Броней <b>${sc.bookings.length}</b> на <b>${rub(sc.total)}</b>${sc.blocks.length?' · Перерывов '+sc.blocks.length:''}</span>
@@ -384,6 +416,11 @@ onAction(async(act,btn)=>{
   if(act==='tab')return switchTab(value)
   if(act==='discard'){dirty=false;close();return switchTab(value)}
   if(act==='sync')return refresh()
+  if(act==='exportCsv')return exportCsv()
+  if(act==='copyGuestLink'){
+    const link=new URL(pageHref(),location.href).href
+    return navigator.clipboard?.writeText(link).then(()=>toast('Ссылка для гостей скопирована')).catch(()=>toast(link))
+  }
   if(act==='view'){view=value;return calendarPage()}
   if(act==='calendar'){month=selected;return openCalendar()}
   if(act==='month'){month=addMonth(month,+step);return openCalendar()}

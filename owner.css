@@ -192,3 +192,11 @@ body{background:#f4f6f2}
 .photoSamples img{width:100%;aspect-ratio:1.55;object-fit:cover;border-radius:12px}
 .photoSamples button:is(:hover,:focus-visible) img{box-shadow:0 0 0 3px var(--forest)}
 .photoPick .light,.photoPick .solid,.photoPick .outline{padding-inline:14px;font-size:14px;min-height:44px}
+
+.kpiGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.kpiCard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpiCard strong{font:560 22px/1.2 Onest,sans-serif;letter-spacing:-.025em;color:var(--forest)}
+.kpiCard small{font-size:13px;color:var(--smoke)}
+.kpiBar{height:6px;border-radius:999px;background:#e8efe9;overflow:hidden;margin-top:6px}
+.kpiBar i{display:block;height:100%;background:var(--forest);border-radius:999px;transition:width .35s var(--ease)}
+@media(max-width:780px){.kpiGrid{grid-template-columns:1fr;gap:10px}.ownerTitle>div{flex-wrap:wrap}}

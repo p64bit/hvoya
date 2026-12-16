@@ -59,7 +59,8 @@ function home(){
     ...c.rooms.filter(r=>r.enabled).map(r=>({id:r.photo,alt:r.name}))
   ]
   slide=0
-  app.innerHTML=`<section class="hero" id="home">
+  const demoBar=data.demo?`<div class="demoRibbon"><div class="wrap demoRibbonIn"><span><b>Демо</b> · ${esc(c.name)}</span><div class="demoLinks">${showTour?b('tour','3D-разрез','demoBtn'):''}<a class="demoBtn" href="${pageHref('owner')}">Кабинет владельца</a><a class="demoBtn accent" href="${urlOf('builder')}">Под свой клуб</a></div></div></div>`:''
+  app.innerHTML=`${demoBar}<section class="hero" id="home">
     <div class="gallery" aria-label="Галерея бань">${pics.map(({id,alt},index)=>`<img class="slide pic-${id} ${index===0?'active':''}" ${index===0?'fetchpriority="high" src':'loading="lazy" data-src'}="${img(id)}" alt="${esc(alt)}" aria-hidden="${index!==0}">`).join('')}</div>
     <div class="wrap topBar">${brand(c)}
       <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a></nav>
@@ -129,6 +130,7 @@ function renderCards(){
       <div class="cardText">
         <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
         <p>${esc(r.feature)} · от ${lead} ч${estLine}</p>
+        ${hasFree?`<div class="quickSlots" aria-label="Ближайшие окна">${[...new Set([available[0],available[Math.floor(available.length/2)],available[available.length-1]].filter(x=>x!==undefined))].slice(0,3).map(st=>b('quickSlot',hhmm(st),'qSlot',`data-room="${r.id}" data-start="${st}" data-dur="${dur}"`)).join('')}</div>`:''}
         <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}"`)}<span class="availTag ${hasFree?'isFree':''}">${hasFree?'<i class="liveDot" aria-hidden="true"></i>':''}${esc(next)}</span></div>
       </div>
     </article>`
@@ -195,6 +197,7 @@ onAction(async(act,btn,event)=>{
   if(act==='find')return book.search({...selected},filter)
   if(act==='details')return book.detail(room)
   if(act==='choose')return book.start(room)
+  if(act==='quickSlot')return book.start(room,{date:selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start},'card')
   if(act==='mine')return book.mine()
   if(act==='terms')return book.terms()
   if(act.startsWith('chat'))return chat.click(act,btn)

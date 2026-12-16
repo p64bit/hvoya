@@ -12,14 +12,16 @@
     .bWrap{width:min(980px,calc(100% - 36px));margin:0 auto;padding:24px 0 64px}
     .bTop{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
     .bTop h1{font-size:clamp(30px,4.2vw,48px);margin:4px 0 0}
-    .bGrid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+    body{overflow-x:clip}
+    .bGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:start}
+    .bGrid>*,.panel,.outBox,.roomRow>*{min-width:0;max-width:100%}
     .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 36px #183e350d}
     .panel h2{font-size:22px;margin:0}
     .roomRow{display:grid;grid-template-columns:1.3fr .7fr;gap:10px}
     .outBox{background:var(--linen);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
     .outBox strong{font-size:13px;color:var(--forest);display:flex;justify-content:space-between;align-items:center}
-    .outUrl{font:400 12.5px/1.4 Consolas,monospace;word-break:break-all;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
-    .outMsg{font:400 14px/1.48 Onest,sans-serif;white-space:pre-wrap;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+    .outUrl{font:400 12.5px/1.4 Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;max-width:100%;overflow:hidden;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+    .outMsg{font:400 14px/1.48 Onest,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
     .btnRow{display:flex;gap:8px;flex-wrap:wrap}
     .btnRow .solid,.btnRow .outline,.btnRow .light{min-height:40px;padding:8px 14px;font-size:13.5px;border-radius:11px}
     .warn{color:var(--error);font-size:12px;font-weight:500}

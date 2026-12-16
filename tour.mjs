@@ -1,6 +1,6 @@
 import {$,$$,esc,button as b,iconBtn,show,dlg,titleBar,urlOf} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {roomOf,rub} from './domain.mjs'
+import {roomOf,rub,least} from './domain.mjs'
 const closed=urlOf('assets/cabin-closed.webp'),open=urlOf('assets/cabin-open.webp')
 export function openTour(ctx,book){
   const c=ctx.data().config,r=roomOf(c,'lake')
@@ -19,12 +19,13 @@ export function openTour(ctx,book){
       <video playsinline muted preload="none" poster="${reduce?open:closed}" aria-label="3D-разрез бани от фасада к интерьеру"></video>
       <img class="manualCover" src="${reduce?open:closed}" alt="Баня на пирсе" hidden>
       <div class="pins" hidden>${names.map(pin=>`<button aria-label="На плане · ${zones[pin][0]}" data-pin="${pin}"><span></span></button>`).join('')}</div>
+      <span class="dragHint" aria-hidden="true">Потяните влево / вправо</span>
     </div>
     <div class="tourPad">
       <div class="transport"><button type="button" class="round" id="playModel" aria-label="Старт">${i('play',17)}</button><input id="modelTime" type="range" min="0" max="149" step="1" value="0" aria-label="Положение крыши"><button id="unfold" type="button" class="textLink">Внутри</button></div>
       <div class="zoneTabs">${names.map(pin=>`<button data-pin="${pin}">${zones[pin][0]}</button>`).join('')}</div>
       <p class="zoneNote" aria-live="polite"></p>
-      <div class="tourActions">${b('tourSelect','Выбрать время '+i('arrow',18),'solid wide')}</div>
+      <div class="tourActions">${b('tourSelect','Выбрать время · от '+rub(least(r))+'/ч '+i('arrow',18),'solid wide')}</div>
     </div>
   </div>`,'tour',()=>{
     disposed=true;cancelAnimationFrame(anim)
@@ -87,6 +88,24 @@ export function openTour(ctx,book){
   $$('[data-pin]',dlg).forEach(btn=>btn.onclick=()=>{choose(btn.dataset.pin);move(149)})
   $('[data-act="tourSelect"]').onclick=()=>book.start('lake').catch(e=>{if($('.zoneNote'))$('.zoneNote').textContent=e.message})
   fetch(urlOf('assets/pins.json')).then(r=>r.json()).then(p=>{if(!disposed){points=p;display(Number(slider.value))}}).catch(()=>{})
+  const stage=$('.modelStage',dlg), hint=$('.dragHint',dlg)
+  let dragX=null, dragStartFrame=0
+  stage.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button'))return
+    dragX=e.clientX;dragStartFrame=Number(slider.value)
+    stage.classList.add('dragging');hint?.classList.add('gone')
+    try{stage.setPointerCapture(e.pointerId)}catch{}
+  })
+  stage.addEventListener('pointermove',e=>{
+    if(dragX===null)return
+    const dx=e.clientX-dragX
+    const delta=Math.round((dx/Math.max(180,stage.clientWidth))*149)
+    move(Math.max(0,Math.min(149,dragStartFrame+delta)))
+  })
+  const endDrag=()=>{dragX=null;stage.classList.remove('dragging')}
+  stage.addEventListener('pointerup',endDrag)
+  stage.addEventListener('pointercancel',endDrag)
+  slider.addEventListener('pointerdown',()=>hint?.classList.add('gone'))
   choose('steam')
   if(reduce)staticFrame(true);else start()
 }
