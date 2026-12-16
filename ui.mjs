@@ -123,28 +123,35 @@ export function changeLabel(btn,s){
   else if(btn.dataset.prior){btn.innerHTML=btn.dataset.prior;btn.disabled=false;delete btn.dataset.prior}
 }
 
+function legacyCopy(str){
+  try{
+    const prev=document.activeElement
+    const ta=document.createElement('textarea')
+    ta.value=str
+    ta.setAttribute('readonly','')
+    ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none'
+    const host=dlg?.open?dlg:document.body
+    host.appendChild(ta)
+    ta.focus({preventScroll:true})
+    ta.select()
+    ta.setSelectionRange(0,str.length)
+    const ok=Boolean(document.execCommand('copy'))
+    ta.remove()
+    if(prev?.isConnected&&prev!==document.body)prev.focus({preventScroll:true})
+    return ok
+  }catch{return false}
+}
 export async function copyText(text,okMsg='Скопировано',fallbackMsg=''){
   const str=String(text??'')
   if(!str)return false
+  if(!globalThis.isSecureContext||!navigator.clipboard?.writeText){
+    const ok=legacyCopy(str)
+    toast(ok?okMsg:(fallbackMsg||str))
+    return ok
+  }
   let ok=false
-  if(navigator.clipboard?.writeText){
-    try{await navigator.clipboard.writeText(str);ok=true}catch{}
-  }
-  if(!ok){
-    try{
-      const ta=document.createElement('textarea')
-      ta.value=str
-      ta.setAttribute('readonly','')
-      ta.style.cssText='position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none'
-      const host=dlg?.open?dlg:document.body
-      host.appendChild(ta)
-      ta.focus({preventScroll:true})
-      ta.select()
-      ta.setSelectionRange(0,str.length)
-      ok=document.execCommand('copy')
-      ta.remove()
-    }catch{}
-  }
+  try{await navigator.clipboard.writeText(str);ok=true}catch{}
+  if(!ok)ok=legacyCopy(str)
   toast(ok?okMsg:(fallbackMsg||str))
   return ok
 }
