@@ -24,7 +24,7 @@ const book=createBooking(ctx)
 let chatInst=null
 const loadChat=async()=>chatInst||(chatInst=(await import('./chat.mjs')).createChat(ctx,book))
 const img=id=>mediaUrl(id,data?.version)
-const liveClip=id=>(LIVE_CLIPS.has(id)&&data?.config?.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
+const liveClip=id=>(LIVE_CLIPS.has(id)&&data?.config?.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(id)&&!data?.customCovers?.includes(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
 function roomGallery(r){
