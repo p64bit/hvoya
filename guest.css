@@ -421,3 +421,26 @@ footer{background:var(--pine);color:#fff;padding:56px 0 30px}
 @media(max-width:740px){.topBar .brand{flex:1 1 auto;min-width:0;max-width:none;justify-content:flex-start;overflow:hidden;font-size:24px}.topBar .topTools{flex-shrink:0}}
 
 .qsLabel{font-size:12.5px;color:var(--smoke);font-weight:500;margin-right:2px;align-self:center}
+
+/* Native Mobile-First Telegram Mini App Tab Bar & Clean Cards */
+.tabBar{display:none}
+.wideCardBtn{width:100%;justify-content:center}
+.noSlotNote{font-size:13.5px;color:var(--smoke);margin:8px 0 4px}
+.qSlot{border:1px solid #c9d9ce;background:var(--linen);color:var(--forest);border-radius:10px;padding:6px 11px;min-height:34px;font-size:13px;font-weight:560;font-variant-numeric:tabular-nums}
+.qSlot:hover{background:var(--forest);border-color:var(--forest);color:#fff}
+[data-theme="dark"] .qSlot{background:#182b25;border-color:#2c463d;color:#bdebd3}
+[data-theme="dark"] .qSlot:hover{background:#237f56;border-color:#237f56;color:#fff}
+.qsLabel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--forest);font-weight:520;margin-right:2px}
+@media(max-width:740px){
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px) + var(--tma-bottom,0px))}
+  .topBar .myButton,.mobileAssistant{display:none!important}
+  .tabBar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:stretch;justify-content:space-around;gap:4px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px) + var(--tma-bottom,0px));box-shadow:0 -8px 28px #102f2814;transition:transform .24s var(--ease),opacity .2s}
+  .modalOpen .tabBar{transform:translateY(100%);opacity:0;pointer-events:none}
+  .tabBtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border-radius:12px;color:var(--smoke);font-size:11.5px;font-weight:530;position:relative;padding:4px 2px}
+  .tabBtn.on,.tabBtn:active{color:var(--forest)}
+  .tabBtn.on{background:var(--soft)}
+  .tabBadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--forest);color:#fff;font:600 10.5px/17px Onest,sans-serif;text-align:center}
+  [data-theme="dark"] .tabBar{background:rgba(13,24,21,.94);border-color:var(--line)}
+  [data-theme="dark"] .tabBtn.on{background:#182c26;color:#72dfa9}
+  [data-theme="dark"] .tabBadge{background:#237f56}
+}

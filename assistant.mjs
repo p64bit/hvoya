@@ -116,6 +116,8 @@ export async function answer(data,request,ai){
   if(/отмен|перене|перенос|мои брони|мою запись/.test(s)||intent==='manage')return say('Свои записи с этого устройства вы увидите в разделе «Мои брони». Для переноса или отмены свяжитесь с администратором.'+(c.phone?' '+c.phone:''),{action:'mine'})
   if(/адрес|находит|проех|добра|карте|телефон|позвон|контакт/.test(s)||intent==='place')return say([c.address,c.phone,c.locationNote].filter(Boolean).join('\n'),{action:'contacts'})
   if(/включен|что входит|взять с собой|полотен|тапоч/.test(s)||intent==='included')return say(c.about)
+  if(/предоплат|оплат|карт|наличн/.test(s)&&!raw.date)return say('Оплата проходит при визите по правилам клуба. Приложение сразу показывает точный расчёт с учётом тарифа, доп. гостей и промокода.')
+  if(/уборк|чисто|проветрив/.test(s)&&!raw.date)return say(`После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.`)
   if((/график|режим|когда работ|закрыв|до скольки|время работы/.test(s)||intent==='rules')&&!raw.date)return say('Часы работы с '+hhmm(c.open*60)+' до '+hhmm(c.close*60)+'. На подготовку нужно '+c.lead+' мин, с чаном '+Math.max(c.lead,c.hotLead)+' мин.'+(c.closedDays.length?' Выходные дни: '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', ')+'.':''))
   if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||intent==='extras')&&!raw.date&&!raw.people)return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
   if((/тариф|прайс|цен[аы]|сколько стоит|почем/.test(s)||intent==='price')&&!raw.date&&!raw.people&&!raw.duration){

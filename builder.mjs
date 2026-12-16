@@ -42,7 +42,7 @@ function currentWebBase(){
 }
 
 function makePitch(club,tgLink,webLink){
-  return `Добрый день! Нашёл «${club}» на картах — увидел, что сейчас записаться можно в основном через звонок или переписку.\n\nЯ собрал для вас рабочий пример мини-приложения под ваше название с онлайн-записью, калькулятором стоимости, ИИ-помощником и кабинетом владельца:\n• В Telegram: ${tgLink}\n• По обычной ссылке: ${webLink}\n\nГость сам видит свободные часы и цену до подтверждения, а вы управляете расписанием и тарифами с телефона без программиста. Если интересно, могу перенести на ваши реальные фото и прайс за 3 500 ₽ — посмотрите?`
+  return `Добрый день! Нашёл «${club}» на картах · увидел, что сейчас записаться можно в основном через звонок или переписку.\n\nЯ собрал для вас рабочий пример мини-приложения под ваше название с онлайн-записью, калькулятором стоимости, умным помощником по расписанию и кабинетом владельца:\n• В Telegram: ${tgLink}\n• По обычной ссылке: ${webLink}\n\nГость сам видит свободные часы и цену до подтверждения, а вы управляете расписанием и тарифами с телефона без программиста. Если интересно, могу перенести на ваши реальные фото и прайс за 3 500 ₽ · посмотрите?`
 }
 
 function update(){
@@ -241,5 +241,5 @@ if($('#showBuilderQr'))$('#showBuilderQr').onclick=()=>{
   const url=$('#tgUrl').textContent
   const club=String(form.elements.namedItem('n')?.value||'клуба').trim()
   const svg=qrSvg(url,{fg:'#102f28',bg:'#ffffff',margin:4})
-  show(titleBar('QR-код · '+club)+`<div class="pad flow" style="text-align:center"><div style="background:#fff;padding:14px;border-radius:18px;width:min(240px,100%);margin:0 auto">${svg}</div><p class="sub">Наведите камеру телефона — откроется персональный Telegram Mini App для «${esc(club)}».</p></div>`,'smallDialog')
+  show(titleBar('QR-код · '+club)+`<div class="pad flow" style="text-align:center"><div style="background:#fff;padding:14px;border-radius:18px;width:min(240px,100%);margin:0 auto">${svg}</div><p class="sub">Наведите камеру телефона · откроется персональный Telegram Mini App для «${esc(club)}».</p></div>`,'smallDialog')
 }
