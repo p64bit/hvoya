@@ -200,3 +200,5 @@ body{background:#f4f6f2}
 .kpiBar{height:6px;border-radius:999px;background:#e8efe9;overflow:hidden;margin-top:6px}
 .kpiBar i{display:block;height:100%;background:var(--forest);border-radius:999px;transition:width .35s var(--ease)}
 @media(max-width:780px){.kpiGrid{grid-template-columns:1fr;gap:10px}.ownerTitle>div{flex-wrap:wrap}}
+
+.tma .ownerHead{padding-top:var(--tma-top,0px)}

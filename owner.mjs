@@ -32,7 +32,16 @@ function login(message=''){
     <p class="sub">Управляйте расписанием, ценами и услугами банного клуба.</p>
     <label class="field">Пароль<input type="password" name="password" autocomplete="current-password" maxlength="256" placeholder="Введите пароль" required></label>
     <p class="error" role="alert">${esc(message)}</p>
-    <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button><a class="textLink" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
+    <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button>
+    ${globalThis.__HVOYA_API__?`<button class="light wide" type="button" id="demoQuickLogin">Войти в демо-кабинет в 1 клик</button>`:''}
+    <a class="textLink" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
+  const quick=$('#demoQuickLogin')
+  if(quick)quick.onclick=async()=>{
+    changeLabel(quick,'Входим…')
+    try{await api('login',{password:'hvoya2026'});await refresh()}
+    catch(err){formError($('#loginForm'),err.message)}
+    finally{if(quick.isConnected)changeLabel(quick)}
+  }
   $('#loginForm').onsubmit=async e=>{
     e.preventDefault();const f=e.target,btn=$('[type=submit]',f)
     changeLabel(btn,'Проверяем…')

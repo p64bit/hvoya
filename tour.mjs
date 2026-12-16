@@ -18,6 +18,7 @@ export function openTour(ctx,book){
     <div class="modelStage">
       <video playsinline muted preload="none" poster="${reduce?open:closed}" aria-label="3D-разрез бани от фасада к интерьеру"></video>
       <img class="manualCover" src="${reduce?open:closed}" alt="Баня на пирсе" hidden>
+      <span class="tourHint" id="tourHint">Потяните по бане или выберите зону</span>
       <div class="pins" hidden>${names.map(pin=>`<button aria-label="На плане · ${zones[pin][0]}" data-pin="${pin}"><span></span></button>`).join('')}</div>
       <span class="dragHint" aria-hidden="true">Потяните влево / вправо</span>
     </div>
@@ -85,7 +86,30 @@ export function openTour(ctx,book){
   play.onclick=()=>playing?move(Math.round(v.currentTime*30)):start()
   unfold.onclick=()=>move(end?0:149)
   slider.oninput=()=>move(Number(slider.value))
-  $$('[data-pin]',dlg).forEach(btn=>btn.onclick=()=>{choose(btn.dataset.pin);move(149)})
+  // Interactive horizontal drag/swipe scrubbing directly on the 3D cabin
+  const stage=$('.modelStage',dlg), hint=$('#tourHint',dlg)
+  let drag=null
+  stage.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button'))return
+    drag={x:e.clientX,frame:Number(slider.value),moved:false}
+    stage.setPointerCapture?.(e.pointerId)
+  })
+  stage.addEventListener('pointermove',e=>{
+    if(!drag)return
+    const dx=e.clientX-drag.x
+    if(!drag.moved&&Math.abs(dx)<8)return
+    drag.moved=true
+    if(hint)hint.hidden=true
+    const width=Math.max(160,stage.getBoundingClientRect().width)
+    const next=Math.max(0,Math.min(149,Math.round(drag.frame+(dx/width)*149)))
+    if(!v.getAttribute('src'))v.src=urlOf('assets/cabin.mp4')
+    move(next)
+  })
+  const stopDrag=()=>{drag=null}
+  stage.addEventListener('pointerup',stopDrag)
+  stage.addEventListener('pointercancel',stopDrag)
+
+  $$('[data-pin]',dlg).forEach(btn=>btn.onclick=()=>{haptic('light');if(hint)hint.hidden=true;choose(btn.dataset.pin);move(149)})
   $('[data-act="tourSelect"]').onclick=()=>book.start('lake').catch(e=>{if($('.zoneNote'))$('.zoneNote').textContent=e.message})
   fetch(urlOf('assets/pins.json')).then(r=>r.json()).then(p=>{if(!disposed){points=p;display(Number(slider.value))}}).catch(()=>{})
   const stage=$('.modelStage',dlg), hint=$('.dragHint',dlg)

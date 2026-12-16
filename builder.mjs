@@ -1,12 +1,18 @@
-import {$,toast} from './ui.mjs'
+import {$,$$,toast} from './ui.mjs'
 import {encodePreset} from './preset.mjs'
-import {initTma} from './tma.mjs'
+import {initTma,haptic} from './tma.mjs'
 
 initTma()
 const form=$('#builderForm')
 const BOT='hvoya_banya_bot'
 const PUBLIC_WEB='https://p64bit.github.io/hvoya/'
 const TG_ROOT='https://t.me/'
+
+const SAMPLES={
+  kedr:{n:'Бани «Кедр»',h:'Бани на дровах с чаном',a:'Казань, ул. Лесная, 14',ph:'+7 (917) 000-00-00',ht:3500,m:'',r1:'Сруб с чаном',p1:2800,r2:'Семейная',p2:2000,r3:'Большая',p3:3600,tour:true},
+  les:{n:'Банька у леса',h:'Тихие срубы с горячей купелью',a:'Екатеринбург, Чусовской тракт, 7 км',ph:'+7 (922) 000-00-00',ht:4000,m:'',r1:'Панорамная',p1:3200,r2:'Берёзовая',p2:2200,r3:'Усадьба',p3:4500,tour:true},
+  hutor:{n:'Хутор Пар',h:'Сибирская парная и чан на травах',a:'Новосибирск, Заельцовский бор, 3',ph:'+7 (913) 000-00-00',ht:3000,m:'',r1:'Кедровый зал',p1:2600,r2:'Охотничья',p2:2100,r3:'Большой сруб',p3:3800,tour:true}
+}
 
 function currentWebBase(){
   if(location.origin==='https://p64bit.github.io')return new URL('./',location.href).href
@@ -49,8 +55,25 @@ function update(){
 }
 
 async function copyText(text,label){
+  haptic('light')
   try{await navigator.clipboard.writeText(text);toast(label)}
   catch{toast('Выделите и скопируйте текст вручную')}
+}
+
+for(const btn of $$('[data-sample]')){
+  btn.onclick=()=>{
+    const s=SAMPLES[btn.dataset.sample]
+    if(!s)return
+    haptic('light')
+    for(const [k,v] of Object.entries(s)){
+      const el=form.elements.namedItem(k)
+      if(!el)continue
+      if(el.type==='checkbox')el.checked=Boolean(v)
+      else el.value=String(v)
+    }
+    update()
+    toast('Подставлен пример: '+s.n)
+  }
 }
 
 form.addEventListener('input',update)
