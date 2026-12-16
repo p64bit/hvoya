@@ -15,6 +15,7 @@ const ctx={
   data:()=>data,
   defaults:()=>({date:sel.date,people:sel.people,duration:sel.duration}),
   refresh:()=>load(false),
+  onBooked:()=>{sel.blocks=[];sel.start=null;sel.cleared=true},
   pick:openPicker,
   openPicker,
   goTo,

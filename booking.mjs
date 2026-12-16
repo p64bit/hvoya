@@ -467,6 +467,7 @@ export function createBooking(ctx){
         haptic('success')
         if(form.isConnected)success(lastBooking,true,createdList)
         else toast('Бронь сохранена. Откройте «Мои брони».')
+        ctx.onBooked?.()
         ctx.refresh().catch(()=>{})
       }catch(e){
         haptic('error')
