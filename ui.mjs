@@ -69,7 +69,7 @@ dlg?.addEventListener('click',e=>{
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()
 })
 export const titleBar=(s,back='')=>`<div class="bar">${back?iconBtn(back,'back','Назад'):''}<h2 id="modal-title">${esc(s)}</h2>${iconBtn('close','close','Закрыть')}</div>`
-export const stamp=(date,from,end)=>dateLabel(date)+' · '+hhmm(from)+'–'+hhmm(end-dayOf(date))
+export const stamp=(date,from,end)=>{const d=dayOf(date);return dateLabel(date)+' · '+hhmm(from-d)+'–'+hhmm(end-d)}
 export function lineItems(rows,total){
   return `<div class="bill">${rows.map(l=>`<div class="${l.discount||l.amount<0?'discount':''}"><span>${esc(l.name)}</span><strong>${rub(l.amount)}</strong></div>`).join('')}<div class="sum"><span>Итого</span><strong>${rub(total)}</strong></div></div>`
 }

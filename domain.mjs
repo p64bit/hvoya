@@ -5,7 +5,7 @@ export function localNow(zone,time=Date.now()){
   const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
   const [date,hm]=fmt.format(time).split(' ')
   const [h,m]=hm.split(':').map(Number)
-  return dayOf(date)+60*h+m
+  return dayOf(date)+60*(h%24)+m
 }
 export function dayOf(date){
   if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date))return NaN
