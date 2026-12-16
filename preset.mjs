@@ -28,6 +28,7 @@ export function encodePreset(obj){
   str('r2',30); num('p2',300,200000)
   str('r3',30); num('p3',300,200000)
   num('ht',0,100000)
+  str('pc',20); num('pp',1,50)
   if(obj?.t===0||obj?.t===false)clean.t=0
   if(!Object.keys(clean).length)return ''
   return toB64Url(enc.encode(JSON.stringify(clean)))
@@ -60,6 +61,7 @@ export function readPresetFromEnv(search=globalThis.location?.search||'',tgStart
     r2:sp.get('r2')||'', p2:sp.get('p2'),
     r3:sp.get('r3')||'', p3:sp.get('p3'),
     ht:sp.get('hot'),
+    pc:sp.get('promo')||'', pp:sp.get('disc'),
     t:sp.get('tour')==='0'?0:1
   }
   const encTok=encodePreset(obj)
@@ -98,6 +100,11 @@ export function applyPreset(baseConfig,preset){
     const ht=Math.round(Number(preset.ht))
     const hotExtra=c.extras.find(e=>e.id==='hot')
     if(hotExtra&&Number.isFinite(ht)&&ht>=0&&ht<=100000)hotExtra.price=ht
+  }
+  if(preset.pc){
+    const code=String(preset.pc).trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g,'').slice(0,20)
+    const pct=Math.max(1,Math.min(50,Math.round(Number(preset.pp||10))||10))
+    if(code.length>=2)c.promo={enabled:true,code,percent:pct,label:`Скидка ${pct}% на первый визит`}
   }
   if(preset.t===0&&c.rooms[0])c.rooms[0].tour=false
   return c

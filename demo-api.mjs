@@ -122,6 +122,10 @@ async function handleApi(route,data){
     if(!savePhotos(map))fail('Фото слишком большое для памяти браузера. Попробуйте кадр поменьше.',413)
     st.version+=1;saveState(st);return {ok:true,version:st.version}
   }
+  if(route==='owner/reset'){
+    try{localStorage.removeItem(KEY);localStorage.removeItem(PHOTO_KEY)}catch{}
+    return {ok:true,version:1}
+  }
   fail('Раздел не найден',404)
 }
 

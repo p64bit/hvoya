@@ -20,7 +20,7 @@ export function createBooking(ctx){
   function details(room){
     const c=ctx.data().config,r=roomOf(c,room)
     const image=r.photo
-    show(`<div class="detailHero"><img src="${asset(image)}" alt="${esc(r.name)}">${iconBtn('close','close','Закрыть')}${r.tour?b('tour',i('cube',18)+' Баня в 3D','view3d'):''}</div>
+    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}"><img src="${asset(image)}" alt="${esc(r.name)}"><span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${r.tour?b('tour',i('cube',18)+' Баня в 3D','view3d'):''}</div>
     <div class="pad flow"><h2 id="modal-title">${esc(r.name)}</h2>
       <p>${esc(r.description)}</p><p class="sub">До ${r.capacity} чел. · В будни от ${r.min} ч, в выходные от ${r.weekMin} ч</p>
       <div class="features">${r.features.map(f=>`<span>${i('check',16)} ${esc(f)}</span>`).join('')}</div>
@@ -367,6 +367,14 @@ function checkout(){
       return drawForm('',true)
     }
     if(act==='clearPromo'){delete q.promo;haptic('light');return drawForm('',true)}
+    if(act==='zoomPhoto'&&value){
+      const overlay=document.createElement('div')
+      overlay.className='photoLightbox'
+      overlay.innerHTML=`<img src="${esc(value)}" alt="Фотография бани"><button type="button" class="round lbClose" aria-label="Закрыть фото">${i('close',20)}</button>`
+      overlay.onclick=()=>overlay.remove()
+      dlg.appendChild(overlay)
+      return
+    }
     if(act==='copyAddr'){
       const addr=ctx.data().config.address
       return navigator.clipboard?.writeText(addr).then(()=>toast('Адрес скопирован')).catch(()=>toast(addr))

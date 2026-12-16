@@ -21,6 +21,7 @@ export function openTour(ctx,book){
     <div class="modelStage">
       <video playsinline muted preload="none" poster="${reduce?open:closed}" aria-label="3D-разрез бани от фасада к интерьеру"></video>
       <img class="manualCover" src="${reduce?open:closed}" alt="Баня на пирсе" hidden>
+      <span class="tourState" id="tourState">Снаружи · 0%</span>
       <span class="tourHint" id="tourHint">Потяните по бане или выберите зону</span>
       <div class="pins" hidden>${names.map(pin=>`<button aria-label="На плане · ${zones[pin][0]}" data-pin="${pin}"><span></span></button>`).join('')}</div>
     </div>
@@ -36,13 +37,17 @@ export function openTour(ctx,book){
     if(v){v.pause();v.removeAttribute('src');v.load()}
   })
   const v=$('video',dlg),still=$('.manualCover',dlg),cover=$('.pins',dlg),slider=$('#modelTime',dlg),play=$('#playModel',dlg),unfold=$('#unfold',dlg)
-  const stage=$('.modelStage',dlg),hint=$('#tourHint',dlg)
+  const stage=$('.modelStage',dlg),hint=$('#tourHint',dlg),statePill=$('#tourState',dlg)
 
   function display(frame){
     const f=Math.max(0,Math.min(149,Math.round(frame)))
     slider.value=String(f)
     end=f>108
     unfold.textContent=end?'Снаружи':'Внутри'
+    if(statePill){
+      const pct=Math.round(f*100/149)
+      statePill.textContent=(f<15?'Снаружи':f>115?'Внутри':'Разрез')+' · '+pct+'%'
+    }
     play.setAttribute('aria-label',playing?'Пауза':f>146?'Повторить':'Воспроизвести')
     cover.hidden=!points[f]||playing
     if(!cover.hidden)for(const el of $$('button',cover)){
@@ -83,7 +88,9 @@ export function openTour(ctx,book){
     v.muted=true
     v.play().then(()=>{if(disposed||manual)return;v.hidden=false;still.hidden=true;play.innerHTML=i('pause',17);playing=true;tick()}).catch(()=>{if(!disposed)staticFrame(true)})
   }
+  v.addEventListener('waiting',()=>{if(statePill&&!disposed)statePill.textContent='Загружаем 3D…'})
   v.addEventListener('loadedmetadata',()=>dynamic=true)
+  v.addEventListener('canplay',()=>{if(!disposed)display(Number(slider.value))})
   v.addEventListener('error',()=>{if(!disposed){staticFrame(true);play.hidden=true;slider.hidden=true}})
   v.addEventListener('ended',()=>{playing=false;play.innerHTML=i('refresh',17);display(149)})
   v.addEventListener('pause',()=>{if(!disposed&&playing){playing=false;play.innerHTML=i('play',17);display(v.currentTime*30)}})

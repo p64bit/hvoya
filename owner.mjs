@@ -12,7 +12,7 @@ setDialogHook(open=>syncBackButton(open))
 
 const app=$('#app')
 let data
-let current='calendar', selected, today, view='day', month, scope='all', channelScope='all', active=true, requests=0
+let current='calendar', selected, today, view='day', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
 const nav=[['calendar','Расписание'],['prices','Бани и цены'],['options','Настройки'],['photos','Фотографии']]
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
@@ -26,7 +26,7 @@ const num=(label,name,val,min=0,max=1000000,step=1)=>field(label,name,val,'numbe
 const accessCheck=async()=>{if((await api('session')).staff)await refresh();else await login()}
 const currentTime=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:data.config.timezone})
 function login(message=''){
-  requests++;active=false;data=null;selected=null;scope='all';channelScope='all';current='calendar';close()
+  requests++;active=false;data=null;selected=null;scope='all';channelScope='all';searchQuery='';current='calendar';close()
   app.innerHTML=`<div class="loginScreen"><form id="loginForm" class="flow">
     <img alt="" src="${urlOf('mark.svg')}" width="58" height="58"><h1>Кабинет владельца</h1>
     <p class="sub">Управляйте расписанием, ценами и услугами банного клуба.</p>
@@ -194,16 +194,31 @@ function calendarPage(){
   const mobile=matchMedia('(max-width:740px)').matches
   const next=data.entries.find(x=>!x.cancelled&&x.kind==='booking'&&x.end>data.now&&(scope==='all'||scope===x.room))
   const marker=next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):''
-  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  const qStr=searchQuery.trim().toLowerCase(), qDigits=qStr.replace(/\D/g,'')
+  const searchMatches=qStr?data.entries.filter(x=>{
+    if(scope!=='all'&&x.room!==scope)return false
+    if(!matchChannel(x))return false
+    const hay=[x.id,x.name,x.roomName,x.note,x.date,x.promo].filter(Boolean).join(' ').toLowerCase()
+    const phDigits=String(x.phone||'').replace(/\D/g,'')
+    return hay.includes(qStr)||(qDigits.length>=3&&phDigits.includes(qDigits))
+  }).sort((a,b)=>b.from-a.from):[]
+  const searchBody=qStr?(searchMatches.length
+    ?`<div class="searchInfo"><span>Найдено: <b>${plural(searchMatches.length,'запись','записи','записей')}</b> по запросу «${esc(searchQuery.trim())}»</span>${b('clearSearch','Очистить','textLink')}</div>
+      <div class="entryList">${searchMatches.map(x=>entryButton(x,`<div><b>${shortDate(x.date)} · ${hhmm(x.start)}</b><small>${esc(x.roomName)}</small></div>
+      <div><b>${esc(title(x))}</b><small>${x.cancelled?'Отменена':origin(x)}${x.phone?' · '+prettyPhone(x.phone):''} · № ${esc(x.id)}</small></div>
+      <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
+    :`<div class="emptyDay"><strong>Ничего не найдено</strong><p>По запросу «${esc(searchQuery.trim())}» записей нет.</p>${b('clearSearch','Сбросить поиск','outline')}</div>`
+  ):''
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${globalThis.__HVOYA_API__?b('resetDemo',i('refresh',16)+'Сбросить демо','outline'):''}${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
   ${kpiStrip(c,d,sc)}
   ${switcher()}
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
     ${select('Канал','channel',[['all','Все каналы'],['online','Все онлайн'],['site','С сайта'],['assistant','ИИ-помощник'],['phone','По телефону']].map(([k,lbl])=>option(k,lbl,channelScope===k)).join(''))}
     <span>${shortDate(d)} · ${plural(sc.bookings.length,'бронь','брони','броней')} на <b>${rub(sc.total)}</b>${sc.blocks.length?' · '+plural(sc.blocks.length,'перерыв','перерыва','перерывов'):''}</span>
+    <div class="ownerSearch">${i('search',16)}<input type="search" id="ownerSearch" placeholder="Имя, телефон или № брони" value="${esc(searchQuery)}" aria-label="Поиск записей"></div>
     <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
   </div>
-  ${marker}
-  ${view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}
+  ${qStr?searchBody:`${marker}${view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}`}
   <p class="tableNote">Суммы отражают стоимость броней. Оплаты приложение не принимает. ${view==='list'?'В списке также видны отменённые записи.':'Отменённые записи доступны в списке.'}</p>`
   const grid=$('.gridScroll')
   if(grid){
@@ -217,6 +232,16 @@ function calendarPage(){
   }
   $('select[name=scope]').onchange=e=>{scope=e.target.value;calendarPage()}
   $('select[name=channel]').onchange=e=>{channelScope=e.target.value;calendarPage()}
+  const sEl=$('#ownerSearch')
+  if(sEl){
+    sEl.oninput=e=>{
+      searchQuery=e.target.value
+      const pos=e.target.selectionStart||searchQuery.length
+      calendarPage()
+      const nextEl=$('#ownerSearch')
+      if(nextEl){nextEl.focus({preventScroll:true});nextEl.setSelectionRange?.(pos,pos)}
+    }
+  }
 }
 function openCalendar(){
   show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon))+ ' </div>','ownerCal')
@@ -266,7 +291,8 @@ function viewEntry(id){
   if(!x){close();toast('Запись уже обновлена');return}
   focusEntry=id
   const isBooking=x.kind==='booking'
-  const details=isBooking?`${receipt(x)}<div class="note"><strong>${esc(x.name)}</strong><br><a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a></div>
+  const tgPhoneLink=x.phone?`https://t.me/${encodeURIComponent(x.phone)}`:''
+  const details=isBooking?`${receipt(x)}<div class="note stack"><div><strong>${esc(x.name)}</strong><br><a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a></div><div class="contactBtns"><a class="light" href="tel:${esc(x.phone)}">${i('phone',16)} Позвонить</a>${tgPhoneLink?`<a class="light" href="${tgPhoneLink}" target="_blank" rel="noopener noreferrer">${i('chat',16)} Telegram</a>`:''}</div></div>
     ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)}${x.promo?' · Промокод '+esc(x.promo):''} · № ${esc(x.id)}</p>`:
     `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
   show(titleBar(x.cancelled?'Отменено':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
@@ -450,6 +476,16 @@ onAction(async(act,btn)=>{
   if(act==='discard'){dirty=false;close();return switchTab(value)}
   if(act==='sync')return refresh()
   if(act==='exportCsv')return exportCsv()
+  if(act==='clearSearch'){searchQuery='';return calendarPage()}
+  if(act==='resetDemo'){
+    show(writePanel('Сбросить демо-данные?','<p>Удалятся тестовые записи, перерывы и загруженные фото для этого демо. Базовые тарифы и фото восстановятся.</p>','Сбросить демо'))
+    submitForm($('#actionForm'),'Сбрасываем…',async()=>{
+      await api('owner/reset',{})
+      searchQuery='';scope='all';channelScope='all'
+      await updateDone('Демо очищено')
+    })
+    return
+  }
   if(act==='copyGuestLink'){
     const link=new URL(pageHref(),location.href).href
     return navigator.clipboard?.writeText(link).then(()=>toast('Ссылка для гостей скопирована')).catch(()=>toast(link))
