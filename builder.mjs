@@ -76,17 +76,34 @@ function update(){
   $('#openWeb').href=previewLink
   $('#openOwner').href=ownerLink
   $('#pitchText').textContent=makePitch(club,tgLink,webLink)
-  $('#previewTitle').textContent='Telegram Mini App · '+club
-  schedulePreview(previewLink)
+  lastPreviewLinks={guest:previewLink,owner:ownerLink,club}
+  refreshPreviewFrame(false)
 }
+let previewMode='guest', lastPreviewLinks={guest:'',owner:'',club:'Хвоя'}
 let previewTimer=null, lastPreview=''
-function schedulePreview(url){
-  if(url===lastPreview)return
+function refreshPreviewFrame(immediate=false){
+  const url=previewMode==='owner'?lastPreviewLinks.owner:lastPreviewLinks.guest
+  $('#previewTitle').textContent=(previewMode==='owner'?'Кабинет · ':'Telegram Mini App · ')+lastPreviewLinks.club
+  schedulePreview(url,immediate)
+}
+function setPreviewMode(mode){
+  previewMode=mode
+  $('#pvGuest')?.classList.toggle('on',mode==='guest')
+  $('#pvOwner')?.classList.toggle('on',mode==='owner')
+  $('#pvGuest')?.setAttribute('aria-selected',String(mode==='guest'))
+  $('#pvOwner')?.setAttribute('aria-selected',String(mode==='owner'))
+  haptic('light')
+  refreshPreviewFrame(true)
+}
+if($('#pvGuest'))$('#pvGuest').onclick=()=>setPreviewMode('guest')
+if($('#pvOwner'))$('#pvOwner').onclick=()=>setPreviewMode('owner')
+function schedulePreview(url,immediate=false){
+  if(!url||url===lastPreview)return
   clearTimeout(previewTimer)
   previewTimer=setTimeout(()=>{
     const frame=$('#livePreview')
     if(frame&&url!==lastPreview){lastPreview=url;frame.src=url}
-  },lastPreview?420:10)
+  },immediate||!lastPreview?10:420)
 }
 
 async function copyText(text,label){

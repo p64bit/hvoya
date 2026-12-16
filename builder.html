@@ -54,6 +54,12 @@
     [data-theme="dark"] .okPill{background:#1b382e;color:#8ee8ba}
     [data-theme="dark"] .badPill{background:#3a1f1b;color:#f4a89a}
     [data-theme="dark"] .phoneShell{border-color:#264037}
+    .pvHeadRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .pvTabs{display:inline-flex;background:#e6ede6;padding:3px;border-radius:11px;gap:3px}
+    .pvTabs button{border:0;border-radius:8px;padding:6px 12px;font:560 12.5px/1.2 Onest,sans-serif;color:var(--smoke);min-height:32px}
+    .pvTabs button.on{background:#fff;color:var(--forest);box-shadow:0 2px 6px #183e3514}
+    [data-theme="dark"] .pvTabs{background:#162822}
+    [data-theme="dark"] .pvTabs button.on{background:#213a32;color:#eaf5ef}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="./builder.mjs"></script>
@@ -114,7 +120,13 @@
         </form>
 
         <section class="panel" aria-live="polite">
-          <h2>Живой предпросмотр телефона</h2>
+          <div class="pvHeadRow">
+            <h2>Живой предпросмотр</h2>
+            <div class="pvTabs" role="tablist" aria-label="Экран предпросмотра">
+              <button type="button" id="pvGuest" class="on" role="tab" aria-selected="true">Гость</button>
+              <button type="button" id="pvOwner" role="tab" aria-selected="false">Кабинет</button>
+            </div>
+          </div>
           <div class="phoneShell">
             <div class="phoneTop"><span id="previewTitle">Telegram Mini App · Бани «Кедр»</span><span>360×560</span></div>
             <iframe id="livePreview" class="phoneFrame" title="Живой предпросмотр приложения"></iframe>

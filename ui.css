@@ -171,3 +171,11 @@ textarea::placeholder,input::placeholder{color:#79847f}
 [data-theme="dark"] .calG button.on,[data-theme="dark"] .chips button.on,[data-theme="dark"] .slots button.on{background:#237f56;border-color:#237f56;color:#fff}
 [data-theme="dark"] .dateStrip .round{background:#13221e}
 [data-theme="dark"] .dateStrip .on{background:#237f56;border-color:#237f56}
+
+.slotGroups{display:grid;gap:14px}
+.slotGroup{display:grid;gap:7px}
+.slotGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--smoke)}
+.slotGroupHead span{font-weight:560;color:var(--ink)}
+.slotGroupHead small{font-size:12.5px;font-variant-numeric:tabular-nums}
+.slotGroupHead small.evRate{color:#9a6220;font-weight:530}
+[data-theme="dark"] .slotGroupHead small.evRate{color:#f2c779}

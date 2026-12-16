@@ -99,8 +99,18 @@ export function createBooking(ctx){
   }
   const city=zone=>({'Europe/Moscow':'Москва','Europe/Kaliningrad':'Калининград','Europe/Samara':'Самара','Asia/Yekaterinburg':'Екатеринбург','Asia/Omsk':'Омск','Asia/Novosibirsk':'Новосибирск','Asia/Krasnoyarsk':'Красноярск','Asia/Irkutsk':'Иркутск','Asia/Yakutsk':'Якутск','Asia/Vladivostok':'Владивосток','Asia/Magadan':'Магадан','Asia/Kamchatka':'Камчатка'}[zone]||zone)
   function timeRow(list,room,s){
-    const c=ctx.data().config
-    return `<div class="slots">${list.map(start=>b('time',hhmm(start),view==='form'&&start===s.start?'on':'',`data-value="${start}" data-room="${room}" aria-pressed="${view==='form'&&start===s.start}" title="${rub(quote(c,{...s,start}).total)}"`)).join('')}</div>`
+    const c=ctx.data().config, r=roomOf(c,room), isWknd=weekend(c,s.date), evMin=c.evening*60
+    const renderBtn=start=>b('time',hhmm(start),view==='form'&&start===s.start?'on':'',`data-value="${start}" data-room="${room}" aria-pressed="${view==='form'&&start===s.start}" title="${rub(quote(c,{...s,start}).total)}"`)
+    const groups=[
+      {key:'morning',label:'Утро',rate:isWknd?r.weekend:r.weekday,items:list.filter(m=>m<720&&m<evMin)},
+      {key:'day',label:'День',rate:isWknd?r.weekend:r.weekday,items:list.filter(m=>m>=720&&m<evMin)},
+      {key:'evening',label:'Вечер',rate:isWknd?r.weekend:r.eveningRate,evening:!isWknd&&r.eveningRate>r.weekday,items:list.filter(m=>m>=evMin)}
+    ].filter(g=>g.items.length)
+    if(groups.length<=1){
+      const g=groups[0]
+      return g?`<div class="slotGroups"><div class="slotGroup"><div class="slotGroupHead"><span>${g.label}</span><small class="${g.evening?'evRate':''}">${rub(g.rate)}/ч${isWknd?' · выходной':''}</small></div><div class="slots">${g.items.map(renderBtn).join('')}</div></div></div>`:''
+    }
+    return `<div class="slotGroups">${groups.map(g=>`<div class="slotGroup"><div class="slotGroupHead"><span>${g.label}</span><small class="${g.evening?'evRate':''}">${rub(g.rate)}/ч${isWknd?' · выходной':''}</small></div><div class="slots">${g.items.map(renderBtn).join('')}</div></div>`).join('')}</div>`
   }
   async function start(room,options={},source='card'){
     const {config:c}=await ctx.refresh()
