@@ -322,6 +322,14 @@ async function handleApi(route,data){
     if(st.version!==data.version)fail('Прайс уже изменён. Обновите кабинет.',409)
     const cfg=data?.config
     ensure(cfg&&Array.isArray(cfg.rooms)&&Array.isArray(cfg.extras)&&cfg.extras.length>=1&&cfg.extras.length<=15,'Проверьте список бань и услуг (1–15)')
+    const seenEx=new Set()
+    for(const ex of cfg.extras){
+      const id=String(ex?.id||'').trim()
+      ensure(/^[a-z0-9_-]{2,28}$/i.test(id)&&!seenEx.has(id),'Проверьте идентификаторы услуг')
+      seenEx.add(id)
+      ensure(String(ex?.title||'').trim().length>=1&&String(ex?.title||'').trim().length<=40,'Укажите название услуги (до 40 знаков)')
+      ensure(integer(Number(ex?.price),0,1000000)&&integer(Number(ex?.max??1),1,20),'Проверьте цену и лимит услуги')
+    }
     ensure(integer(cfg.open,0,23)&&integer(cfg.close,cfg.open+1,24),'Час закрытия должен быть позже открытия')
     ensure(integer(cfg.clean,0,240)&&cfg.clean%STEP===0,'Уборка задаётся с шагом 30 мин')
     ensure(integer(cfg.lead,0,1440)&&cfg.lead%STEP===0&&integer(cfg.hotLead,0,1440)&&cfg.hotLead%STEP===0,'Подготовка задаётся с шагом 30 мин')

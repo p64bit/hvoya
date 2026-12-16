@@ -68,7 +68,7 @@ function header(){
   </div></header>
   <div class="ownerQuickBar"><div class="wrap ownerQuickIn">
     ${b('copyGuestLink',i('send',15)+'<span>Скопировать ссылку для гостей</span>','quickLinkBtn')}
-    <a href="${pageHref()}" target="_blank" rel="noopener noreferrer" class="quickLinkBtn primarySite">${i('ext',15)}<span>Открыть полную версию сайта</span></a>
+    <a href="${pageHref()}" target="_blank" rel="noopener noreferrer" class="quickLinkBtn primarySite"><span>Открыть полную компьютерную версию</span>${i('ext',15)}</a>
   </div></div>`
 }
 function page(){
@@ -349,8 +349,8 @@ function addVisit(id=scope,start,change=null){
       const dur=+inp('duration').value||min,ppl=+inp('people').value||2
       inp('duration').innerHTML=range(min,Math.min(12,c.close-c.open)).map(h=>option(h,hours(h),h===Math.max(min,dur))).join('')
       inp('people').innerHTML=range(1,r.capacity).map(k=>option(k,guests(k),k===Math.min(r.capacity,ppl))).join('')
-      inp('extra-hot').disabled=!r.allowsHot
-      if(!r.allowsHot)inp('extra-hot').checked=false
+      const hotEl=inp('extra-hot')
+      if(hotEl){hotEl.disabled=!r.allowsHot;if(!r.allowsHot)hotEl.checked=false}
     }
     const ex=change?.extras||Object.fromEntries(c.extras.map(e=>{const el=inp('extra-'+e.id);return [e.id,e.max===1?Number(el.checked):+el.value]}))
     rec={room:r.id,date,people:change?.people||+inp('people').value,duration:change?.duration||+inp('duration').value,extras:ex,promo:change?.promo&&activePromo(c,change.promo)?change.promo:''}
@@ -705,7 +705,7 @@ function photos(){
       <p class="sub">${t.hint}</p>
       <div class="photoPick"><label class="solid">Заменить обложку<input type="file" data-kind="cover" accept="image/jpeg,image/png,image/webp" aria-label="Заменить обложку · ${esc(t.title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
       ${t.roomId?`<div class="roomGalAdmin">
-        <div class="row"><strong>Фото в карточке бани (${t.gallery.length}/8)</strong><label class="outline addGalBtn">${i('plus',15)} Добавить фото<input type="file" data-kind="gallery" accept="image/jpeg,image/png,image/webp" aria-label="Добавить фото в ${esc(t.title)}"></label></div>
+        <div class="row"><strong>Фото в карточке бани (${t.gallery.length}/8)</strong><label class="outline addGalBtn">${i('plus',15)} Добавить фото<input type="file" data-kind="gallery" multiple accept="image/jpeg,image/png,image/webp" aria-label="Добавить фото в ${esc(t.title)}"></label></div>
         <div class="galThumbStrip">${t.gallery.map((sl,idx)=>`<div class="galThumb"><img src="${mediaUrl(sl,data.version)}" alt="Фото ${idx+1}">${t.gallery.length>1?`<button type="button" class="galDelBtn" data-del-photo="${esc(sl)}" aria-label="Удалить фото ${idx+1}" title="Удалить фото">${i('close',13)}</button>`:''}</div>`).join('')}</div>
       </div>`:''}
       <p class="error" role="alert"></p>
@@ -756,13 +756,26 @@ function photos(){
       catch(e){formError(section,e.message||'Не удалось открыть фото')}
     }
     if(galInput&&roomId)galInput.onchange=async()=>{
-      const file=galInput.files[0];galInput.value='';if(!file)return
+      const files=[...galInput.files];galInput.value='';if(!files.length)return
+      const curRoom=roomOf(data.config,roomId)
+      const curLen=Array.isArray(curRoom?.gallery)&&curRoom.gallery.length?curRoom.gallery.length:1
+      const slotsLeft=Math.max(0,8-curLen)
+      if(!slotsLeft){formError(section,'В галерее этой бани уже максимум 8 фото');return}
+      const picked=files.slice(0,slotsLeft)
       try{
-        const dataUrl=await encodeFileToWebp(file,false)
-        show(writePanel('Добавить фото в галерею?',`<img class="previewShot" src="${dataUrl}" alt="Новое фото"><p class="sub">Фото добавится в карусель карточки бани.</p>`,'Добавить в галерею'))
+        const urls=[]
+        for(const f of picked)urls.push(await encodeFileToWebp(f,false))
+        const body=urls.length===1
+          ?`<img class="previewShot" src="${urls[0]}" alt="Новое фото"><p class="sub">Фото добавится в карусель карточки бани.</p>`
+          :`<div class="multiPreviewGrid">${urls.map((u,idx)=>`<img src="${u}" alt="Фото ${idx+1}">`).join('')}</div><p class="sub">Будет добавлено фото: ${urls.length} шт.${files.length>slotsLeft?' (остальные не поместились в лимит 8 шт.)':''}</p>`
+        show(writePanel(urls.length===1?'Добавить фото в галерею?':`Добавить ${urls.length} фото в галерею?`,body,urls.length===1?'Добавить в галерею':`Загрузить ${urls.length} фото`))
         submitForm($('#actionForm'),'Загружаем…',async()=>{
-          await api('owner/photo',{action:'add',room:roomId,version:data.version,photo:dataUrl})
-          await updateDone('Фото добавлено в галерею')
+          let ver=data.version
+          for(const u of urls){
+            const res=await api('owner/photo',{action:'add',room:roomId,version:ver,photo:u})
+            ver=res.version??(ver+1)
+          }
+          await updateDone(urls.length===1?'Фото добавлено в галерею':`Добавлено фото: ${urls.length}`)
         })
       }catch(e){formError(section,e.message||'Не удалось открыть фото')}
     }

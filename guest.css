@@ -338,3 +338,8 @@
   .slotCell{height:42px;min-height:42px;max-height:42px}
   .durPills{min-width:200px;max-width:240px;flex:1}
 }
+
+.pickedWrap{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.clearSelBtn{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--linen);color:var(--smoke);display:grid;place-items:center;flex-shrink:0;transition:border-color .16s,color .16s}
+.clearSelBtn:hover{border-color:var(--error);color:var(--error)}
+.cinemaHint{min-height:30px;display:flex;align-items:center;justify-content:center}

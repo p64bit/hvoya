@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
 const cacheKey=()=>{
@@ -85,7 +85,7 @@ ${row('Выходные и праздники',rub(r.weekend)+'/ч')}
 ${r.extraGuest&&r.capacity>r.included?row('Сверх '+r.included+' гостей','+'+rub(r.extraGuest)+'/чел.') :''}</div>`
 export function createBooking(ctx){
   const asset=id=>mediaUrl(id,ctx.data()?.version)
-  let q, ticket, view, draft=initial(), key, lastBooking, fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
+  let q, ticket, view, draft=initial(), key, lastBooking, lastBookings=[], fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
   function details(room,photoIdx=0){
     hideMainButton()
     const c=ctx.data().config,r=roomOf(c,room)
@@ -451,6 +451,7 @@ export function createBooking(ctx){
           createdList.push(created)
         }
         lastBooking=createdList[0]
+        lastBookings=createdList
         saveProfile({mode:draft.contactMode,name:draft.name,phone:cleanPh,telegram:cleanTg,verified:true})
         haptic('success')
         if(form.isConnected)success(lastBooking,true,createdList)
@@ -511,12 +512,13 @@ export function createBooking(ctx){
         ${b('close','Готово','solid wide')}
       </div>`,'booking')
   }
-  function downloadCal(){
-    const c=ctx.data().config,x=lastBooking
-    if(!x)return
-    const content=buildIcs(c,x,Boolean(ctx.data().demo))
+  function downloadCal(listOverride=null){
+    const c=ctx.data().config
+    const items=Array.isArray(listOverride)&&listOverride.length?listOverride:(lastBookings.length?lastBookings:(lastBooking?[lastBooking]:[]))
+    if(!items.length)return
+    const content=buildIcsMulti(c,items,Boolean(ctx.data().demo))
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));a.download='banya-'+x.id+'.ics';a.click()
+    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));a.download='banya-'+items[0].id+'.ics';a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
   }
   function terms(back=false){
@@ -531,13 +533,21 @@ export function createBooking(ctx){
       ${b(back?'backToCheckout':'close','Понятно','solid')}
     </div>`)
   }
-  function shareBooking(x){
-    if(!x)return
-    const c=ctx.data().config
-    const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}${c.address?'\nАдрес: '+c.address:''}`
+  function shareBooking(input){
+    const items=(Array.isArray(input)?input:[input]).filter(Boolean)
+    if(!items.length)return
+    const c=ctx.data().config, x=items[0]
+    let text=''
+    if(items.length===1){
+      text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}${c.address?'\nАдрес: '+c.address:''}`
+    }else{
+      const allSum=items.reduce((s,a)=>s+a.total,0)
+      const rows=items.map((a,k)=>`• Сеанс ${k+1}: ${stamp(a.date,a.from,a.end)} (${hours(a.duration)}) · № ${a.id}`).join('\n')
+      text=`🪵 Брони (${items.length}) · ${c.name}\nБаня: ${x.roomName}\n${rows}\nГости: ${guests(x.people)}\nИтого: ${rub(allSum)}${c.address?'\nАдрес: '+c.address:''}`
+    }
     haptic('light')
     if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
-    return copyText(text,'Карточка брони скопирована','Номер брони: '+x.id)
+    return copyText(text,'Карточка брони скопирована','Номер брони: '+items.map(a=>a.id).join(', '))
   }
   async function mine(){
     hideMainButton()
@@ -560,7 +570,7 @@ export function createBooking(ctx){
           </div>`}).join('')}
           <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}</p>`}
       </div>`,'booking')
-    $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{lastBooking=list[+btn.dataset.index];downloadCal()}})
+    $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{const it=list[+btn.dataset.index];if(it)downloadCal([it])}})
     $$('button[data-act=shareMine]',dlg).forEach(btn=>{btn.onclick=()=>{shareBooking(list[+btn.dataset.index])}})
     $$('button[data-act=rebook]',dlg).forEach(btn=>{btn.onclick=()=>{
       const x=list[+btn.dataset.index]
@@ -632,7 +642,7 @@ export function createBooking(ctx){
         }else toast('Введите номер вручную')
       })
     }
-    if(act==='shareTicket'&&lastBooking)return shareBooking(lastBooking)
+    if(act==='shareTicket'&&(lastBookings.length||lastBooking))return shareBooking(lastBookings.length?lastBookings:lastBooking)
     if(act==='copyId'&&value){
       haptic('light')
       return copyText(value,'Номер брони скопирован: '+value,'Номер брони: '+value)

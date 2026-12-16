@@ -7,7 +7,7 @@ import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,hap
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
-let activeMediaKey='', prevTotal=null
+let activeMediaKey='', lastCarKey='', prevTotal=null
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
@@ -301,7 +301,7 @@ function renderCinemaScheduleHTML(r,avail){
   </div>
   <div class="schedGrid" role="group" aria-label="Выбор часов как в кинотеатре">${cells}</div>
   ${bottomBox}
-  <p class="cinemaHint">${sel.blocks.length?'Тап по соседнему часу добавит <b>+1 ч</b> · тап по выбранному убирает часы · можно выбрать несколько интервалов':'Нажмите на любой свободный час, чтобы выбрать сеанс от '+minD+' ч'}</p>`
+  <p class="cinemaHint">${sel.blocks.length?'Тап по свободному добавит час или новый интервал · по выбранному · уберёт':'Нажмите на любой свободный час, чтобы выбрать сеанс от '+minD+' ч'}</p>`
 }
 
 function handleCinemaTap(m){
@@ -454,7 +454,10 @@ function mountShell(){
         <div class="blockHead">
           <span class="stepNum">2</span>
           <h2>Время посещения</h2>
-          <span class="pickedTag" id="pickedTag" hidden></span>
+          <div class="pickedWrap" id="pickedWrap" hidden>
+            <span class="pickedTag" id="pickedTag"></span>
+            <button type="button" class="clearSelBtn" data-act="clearBlocks" aria-label="Сбросить выбранные часы" title="Сбросить часы">${i('close',13)}</button>
+          </div>
         </div>
         <div id="schedBody"></div>
       </div>
@@ -657,16 +660,25 @@ function updateUI(autoPickSlot=false){
   if(rTabs)rTabs.innerHTML=rooms.map(rm=>b('pickRoom',`<strong>${esc(rm.name)}</strong><span>до ${rm.capacity} · от ${rub(least(rm))}</span>`,rm.id===r.id?'rTab on':'rTab',`role="tab" aria-selected="${rm.id===r.id}" data-room="${rm.id}"`)).join('')
   syncRoomMedia(r,minD)
 
-  // 3. Date carousel (preserving scrollLeft!)
+  // 3. Date carousel · PURE horizontal centering (NEVER scrollIntoView!) + skip rebuild when unchanged -> 0px vertical jump!
   const mLbl=$('#monthLbl')
   if(mLbl)mLbl.textContent=dateLabel(sel.date,{month:'long'})
   const car=$('#dateCarousel')
-  if(car){
+  const carKey=`${r.id}|${sel.date}|${sel.duration}|${data.version}|${Object.keys(sel.extras).sort().join(',')}`
+  if(car&&carKey!==lastCarKey){
+    const prevDate=lastCarKey.split('|')[1]||''
+    const dateChanged=prevDate!==sel.date
+    lastCarKey=carKey
     const prevScroll=car.scrollLeft
     car.innerHTML=renderDateCarouselHTML(r)
     car.scrollLeft=prevScroll
-    const onBtn=$('.on',car)
-    if(onBtn)onBtn.scrollIntoView({inline:'center',block:'nearest',behavior:prevScroll?'smooth':'instant'})
+    if(dateChanged){
+      const onBtn=$('.on',car)
+      if(onBtn){
+        const targetLeft=Math.max(0,onBtn.offsetLeft-(car.clientWidth-onBtn.offsetWidth)/2)
+        car.scrollTo({left:targetLeft,behavior:prevDate?'smooth':'instant'})
+      }
+    }
   }
 
   // 4. Guests & Duration controls (strict fixed 1-row height!)
@@ -689,11 +701,9 @@ function updateUI(autoPickSlot=false){
     </div>`
 
   // 5. Cinema schedule grid
-  const pTag=$('#pickedTag')
-  if(pTag){
-    pTag.hidden=!sum
-    if(sum)pTag.textContent=sum.tag
-  }
+  const pWrap=$('#pickedWrap'), pTag=$('#pickedTag')
+  if(pWrap)pWrap.hidden=!sum
+  if(pTag&&sum)pTag.textContent=sum.tag
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
 
@@ -828,6 +838,7 @@ onAction(async(act,btn,event)=>{
     return updateUI(true)
   }
   if(act==='cinemaTap')return handleCinemaTap(+value)
+  if(act==='clearBlocks'){haptic('light');sel.blocks=[];sel.start=null;sel.cleared=true;return updateUI(false)}
   if(act==='guestsStep'){
     haptic('light')
     const r=activeRoom()
