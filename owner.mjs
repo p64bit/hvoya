@@ -12,7 +12,7 @@ setDialogHook(open=>syncBackButton(open))
 
 const app=$('#app')
 let data
-let current='calendar', selected, today, view='day', month, scope='all', active=true, requests=0
+let current='calendar', selected, today, view='day', month, scope='all', channelScope='all', active=true, requests=0
 const nav=[['calendar','Расписание'],['prices','Бани и цены'],['options','Настройки'],['photos','Фотографии']]
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
@@ -26,7 +26,7 @@ const num=(label,name,val,min=0,max=1000000,step=1)=>field(label,name,val,'numbe
 const accessCheck=async()=>{if((await api('session')).staff)await refresh();else await login()}
 const currentTime=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:data.config.timezone})
 function login(message=''){
-  requests++;active=false;data=null;selected=null;scope='all';current='calendar';close()
+  requests++;active=false;data=null;selected=null;scope='all';channelScope='all';current='calendar';close()
   app.innerHTML=`<div class="loginScreen"><form id="loginForm" class="flow">
     <img alt="" src="${urlOf('mark.svg')}" width="58" height="58"><h1>Кабинет владельца</h1>
     <p class="sub">Управляйте расписанием, ценами и услугами банного клуба.</p>
@@ -86,8 +86,18 @@ async function refresh(silent=false){
     throw e
   }
 }
+const plural=(n,one,few,many)=>{
+  const k=Math.abs(n)%100, d=k%10
+  return n+' '+(k>10&&k<20?many:d===1?one:d>1&&d<5?few:many)
+}
+const matchChannel=x=>{
+  if(channelScope==='all')return true
+  if(x.kind==='block')return true
+  if(channelScope==='online')return x.source==='site'||x.source==='assistant'
+  return x.source===channelScope
+}
 function entriesOn(d){
-  return data.entries.filter(x=>x.date===d&&(scope==='all'||scope===x.room))
+  return data.entries.filter(x=>x.date===d&&(scope==='all'||scope===x.room)&&matchChannel(x))
 }
 function summary(d){
   const list=entriesOn(d), bookings=list.filter(x=>!x.cancelled&&x.kind==='booking'), blocks=list.filter(x=>!x.cancelled&&x.kind==='block')
@@ -99,18 +109,18 @@ function kpiStrip(c,d,sc){
   const bookedMins=sc.bookings.reduce((n,x)=>n+(x.end-x.from),0)
   const loadPct=Math.min(100,Math.round(bookedMins*100/availMins))
   const wkStart=plusDay(d,-weekDay(d)), wkEnd=plusDay(wkStart,6)
-  const wkBookings=data.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.date>=wkStart&&x.date<=wkEnd&&(scope==='all'||scope===x.room))
+  const wkBookings=data.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.date>=wkStart&&x.date<=wkEnd&&(scope==='all'||scope===x.room)&&matchChannel(x))
   const wkTotal=wkBookings.reduce((n,x)=>n+x.total,0)
   const bySrc={site:0,assistant:0,phone:0}
   for(const x of wkBookings)bySrc[x.source]=(bySrc[x.source]||0)+1
   return `<div class="kpiGrid">
-    <div class="kpiCard"><span class="dim">За день · ${shortDate(d)}</span><strong>${rub(sc.total)}</strong><small>${sc.bookings.length} броней · загрузка ${loadPct}%</small><div class="kpiBar"><i style="width:${loadPct}%"></i></div></div>
-    <div class="kpiCard"><span class="dim">За неделю (${shortDate(wkStart)}–${shortDate(wkEnd)})</span><strong>${rub(wkTotal)}</strong><small>${wkBookings.length} записей в календаре</small></div>
+    <div class="kpiCard"><span class="dim">За день · ${shortDate(d)}</span><strong>${rub(sc.total)}</strong><small>${plural(sc.bookings.length,'бронь','брони','броней')} · загрузка ${loadPct}%</small><div class="kpiBar"><i style="width:${loadPct}%"></i></div></div>
+    <div class="kpiCard"><span class="dim">За неделю (${shortDate(wkStart)}–${shortDate(wkEnd)})</span><strong>${rub(wkTotal)}</strong><small>${plural(wkBookings.length,'запись','записи','записей')} в календаре</small></div>
     <div class="kpiCard"><span class="dim">Каналы за неделю</span><strong>Онлайн ${bySrc.site+bySrc.assistant} / Тел. ${bySrc.phone}</strong><small>Сайт: ${bySrc.site} · ИИ-помощник: ${bySrc.assistant}</small></div>
   </div>`
 }
 function exportCsv(){
-  const rows=data.entries.filter(x=>x.kind==='booking'&&(scope==='all'||scope===x.room))
+  const rows=data.entries.filter(x=>x.kind==='booking'&&(scope==='all'||scope===x.room)&&matchChannel(x))
   const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
   const header=['Номер','Дата','Время','Баня','Гости','Часы','Сумма ₽','Канал','Статус','Имя','Телефон','Комментарий']
   const lines=[header.map(escCsv).join(';')]
@@ -188,7 +198,8 @@ function calendarPage(){
   ${kpiStrip(c,d,sc)}
   ${switcher()}
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
-    <span>${shortDate(d)} · Броней <b>${sc.bookings.length}</b> на <b>${rub(sc.total)}</b>${sc.blocks.length?' · Перерывов '+sc.blocks.length:''}</span>
+    ${select('Канал','channel',[['all','Все каналы'],['online','Все онлайн'],['site','С сайта'],['assistant','ИИ-помощник'],['phone','По телефону']].map(([k,lbl])=>option(k,lbl,channelScope===k)).join(''))}
+    <span>${shortDate(d)} · ${plural(sc.bookings.length,'бронь','брони','броней')} на <b>${rub(sc.total)}</b>${sc.blocks.length?' · '+plural(sc.blocks.length,'перерыв','перерыва','перерывов'):''}</span>
     <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
   </div>
   ${marker}
@@ -205,6 +216,7 @@ function calendarPage(){
     grid.scrollTop=sameView?y:Math.max(0,(minute/60-Math.floor(first/60)-.4)*cellH)
   }
   $('select[name=scope]').onchange=e=>{scope=e.target.value;calendarPage()}
+  $('select[name=channel]').onchange=e=>{channelScope=e.target.value;calendarPage()}
 }
 function openCalendar(){
   show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon))+ ' </div>','ownerCal')

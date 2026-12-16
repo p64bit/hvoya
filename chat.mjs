@@ -1,6 +1,7 @@
 import {$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateLabel,roomOf,rub,hhmm,hours} from './domain.mjs'
+import {haptic} from './tma.mjs'
 
 export function createChat(ctx,book){
   let history=[],previous={},pending=false,attempt=0
@@ -34,12 +35,13 @@ export function createChat(ctx,book){
     }catch(error){history.push({text:error.message,retry:text})}
     finally{pending=false;messages()}
   }
-  function open(){
+  function open(initialPrompt=''){
     show(titleBar('Помощник по записи')+`<div class="chatHistory" aria-live="polite"></div><div class="chatBottom"><form class="composer"><input id="question" name="question" aria-label="Ваш вопрос" autocomplete="off" placeholder="Например, в субботу на двоих" required maxlength="500"><button class="round" type="submit" aria-label="Отправить">${i('send',20)}</button></form>
       <p class="dim">${ctx.data().ai?'Запрос обрабатывает ИИ. Не вводите личные данные.':'Контакты понадобятся только при подтверждении.'}</p></div>`,'chatDialog')
     messages()
     $('.composer').onsubmit=e=>{e.preventDefault();ask($('#question').value.trim())}
-    if(matchMedia('(min-width:800px)').matches)$('#question').focus()
+    if(initialPrompt){haptic('light');ask(initialPrompt)}
+    else if(matchMedia('(min-width:800px)').matches)$('#question').focus()
   }
   function click(act,el){
     if(act==='chatAsk')return ask(el.dataset.value)

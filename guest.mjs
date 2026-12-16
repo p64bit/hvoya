@@ -78,6 +78,15 @@ function home(){
   </section>
   <section class="wrap selection" id="baths">
     <div class="headRow"><div class="selectionTitle"><h2>Выберите баню</h2>${b('chat',i('chat',22),'mobileAssistant','aria-label="Помощник по записи"')}</div><div class="filterChips" role="group" aria-label="Фильтр бань"></div></div>
+    <div class="aiStrip" role="group" aria-label="Быстрый подбор через ИИ-помощника">
+      <span class="aiBadge">${i('spark',15)} Подбор ИИ:</span>
+      ${[
+        ['Сегодня вечером','Сегодня вечером на двоих'],
+        ['Завтра с чаном на 4-х','Завтра после 18 на четверых с чаном'],
+        ['На выходные','В субботу на 3 часа на шестерых'],
+        ['Сколько стоит час?','Сколько стоит час?']
+      ].map(([label,q])=>b('quickAi',esc(label),'aiChip',`data-value="${esc(q)}"`)).join('')}
+    </div>
     <div id="rooms"></div>
   </section>
   <section class="wrap services" id="services">
@@ -193,6 +202,7 @@ onAction(async(act,btn,event)=>{
   if(act==='pickBack'){const back=pick.back;pick=null;return back()}
   if(act==='install')return installHelp()
   if(act==='chat')return chat.open()
+  if(act==='quickAi')return chat.open(value)
   if(act==='tour')return openTour(ctx,book)
   if(act==='find')return book.search({...selected},filter)
   if(act==='details')return book.detail(room)
