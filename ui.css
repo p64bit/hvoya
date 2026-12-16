@@ -179,3 +179,9 @@ textarea::placeholder,input::placeholder{color:#79847f}
 .slotGroupHead small{font-size:12.5px;font-variant-numeric:tabular-nums}
 .slotGroupHead small.evRate{color:#9a6220;font-weight:530}
 [data-theme="dark"] .slotGroupHead small.evRate{color:#f2c779}
+
+.noteChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.noteChips button{border:1px solid var(--line);background:var(--linen);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:500;min-height:32px}
+.noteChips button.on{background:var(--forest);border-color:var(--forest);color:#fff}
+[data-theme="dark"] .noteChips button{background:#162822;border-color:var(--line);color:#d7ebe0}
+[data-theme="dark"] .noteChips button.on{background:#237f56;border-color:#237f56;color:#fff}

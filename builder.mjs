@@ -129,7 +129,9 @@ let batchRows=[]
 function parseBatch(){
   const lines=$('#batchInput').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
   const webBase=currentWebBase()
+  const seenNames=new Set(), seenPhones=new Set()
   batchRows=[]
+  let dupCount=0
   for(const line of lines){
     const parts=line.includes('\t')?line.split('\t'):line.split(';')
     const n=(parts[0]||'').trim()
@@ -138,20 +140,31 @@ function parseBatch(){
     const ph=(parts[2]||'').trim()
     const p1=Math.round(Number(String(parts[3]||'').replace(/[^\d]/g,'')))||undefined
     const ht=Math.round(Number(String(parts[4]||'').replace(/[^\d]/g,'')))||undefined
+    const normName=n.toLowerCase().replace(/[^a-zа-яё0-9]/gi,'')
+    const normPhone=ph.replace(/\D/g,'').slice(-10)
+    const dupReason=(normName&&seenNames.has(normName))?'по названию':(normPhone.length===10&&seenPhones.has(normPhone))?'по телефону':''
+    if(dupReason)dupCount++
+    if(normName)seenNames.add(normName)
+    if(normPhone.length===10)seenPhones.add(normPhone)
     const payload={n,a,ph,p1,p2:p1?Math.max(500,Math.round(p1*0.8/100)*100):undefined,p3:p1?Math.round(p1*1.3/100)*100:undefined,ht}
     const token=encodePreset(payload)
     const tgLink=TG_ROOT+BOT+'/app?startapp='+token
     const webLink=PUBLIC_WEB+'?p='+token
     const previewLink=webBase+'?p='+token
     const pitch=makePitch(n,tgLink,webLink)
-    batchRows.push({n,a,ph,p1,ht,token,tgLink,webLink,previewLink,pitch})
+    batchRows.push({line,n,a,ph,p1,ht,token,tgLink,webLink,previewLink,pitch,dupReason})
   }
-  $('#downloadBatchCsv').disabled=batchRows.length===0
-  $('#batchSummary').textContent=batchRows.length?`Собрано персональных демо: ${batchRows.length}`:'Вставьте строки выше или нажмите «Загрузить пример (5 бань)».'
-  $('#batchList').innerHTML=batchRows.map((r,idx)=>`<article class="batchItem">
+  const uniqueCount=batchRows.length-dupCount
+  $('#downloadBatchCsv').disabled=uniqueCount===0
+  const ddBtn=$('#dedupeBatch')
+  if(ddBtn){ddBtn.hidden=dupCount===0;ddBtn.textContent=`Убрать дубли (${dupCount})`}
+  $('#batchSummary').textContent=batchRows.length
+    ?`Всего строк: ${batchRows.length} · Уникальных: ${uniqueCount}${dupCount?' · Дублей: '+dupCount:''}`
+    :'Вставьте строки выше или нажмите «Загрузить пример (5 бань)».'
+  $('#batchList').innerHTML=batchRows.map((r,idx)=>`<article class="batchItem ${r.dupReason?'isDup':''}">
     <div class="batchHead">
       <strong>${idx+1}. ${esc(r.n)}</strong>
-      <span class="${r.token.length<=512?'okPill':'badPill'}">TG ${r.token.length}/512</span>
+      <div class="inline">${r.dupReason?`<span class="dupPill">Дубль ${r.dupReason}</span>`:''}<span class="${r.token.length<=512?'okPill':'badPill'}">TG ${r.token.length}/512</span></div>
     </div>
     <div class="dim">${esc([r.a,r.ph,r.p1?r.p1+' ₽/ч':''].filter(Boolean).join(' · '))}</div>
     <div class="btnRow">
@@ -160,6 +173,13 @@ function parseBatch(){
       <a class="outline" href="${esc(r.previewLink)}" target="_blank" rel="noopener">Открыть демо</a>
     </div>
   </article>`).join('')
+}
+if($('#dedupeBatch'))$('#dedupeBatch').onclick=()=>{
+  const uniqueLines=batchRows.filter(r=>!r.dupReason).map(r=>r.line)
+  const removed=batchRows.length-uniqueLines.length
+  $('#batchInput').value=uniqueLines.join('\n')
+  parseBatch()
+  toast('Удалено дублей: '+removed)
 }
 
 $('#batchList').addEventListener('click',e=>{
@@ -181,7 +201,7 @@ $('#downloadBatchCsv').onclick=()=>{
   if(!batchRows.length)return
   const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
   const lines=[['Название','Адрес','Телефон','Тариф ₽/ч','Telegram Mini App','Веб-ссылка','Первое сообщение'].map(escCsv).join(';')]
-  for(const r of batchRows){
+  for(const r of batchRows.filter(x=>!x.dupReason)){
     lines.push([r.n,r.a,r.ph,r.p1||'',r.tgLink,r.webLink,r.pitch].map(escCsv).join(';'))
   }
   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'})

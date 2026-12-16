@@ -60,6 +60,11 @@
     .pvTabs button.on{background:#fff;color:var(--forest);box-shadow:0 2px 6px #183e3514}
     [data-theme="dark"] .pvTabs{background:#162822}
     [data-theme="dark"] .pvTabs button.on{background:#213a32;color:#eaf5ef}
+
+    .dupPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fff0d4;color:#8a5200;font-weight:600}
+    .batchItem.isDup{border-color:#e4b566;background:#fffaf0}
+    [data-theme="dark"] .dupPill{background:#3a2b14;color:#f6cb78}
+    [data-theme="dark"] .batchItem.isDup{border-color:#785722;background:#1e1911}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="./builder.mjs"></script>
@@ -167,6 +172,7 @@
       <p class="sub">Вставьте по одной бане на строку в формате: <strong>Название ; Город и адрес ; Телефон ; Цена/ч ; Цена чана</strong> (поддерживаются точка с запятой и табуляция из Excel).</p>
       <div class="btnRow">
         <button type="button" class="light" id="loadBatchSample">Загрузить пример (5 бань)</button>
+        <button type="button" class="outline" id="dedupeBatch" hidden>Убрать дубли</button>
         <button type="button" class="solid" id="downloadBatchCsv" disabled>Скачать CSV с ссылками и текстами</button>
       </div>
       <label class="field">Список банных клубов

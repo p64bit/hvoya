@@ -415,6 +415,15 @@ function settings(){
       ${field('Подпись для гостя','promo-label',c.promo?.label||'Скидка 10% на первый визит','text','maxlength="80"')}
       <p class="sub">Скидка применяется только к новым записям и проверяется при расчёте на сервере.</p>
     </fieldset>
+    <fieldset class="roomEdit"><h2>Отзывы и рейтинг на главной</h2>
+      ${ck('Показывать блок отзывов гостям','reviews-enabled',Boolean(c.reviews?.enabled))}
+      <div class="priceFields">
+        ${field('Рейтинг (1.0–5.0)','reviews-rating',c.reviews?.rating??4.9,'number','min="1" max="5" step="0.1"')}
+        ${num('Кол-во оценок','reviews-count',c.reviews?.count??84,0,100000)}
+        ${field('Источник','reviews-source',c.reviews?.source||'Яндекс Карты и 2ГИС','text','maxlength="60"')}
+      </div>
+      <p class="sub">Отключите галочку, если хотите скрыть демонстрационные отзывы до переноса реальных оценок вашего клуба.</p>
+    </fieldset>
     <fieldset class="roomEdit"><h2>Экспорт и перенос клуба</h2>
       <p class="sub">Скачайте готовый файл настроек для установки на сервер заказчика или скопируйте персональную ссылку со всеми текущими ценами и промокодом.</p>
       <div class="exportRow">
@@ -458,6 +467,13 @@ function settings(){
         code:String(v['promo-code']||'').trim().toUpperCase(),
         percent:Math.max(1,Math.min(50,+(v['promo-percent']||10))),
         label:String(v['promo-label']||'').trim()
+      }
+      draft.reviews={
+        ...(draft.reviews||{items:[]}),
+        enabled:!!v['reviews-enabled'],
+        rating:Math.max(1,Math.min(5,Math.round(Number(v['reviews-rating']||4.9)*10)/10)),
+        count:Math.max(0,Math.round(Number(v['reviews-count']||0))),
+        source:String(v['reviews-source']||'').trim()
       }
     }
     await api('owner/settings',{version:data.version,config:draft})

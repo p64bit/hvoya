@@ -5,6 +5,21 @@ import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideM
 
 const cache='hvoya-receipts:v1'
 const initial=()=>({name:tmaUser().name||'',phone:'',note:'',consent:false})
+const NOTE_CHIPS=['Нужен травяной чай','Затопить пожарче','Будем с детьми','Запарка с эвкалиптом']
+function formatPhoneLive(raw){
+  let d=String(raw||'').replace(/\D/g,'')
+  if(!d)return ''
+  if(d[0]==='8')d='7'+d.slice(1)
+  else if(d[0]!=='7')d='7'+d
+  d=d.slice(0,11)
+  let out='+7'
+  if(d.length>1)out+=' ('+d.slice(1,4)
+  if(d.length>=4)out+=')'
+  if(d.length>4)out+=' '+d.slice(4,7)
+  if(d.length>7)out+='-'+d.slice(7,9)
+  if(d.length>9)out+='-'+d.slice(9,11)
+  return out
+}
 const keep=key=>{try{localStorage.setItem(cache,JSON.stringify([key,...stored().filter(k=>k!==key)].slice(0,50)));return true}catch{return false}}
 const stored=()=>{try{return JSON.parse(localStorage.getItem(cache)||'[]').filter(k=>typeof k==='string'&&k.length===36)}catch{return []}}
 const row=(k,v)=>`<div class="row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
@@ -210,7 +225,9 @@ function checkout(){
         ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом календаре. Реальные контакты не нужны.<br>${b('fake','Заполнить тестовыми данными','textLink')}</div>`:''}
         <label class="field">Как вас зовут<input name="name" autocomplete="given-name" placeholder="Имя" maxlength="64" required value="${esc(draft.name)}"></label>
         <label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
-        <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea></label>
+        <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea>
+          <div class="noteChips" role="group" aria-label="Быстрые пожелания">${NOTE_CHIPS.map(t=>b('noteChip',esc(t),draft.note.includes(t)?'on':'',`data-value="${esc(t)}" aria-pressed="${draft.note.includes(t)}"`)).join('')}</div>
+        </label>
         ${lineItems(bill.lines,bill.total)}
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку имени и телефона для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
@@ -223,6 +240,14 @@ function checkout(){
     function save(){
       const fd=new FormData(form)
       draft={name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),consent:fd.has('consent')}
+    }
+    const phoneEl=form.elements.namedItem('phone')
+    if(phoneEl){
+      phoneEl.addEventListener('input',ev=>{
+        if(ev.inputType&&ev.inputType.startsWith('delete'))return
+        const formatted=formatPhoneLive(phoneEl.value)
+        if(formatted&&formatted!==phoneEl.value)phoneEl.value=formatted
+      })
     }
     form.oninput=save
     form.onsubmit=async ev=>{
@@ -406,6 +431,20 @@ function checkout(){
       overlay.innerHTML=`<img src="${esc(value)}" alt="Фотография бани"><button type="button" class="round lbClose" aria-label="Закрыть фото">${i('close',20)}</button>`
       overlay.onclick=()=>overlay.remove()
       dlg.appendChild(overlay)
+      return
+    }
+    if(act==='noteChip'&&value){
+      const el=$('#userForm')?.elements.namedItem('note')
+      if(!el)return
+      haptic('light')
+      const parts=el.value.split(/,\s*/).map(s=>s.trim()).filter(Boolean)
+      const idx=parts.indexOf(value)
+      if(idx>=0)parts.splice(idx,1)
+      else parts.push(value)
+      el.value=parts.join(', ').slice(0,300)
+      el.dispatchEvent(new Event('input',{bubbles:true}))
+      btn.classList.toggle('on',idx<0)
+      btn.setAttribute('aria-pressed',String(idx<0))
       return
     }
     if(act==='copyAddr'){

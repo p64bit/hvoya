@@ -96,7 +96,24 @@ function home(){
     </div>
     <img alt="Банный клуб" src="${img(c.rooms.find(r=>r.enabled).photo)}" loading="lazy" width="1536" height="1024">
   </section>
-    <section class="wrap faqSec" id="faq">
+    ${c.reviews?.enabled&&c.reviews.items?.length?`<section class="wrap reviewsSec" id="reviews">
+    <div class="revHead">
+      <div>
+        <h2>Отзывы гостей</h2>
+        <p class="sub">${data.demo?'Примеры отзывов в демо · владелец редактирует или отключает блок в кабинете':esc(c.reviews.source||'Оценки гостей клуба')}</p>
+      </div>
+      <div class="ratingPill" aria-label="Рейтинг ${esc(c.reviews.rating)} из 5">
+        <strong>★ ${Number(c.reviews.rating||5).toFixed(1)}</strong>
+        <span>${c.reviews.count?c.reviews.count+' оценок':'Проверено'}${c.reviews.source?' · '+esc(c.reviews.source):''}</span>
+      </div>
+    </div>
+    <div class="revGrid">${c.reviews.items.map(it=>`<article class="revCard">
+      <div class="revTop"><strong>${esc(it.author)}</strong><span class="revStars" aria-label="Оценка ${it.rating} из 5">${'★'.repeat(Math.max(1,Math.min(5,it.rating||5)))}</span></div>
+      ${it.room?`<span class="revRoom">${esc(it.room)}</span>`:''}
+      <p>${esc(it.text)}</p>
+    </article>`).join('')}</div>
+  </section>`:''}
+  <section class="wrap faqSec" id="faq">
     <div class="faqHead">
       <h2>Частые вопросы</h2>
       <p class="sub">Собрали ответы на то, о чём чаще всего спрашивают перед визитом в ${esc(c.name)}.</p>
