@@ -1,6 +1,6 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf} from './domain.mjs'
+import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
 
@@ -27,6 +27,13 @@ const img=id=>mediaUrl(id,data?.version)
 const liveClip=id=>(LIVE_CLIPS.has(id)&&data?.config?.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
+function ratingLine(c){
+  const rv=c.reviews
+  if(!rv?.enabled||!rv.rating)return ''
+  const cnt=rv.count?` · ${rv.count} ${plural(rv.count,'оценка','оценки','оценок')}`:''
+  const src=rv.source?` · ${esc(rv.source)}`:''
+  return `<div class="clubRating" aria-label="Рейтинг ${Number(rv.rating).toFixed(1)} из 5"><b>★ ${Number(rv.rating).toFixed(1)}</b><span>${cnt}${src}</span></div>`
+}
 const savedBookingCount=()=>receiptCount()
 function syncTabBadge(){
   const n=savedBookingCount(), el=$('#tabMineCount')
@@ -444,7 +451,7 @@ function syncRoomMedia(r,minD){
       <div class="clubCard">
         <img src="${img('services')}" width="1350" height="900" loading="lazy" alt="К вашему визиту">
         <div>
-          <strong>К вашему визиту</strong>
+          <strong>К вашему визиту</strong>${ratingLine(c)}
           <p class="dim">${esc(c.about)}</p>
           <div class="clubLinks">
             ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
@@ -580,6 +587,7 @@ function showMenu(){
     <div class="note stack">
       <strong>${esc(c.address)}</strong>
       <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
+      ${ratingLine(c)}
       ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
       ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть на карте ${i('ext',14)}</a>`:''}
     </div>

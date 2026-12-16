@@ -1,6 +1,6 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones} from './domain.mjs'
+import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
@@ -200,7 +200,7 @@ function calendarPage(){
   const searchMatches=qStr?data.entries.filter(x=>{
     if(scope!=='all'&&x.room!==scope)return false
     if(!matchChannel(x))return false
-    const hay=[x.id,x.name,x.roomName,x.note,x.date,x.promo].filter(Boolean).join(' ').toLowerCase()
+    const hay=[x.id,x.name,x.phone,x.telegram,x.roomName,x.note,x.date,x.promo].filter(Boolean).join(' ').toLowerCase()
     const phDigits=String(x.phone||'').replace(/\D/g,'')
     return hay.includes(qStr)||(qDigits.length>=3&&phDigits.includes(qDigits))
   }).sort((a,b)=>b.from-a.from):[]
@@ -217,7 +217,7 @@ function calendarPage(){
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
     ${select('Канал','channel',[['all','Все каналы'],['online','Все онлайн'],['site','С сайта'],['assistant','ИИ-помощник'],['phone','По телефону']].map(([k,lbl])=>option(k,lbl,channelScope===k)).join(''))}
     <span>${shortDate(d)} · ${plural(sc.bookings.length,'бронь','брони','броней')} на <b>${rub(sc.total)}</b>${sc.blocks.length?' · '+plural(sc.blocks.length,'перерыв','перерыва','перерывов'):''}</span>
-    <div class="ownerSearch">${i('search',16)}<input type="search" id="ownerSearch" placeholder="Имя, телефон или № брони" value="${esc(searchQuery)}" aria-label="Поиск записей"></div>
+    <div class="ownerSearch">${i('search',16)}<input type="search" id="ownerSearch" placeholder="Имя, телефон, @tg или № брони" value="${esc(searchQuery)}" aria-label="Поиск записей"></div>
     <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
   </div>
   ${qStr?searchBody:`${marker}${view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}`}
@@ -340,7 +340,7 @@ function addVisit(id=scope,start,change=null){
       if(!r.allowsHot)inp('extra-hot').checked=false
     }
     const ex=change?.extras||Object.fromEntries(c.extras.map(e=>{const el=inp('extra-'+e.id);return [e.id,e.max===1?Number(el.checked):+el.value]}))
-    rec={room:r.id,date,people:change?.people||+inp('people').value,duration:change?.duration||+inp('duration').value,extras:ex}
+    rec={room:r.id,date,people:change?.people||+inp('people').value,duration:change?.duration||+inp('duration').value,extras:ex,promo:change?.promo&&activePromo(c,change.promo)?change.promo:''}
     let list=[],warning=''
     try{list=slots(c,busy,rec,data.now,{staff:true})}catch(e){warning=e.message}
     const time=inp('start').value===''?(start??change?.start):+inp('start').value

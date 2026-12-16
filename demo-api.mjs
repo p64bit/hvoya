@@ -1,4 +1,4 @@
-import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum} from './domain.mjs'
+import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo} from './domain.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
@@ -296,8 +296,9 @@ async function handleApi(route,data){
     if(data.action==='cancel'){rec.cancelled=true;saveState(st);return {ok:true}}
     if(data.action==='move'){
       const busy=st.entries.filter(e=>!e.cancelled&&e.id!==rec.id).map(e=>({room:e.room,from:e.from,to:e.to}))
-      const moved=verify(c,busy,{...rec,date:data.date,start:data.start},now,{staff:true})
-      const updated={...rec,...moved,revision:rec.revision+1}
+      const keepPromo=rec.promo&&activePromo(c,rec.promo)?rec.promo:''
+      const moved=verify(c,busy,{...rec,promo:keepPromo,date:data.date,start:data.start},now,{staff:true})
+      const updated={...rec,...moved,promo:moved.promo||'',discount:moved.discount||0,revision:rec.revision+1}
       st.entries[idx]=updated;saveState(st);return updated
     }
     fail('Нельзя изменить эту запись',400)
