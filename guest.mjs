@@ -282,13 +282,14 @@ function mountShell(){
     <section class="roomPane">
       <div class="roomTabs" id="roomTabs" role="tablist" aria-label="Выбор бани"></div>
 
-      <figure class="roomVisual">
+      <figure class="roomVisual" id="roomVisual">
         <button type="button" class="roomPhotoBtn" id="roomPhotoBtn" data-act="details" data-room="">
           <div class="roomMediaSlot" id="roomMediaSlot"></div>
           <span class="roomCap" id="roomCap"></span>
           <div class="roomOverlay" id="roomOverlay"></div>
         </button>
         <div class="roomMediaActs" id="roomMediaActs"></div>
+        <div class="hallDots" id="hallDots" aria-hidden="true"></div>
       </figure>
 
       <div class="deskDetails" id="deskDetails"></div>
@@ -339,6 +340,36 @@ function mountShell(){
     ${b('chat',`${i('chat',20)}<span>Помощник</span>`,'tabBtn')}
     ${b('mine',`${i('book',20)}<span>Брони</span><em id="tabMineCount" class="tabBadge" hidden>0</em>`,'tabBtn')}
   </nav>`
+  bindRoomSwipe()
+}
+let swipeSuppressClick=0
+function stepRoom(dir){
+  const rooms=data?.config?.rooms?.filter(r=>r.enabled)||[]
+  if(rooms.length<2)return
+  const idx=rooms.findIndex(r=>r.id===sel.room)
+  const next=rooms[((idx<0?0:idx)+dir+rooms.length)%rooms.length]
+  haptic('light')
+  sel.room=next.id; sel.start=null
+  updateUI(true)
+}
+function bindRoomSwipe(){
+  const vis=$('#roomVisual')
+  if(!vis)return
+  let sx=0, sy=0, tracking=false
+  const start=(x,y)=>{sx=x;sy=y;tracking=true}
+  const finish=(x,y)=>{
+    if(!tracking)return
+    tracking=false
+    const dx=x-sx, dy=y-sy
+    if(Math.abs(dx)>=44&&Math.abs(dx)>Math.abs(dy)*1.3){
+      swipeSuppressClick=Date.now()+400
+      stepRoom(dx<0?1:-1)
+    }
+  }
+  vis.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
+  vis.addEventListener('touchend',e=>{if(e.changedTouches.length)finish(e.changedTouches[0].clientX,e.changedTouches[0].clientY)},{passive:true})
+  vis.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)start(e.clientX,e.clientY)})
+  vis.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')finish(e.clientX,e.clientY)})
 }
 
 function syncRoomMedia(r,minD){
@@ -356,6 +387,8 @@ function syncRoomMedia(r,minD){
   if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
   const acts=$('#roomMediaActs')
   if(acts)acts.innerHTML=`${clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}${b('details','О бане','mediaPill',`data-room="${r.id}"`)}`
+  const dots=$('#hallDots')
+  if(dots){const rms=data.config.rooms.filter(x=>x.enabled);dots.innerHTML=rms.length>1?rms.map(x=>`<i class="${x.id===r.id?'on':''}"></i>`).join(''):''}
 
   // CRITICAL: Only swap media DOM node when room/clip/pause state actually changes!
   // Layer exact frame-0 poster underneath and fade video in on loadeddata/playing -> 0 black flash!
@@ -575,9 +608,17 @@ onAction(async(act,btn,event)=>{
   }
   if(act==='toggleExtra'){
     haptic('light')
+    const prevDate=sel.date, prevStart=sel.start
     if(sel.extras[id])delete sel.extras[id]
     else sel.extras[id]=1
-    return updateUI(true)
+    updateUI(true)
+    if(id==='hot'&&sel.extras.hot){
+      const c=data.config, waitMin=Math.max(c.lead,c.hotLead)
+      if(sel.start===null)toast(`На ${shortDate(sel.date)} не хватает времени на прогрев чана (${waitMin} мин)`)
+      else if(sel.date!==prevDate||sel.start!==prevStart)toast(`Чан греется ${hours(Math.ceil(waitMin/60))} · время сдвинуто на ${shortDate(sel.date)}, ${hhmm(sel.start)}`)
+      else toast(`Горячий чан добавлен (+${rub(c.extras[0].price)})`)
+    }
+    return
   }
   if(act==='openCal'){
     return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;sel.start=null;updateUI(true)})
@@ -612,7 +653,8 @@ onAction(async(act,btn,event)=>{
   if(act==='setHours'&&pick){pick.copy.duration=+value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickDone'&&pick){const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickBack'&&pick){const fn=pick.back;pick=null;return fn()}
-  if(act==='details')return book.detail(room)
+  if(act==='section'){if(value==='contacts')return showMenu();return goTo(value)}
+  if(act==='details'){if(Date.now()<swipeSuppressClick)return;return book.detail(room)}
   if(act==='choose'){
     const opts={}
     if(value)opts.date=value

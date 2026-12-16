@@ -305,3 +305,19 @@
 .roomPoster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
 .roomLiveVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1;opacity:0;transition:opacity .32s var(--ease)}
 .roomLiveVid.isReady{opacity:1}
+
+/* === V4.3 Chat Polish & Hall Swipe Dots === */
+.hallDots{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:3;display:flex;gap:5px;pointer-events:none}
+.hallDots i{width:5px;height:5px;border-radius:999px;background:rgba(255,255,255,.38);transition:width .22s var(--ease),background .22s}
+.hallDots i.on{width:16px;background:#F5F5F7}
+.introReply{display:flex;align-items:flex-start;gap:10px}
+.botStamp{width:30px;height:30px;border-radius:9px;background:var(--soft);color:var(--ink);display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.miniQ{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:520;min-height:34px;transition:border-color .16s,background .16s,transform .14s}
+.miniQ:hover{border-color:var(--smoke);background:var(--soft)}
+.slotLink{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;margin-top:8px;border-radius:11px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13.5px;text-align:left;transition:border-color .16s,transform .14s}
+.slotLink:hover{border-color:var(--accent)}
+.slotLink>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.slotLink b{display:block;font-weight:600;color:var(--ink);line-height:1.2}
+.slotLink small{display:block;font-size:12px;color:var(--smoke);line-height:1.2}
+.slotLink strong{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}

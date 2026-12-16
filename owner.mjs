@@ -525,7 +525,7 @@ function openQrModal(mode='tg'){
     <div class="qrCard">
       <div class="qrFrame">${svg}</div>
       <strong>${esc(c.name)}</strong>
-      <span>Онлайн-запись · 3D-разрез · расчёт стоимости</span>
+      <span>Онлайн-запись · живое расписание · расчёт стоимости</span>
     </div>
     <p class="dim qrUrlText">${esc(url)}</p>
     <div class="pair">
@@ -631,7 +631,7 @@ function photos(){
       <div class="photoPick"><label class="solid">Заменить<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Заменить · ${esc(title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
       <p class="error" role="alert"></p>
     </section>`).join('')}</div>
-    <p class="tableNote">Поддерживаются JPG, PNG и WebP до 15 МБ. Сохранённые изображения и исходные обложки хранятся отдельно. Образец 3D можно отключить в описании первой бани.</p>`
+    <p class="tableNote">Поддерживаются JPG, PNG и WebP до 15 МБ. Сохранённые изображения и исходные обложки хранятся отдельно. Загруженное фото сразу заменяет обложку на главной; кнопка «Вернуть образец» восстанавливает исходную живую обложку.</p>`
   for(const section of $$('.photoAdmin section')){
     const slot=section.dataset.slot
     const input=$('input',section)
