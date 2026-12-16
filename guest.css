@@ -374,3 +374,9 @@
 .planChipGo em{font-style:normal;font-size:11px;font-weight:600;color:var(--accent)}
 .planChipDel{display:grid;place-items:center;width:26px;border-left:1px solid var(--line);color:var(--smoke);transition:background .14s,color .14s}
 .planChipDel:hover{background:rgba(180,60,47,.12);color:var(--error)}
+
+.daysTag{background:rgba(169,132,86,.16);color:#866032;border:1px solid rgba(169,132,86,.32)}
+[data-theme="dark"] .daysTag{background:#2B2318;color:#E7C48B;border-color:rgba(201,169,126,.34)}
+.outline.danger{color:var(--error);border-color:rgba(180,60,47,.32)}
+[data-theme="dark"] .outline.danger{border-color:rgba(226,113,101,.34)}
+.outline.danger:hover{border-color:var(--error);background:rgba(180,60,47,.08)}

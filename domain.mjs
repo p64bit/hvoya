@@ -162,3 +162,70 @@ export function buildIcsMulti(c,list,demo=false){
   })
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hvoya//Banya//RU','CALSCALE:GREGORIAN',...events,'END:VCALENDAR',''].join('\r\n')
 }
+
+export function localToUtcMs(localMin,zone){
+  let ms=localMin*60000
+  for(let step=0;step<2;step++){
+    const diff=localNow(zone,ms)-localMin
+    if(!diff)break
+    ms-=diff*60000
+  }
+  return ms
+}
+export const utcStamp=ms=>new Date(ms).toISOString().replaceAll('-','').replaceAll(':','').replace(/\.\d{3}/,'')
+export function androidCalendarIntent(c,x,demo=false){
+  const startMs=localToUtcMs(x.from,c.timezone), endMs=localToUtcMs(x.end,c.timezone)
+  const title=(demo?'Демо · ':'')+c.name+' · '+x.roomName
+  const desc=`Бронь № ${x.id}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}`
+  const enc=v=>encodeURIComponent(String(v??''))
+  return `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title=${enc(title)};S.eventLocation=${enc(c.address||'')};S.description=${enc(desc)};l.beginTime=${startMs};l.endTime=${endMs};end`
+}
+export function googleCalendarUrl(c,x,demo=false){
+  const startMs=localToUtcMs(x.from,c.timezone), endMs=localToUtcMs(x.end,c.timezone)
+  const title=(demo?'Демо · ':'')+c.name+' · '+x.roomName
+  const desc=`Бронь № ${x.id}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}`
+  const sp=new URLSearchParams({action:'TEMPLATE',text:title,dates:utcStamp(startMs)+'/'+utcStamp(endMs),location:c.address||'',details:desc})
+  return 'https://calendar.google.com/calendar/render?'+sp.toString()
+}
+export function encodeCalPayload(c,list,demo=false){
+  const items=(Array.isArray(list)?list:[list]).filter(Boolean).slice(0,20).map(x=>({
+    id:String(x.id||'').slice(0,24),
+    date:String(x.date||'').slice(0,10),
+    roomName:String(x.roomName||'').slice(0,40),
+    from:Math.round(Number(x.from)||0),
+    end:Math.round(Number(x.end)||0),
+    people:Math.round(Number(x.people)||1),
+    duration:Math.round(Number(x.duration)||1),
+    total:Math.round(Number(x.total)||0)
+  }))
+  const obj={n:String(c.name||'Хвоя').slice(0,40),a:String(c.address||'').slice(0,150),tz:zones.includes(c.timezone)?c.timezone:'Europe/Moscow',d:demo?1:0,i:items}
+  const bytes=new TextEncoder().encode(JSON.stringify(obj))
+  let bin=''; for(const b of bytes)bin+=String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
+export function decodeCalPayload(token){
+  if(!token||typeof token!=='string'||token.length>6000||!/^[A-Za-z0-9_-]+$/.test(token))return null
+  try{
+    const norm=token.replace(/-/g,'+').replace(/_/g,'/')
+    const pad=norm.length%4?'='.repeat(4-(norm.length%4)):''
+    const bin=atob(norm+pad)
+    const bytes=new Uint8Array(bin.length)
+    for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k)
+    const raw=JSON.parse(new TextDecoder().decode(bytes))
+    if(!raw||!Array.isArray(raw.i)||!raw.i.length)return null
+    const tz=zones.includes(raw.tz)?raw.tz:'Europe/Moscow'
+    const c={name:String(raw.n||'Хвоя').slice(0,40),address:String(raw.a||'').slice(0,150),timezone:tz}
+    const items=raw.i.slice(0,20).filter(x=>Number.isFinite(x?.from)&&Number.isFinite(x?.end)&&x.end>x.from).map(x=>({
+      id:String(x.id||'HVOYA').slice(0,24),
+      date:String(x.date||dateOf(x.from)).slice(0,10),
+      roomName:String(x.roomName||'Баня').slice(0,40),
+      from:Math.round(Number(x.from)),
+      end:Math.round(Number(x.end)),
+      people:Math.max(1,Math.round(Number(x.people)||2)),
+      duration:Math.max(1,Math.round(Number(x.duration)||1)),
+      total:Math.max(0,Math.round(Number(x.total)||0))
+    }))
+    if(!items.length)return null
+    return {config:c,items,demo:Boolean(raw.d)}
+  }catch{return null}
+}

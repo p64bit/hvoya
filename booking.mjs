@@ -1,7 +1,7 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural} from './domain.mjs'
-import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural,androidCalendarIntent,encodeCalPayload} from './domain.mjs'
+import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton,isTma,openExternalUrl} from './tma.mjs'
 
 const cacheKey=()=>{
   const h=globalThis.__HVOYA_PRESET_HASH__
@@ -521,18 +521,81 @@ export function createBooking(ctx){
         ${billHtml}
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
+        ${!x.cancelled?b('cancelSuccess',i('phone',16)+'Отменить бронь','outline wide danger'):''}
         ${ctx.data().demo?`<a class="outline wide" href="${pageHref('owner')}">${i('lock',17)} Открыть в кабинете владельца</a>`:''}
         ${b('close','Готово','solid wide')}
       </div>`,'booking')
   }
   function downloadCal(listOverride=null){
-    const c=ctx.data().config
+    const c=ctx.data().config, demo=Boolean(ctx.data().demo)
     const items=Array.isArray(listOverride)&&listOverride.length?listOverride:(lastBookings.length?lastBookings:(lastBooking?[lastBooking]:[]))
     if(!items.length)return
-    const content=buildIcsMulti(c,items,Boolean(ctx.data().demo))
+    const ua=navigator.userAgent||''
+    const isIos=/iPad|iPhone|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+    const isAndroid=/Android/i.test(ua)
+    const token=encodeCalPayload(c,items,demo)
+    haptic('light')
+
+    // 1. Inside Telegram Mini App: NEVER open blob: in WebView (renders raw VCALENDAR text).
+    if(isTma()){
+      if(isIos&&!globalThis.__HVOYA_API__){
+        openExternalUrl(urlOf('api/cal.ics')+'?d='+encodeURIComponent(token))
+      }else{
+        openExternalUrl(urlOf('cal.html')+'#'+token)
+      }
+      toast('Открываем календарь телефона…')
+      return
+    }
+
+    // 2. iOS Safari outside Telegram -> native Apple Calendar sheet
+    if(isIos){
+      if(!globalThis.__HVOYA_API__){
+        location.href=urlOf('api/cal.ics')+'?d='+encodeURIComponent(token)
+      }else{
+        const content=buildIcsMulti(c,items,demo)
+        location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(content)
+      }
+      return
+    }
+
+    // 3. Android (Xiaomi / Samsung / Google) browser -> native Android INSERT calendar intent
+    if(isAndroid){
+      if(items.length===1){
+        location.href=androidCalendarIntent(c,items[0],demo)
+      }else{
+        openExternalUrl(urlOf('cal.html')+'#'+token)
+      }
+      return
+    }
+
+    // 4. Desktop browser -> direct .ics download
+    const content=buildIcsMulti(c,items,demo)
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));a.download='banya-'+items[0].id+'.ics';a.click()
+    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}))
+    a.download='hvoya-'+items[0].id+'.ics'
+    a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  }
+  function openCancelModal(items,backFn){
+    hideMainButton()
+    const list=(Array.isArray(items)?items:[items]).filter(Boolean)
+    if(!list.length)return
+    const {config:c,demo}=ctx.data()
+    const ids=list.map(x=>x.id).join(', ')
+    const dialPhone=c.phone||(demo?'+79001234567':'')
+    show(titleBar('Отмена брони',backFn?'cancelBack':'')+`<div class="pad flow">
+      ${list.map(x=>receipt(x)).join('')}
+      <div class="note stack">
+        <strong>Чтобы отменить бронь, позвоните администратору</strong>
+        <span class="dim">Назовите номер брони при звонке, и администратор сразу снимет запись и освободит время.</span>
+        <div>${b('copyId','№ '+esc(ids),'idCopyBtn',`data-value="${esc(ids)}" title="Скопировать номер брони"`)}</div>
+      </div>
+      ${dialPhone?`<a class="solid wide" href="tel:${esc(dialPhone)}">${i('phone',18)} Позвонить · ${prettyPhone(dialPhone)}</a>`:''}
+      ${!c.phone&&demo?`<p class="dim">В демо указан тестовый номер. Владелец задаёт свой телефон клуба в разделе «Настройки».</p>`:''}
+      ${b('copyId',i('send',16)+' Скопировать номер брони','outline wide',`data-value="${esc(ids)}"`)}
+    </div>`,'smallDialog')
+    const backBtn=$('[data-act="cancelBack"]',dlg)
+    if(backBtn&&backFn)backBtn.onclick=()=>backFn()
   }
   function terms(back=false){
     hideMainButton()
@@ -579,12 +642,14 @@ export function createBooking(ctx){
               ${b('rebook',i('refresh',15)+'Повторить','light',`data-index="${j}"`)}
               ${!x.cancelled?b('shareMine',i('send',15)+'Поделиться','outline',`data-index="${j}"`):''}
               ${!x.cancelled&&x.end>now?b('calendarFile',i('calendar',15)+'В календарь','outline',`data-index="${j}"`):''}
+              ${!x.cancelled&&x.end>now?b('cancelMine',i('phone',15)+'Отменить','outline danger',`data-index="${j}"`):''}
             </div>
           </div>`}).join('')}
           <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}</p>`}
       </div>`,'booking')
     $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{const it=list[+btn.dataset.index];if(it)downloadCal([it])}})
     $$('button[data-act=shareMine]',dlg).forEach(btn=>{btn.onclick=()=>{shareBooking(list[+btn.dataset.index])}})
+    $$('button[data-act=cancelMine]',dlg).forEach(btn=>{btn.onclick=()=>{const it=list[+btn.dataset.index];if(it)openCancelModal([it],()=>mine())}})
     $$('button[data-act=rebook]',dlg).forEach(btn=>{btn.onclick=()=>{
       const x=list[+btn.dataset.index]
       if(!x)return
@@ -645,6 +710,7 @@ export function createBooking(ctx){
       return
     }
     if(act==='ics')return downloadCal()
+    if(act==='cancelSuccess'&&(lastBookings.length||lastBooking))return openCancelModal(lastBookings.length?lastBookings:[lastBooking],()=>success(lastBooking,true,lastBookings.length?lastBookings:[lastBooking]))
     if(act==='tgPhone'){
       return requestTelegramPhone().then(ph=>{
         const el=$('#userForm')

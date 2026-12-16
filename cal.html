@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141518">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Добавить в календарь · Хвоя</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./ui.css">
+  <style>
+    .calWrap{min-height:100svh;display:grid;place-items:center;padding:20px 16px}
+    .calCard{width:min(440px,100%);background:var(--white);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:14px;box-shadow:var(--shadow)}
+    .calCardTop{display:flex;align-items:center;gap:10px}
+    .calCardTop h1{font-size:23px;line-height:1.15;margin:0}
+    .calActs{display:grid;gap:9px}
+    .calSessionBtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+    .calFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+  </style>
+  <script type="module" src="./cal.mjs"></script>
+</head>
+<body>
+  <main class="calWrap" id="calApp">
+    <div class="calCard"><p class="sub">Подготавливаем событие для вашего календаря…</p></div>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

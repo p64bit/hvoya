@@ -565,6 +565,10 @@ function mountShell(){
           <span class="stepNum">1</span>
           <h2>Дата и параметры</h2>
           <span class="monthLbl" id="monthLbl"></span>
+          <div class="pickedWrap" id="clearAllDaysWrap" hidden>
+            <span class="pickedTag daysTag" id="daysCountTag"></span>
+            <button type="button" class="clearSelBtn" data-act="clearBlocks" aria-label="Убрать все выбранные дни" title="Убрать все дни">${i('close',13)}</button>
+          </div>
         </div>
         <div class="dateCarouselWrap">
           ${iconBtn('scrollDates','left','Предыдущие дни','carArrow','data-dir="-1"')}
@@ -581,7 +585,7 @@ function mountShell(){
           <h2>Время посещения</h2>
           <div class="pickedWrap" id="pickedWrap" hidden>
             <span class="pickedTag" id="pickedTag"></span>
-            <button type="button" class="clearSelBtn" data-act="clearBlocks" aria-label="Сбросить выбранные часы" title="Сбросить часы">${i('close',13)}</button>
+            <button type="button" class="clearSelBtn" data-act="clearDayBlocks" aria-label="Убрать часы за этот день" title="Убрать часы за этот день">${i('close',13)}</button>
           </div>
         </div>
         <div id="schedBody"></div>
@@ -643,9 +647,14 @@ function bindGridDrag(){
       cell.classList.toggle('isDragPreview',on)
     }
     const sum=summarizeBlocks(data.config,r,blocks)
+    const curDaySum=summarizeBlocks(data.config,r,blocksForDate(sel.date,blocks))
     const pWrap=$('#pickedWrap'), pTag=$('#pickedTag')
-    if(pWrap)pWrap.hidden=!sum
-    if(pTag&&sum)pTag.textContent=sum.tag
+    if(pWrap)pWrap.hidden=!curDaySum
+    if(pTag&&curDaySum)pTag.textContent=curDaySum.tag
+    const dCnt=selectedDaysMap(blocks).size
+    const cAllWrap=$('#clearAllDaysWrap'), dTag=$('#daysCountTag')
+    if(cAllWrap)cAllWrap.hidden=dCnt<2
+    if(dTag&&dCnt>=2)dTag.textContent=`${dCnt} ${plural(dCnt,'день','дня','дней')}`
     const scSpan=$('#stickyCheckout .scMeta span'), scB=$('#stickyCheckout .scMeta b')
     if(scSpan)scSpan.textContent=sum?sum.meta:'Выберите часы выше'
     if(scB)scB.textContent=sum?rub(sum.total):'0 ₽'
@@ -949,10 +958,16 @@ function updateUI(autoPickSlot=false){
       }).join('')}</div>
     </div>`
 
-  // 5. Cinema schedule grid
+  // 5. Block 1 multi-day clear cross + Block 2 current-day tag & clear cross
+  const dayCount=selectedDaysMap().size
+  const cAllWrap=$('#clearAllDaysWrap'), dTag=$('#daysCountTag')
+  if(cAllWrap)cAllWrap.hidden=dayCount<2
+  if(dTag&&dayCount>=2)dTag.textContent=`${dayCount} ${plural(dayCount,'день','дня','дней')}`
+
+  const daySum=summarizeBlocks(c,r,blocksForDate(sel.date))
   const pWrap=$('#pickedWrap'), pTag=$('#pickedTag')
-  if(pWrap)pWrap.hidden=!sum
-  if(pTag&&sum)pTag.textContent=sum.tag
+  if(pWrap)pWrap.hidden=!daySum
+  if(pTag&&daySum)pTag.textContent=daySum.tag
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
 
@@ -1126,6 +1141,12 @@ onAction(async(act,btn,event)=>{
     }else{
       setDayBlocks(sel.date,allDay)
     }
+    return updateUI(false)
+  }
+  if(act==='clearDayBlocks'){
+    haptic('light')
+    setDayBlocks(sel.date,[])
+    if(!sel.blocks.length)sel.cleared=true
     return updateUI(false)
   }
   if(act==='clearBlocks'){haptic('light');sel.blocks=[];sel.start=null;sel.cleared=true;return updateUI(false)}
