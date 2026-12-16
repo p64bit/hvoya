@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
 const cacheKey=()=>{
@@ -439,8 +439,8 @@ export function createBooking(ctx){
       const sb=$('[type=submit]',form)
       const fetchKey=key
       requestInProgress=true;changeLabel(sb,'Проверяем время…');syncMainButton({text:'Проверяем время…',enabled:false,visible:true,progress:true})
+      const createdList=[]
       try{
-        const createdList=[]
         const baseContact={name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,source:fromChat?'assistant':'site',version:ctx.data().version}
         for(let idx=0;idx<subBills.length;idx++){
           const sbItem=subBills[idx]
@@ -466,7 +466,7 @@ export function createBooking(ctx){
             const clash=await ctx.refresh()
             const rm=roomOf(clash.config,q.room)
             if(!rm?.enabled){close();toast('Баня недоступна');return}
-            let notice=e.message
+            let notice=createdList.length?`Сохранено сеансов: ${createdList.length} (№ ${createdList.map(x=>x.id).join(', ')}). Следующий интервал занят. Выберите другое время.`:e.message
             if(q.people>rm.capacity){
               q.people=rm.capacity
               notice=`Вместимость бани изменилась (до ${rm.capacity} чел.). Проверьте время и подтвердите запись.`
@@ -482,7 +482,7 @@ export function createBooking(ctx){
                 if(cand<=maxD&&!clash.config.closedDays.includes(weekDay(cand))){q.date=cand;break}
               }
             }
-            delete q.start
+            delete q.start; delete q.blocks
             key=crypto.randomUUID()
             if(form.isConnected)drawForm(notice)
           }catch{formError(form,'Обновите расписание и повторите попытку.')}
@@ -502,7 +502,7 @@ export function createBooking(ctx){
     const billHtml=multi?lineItems(all.map((a,k)=>({name:`Сеанс ${k+1} · ${hhmm(a.from-dayOf(a.date))}–${hhmm(a.end-dayOf(a.date))}`,amount:a.total})),allTotal):lineItems(x.lines,x.total)
     show(`<div class="success pad flow">
         <div class="verified">${i('check',39)}</div>
-        <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?(multi?`Создано ${all.length} тестовых брони`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} брони`:'Бронь подтверждена')}</h2>
+        <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?(multi?`Создано ${all.length} ${plural(all.length,'тестовая бронь','тестовые брони','тестовых броней')}`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} ${plural(all.length,'бронь','брони','броней')}`:'Бронь подтверждена')}</h2>
         <p class="sub idRow">${idBar}</p>
         <div class="note stack">${recList}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
         ${billHtml}
@@ -595,7 +595,7 @@ export function createBooking(ctx){
     if(act==='time'){
       haptic('light')
       if(view==='search')return start(room,{...q,duration:Math.max(q.duration,minimum(ctx.data().config,roomOf(ctx.data().config,room),q.date)),start:+value},'search')
-      q.start=+value;drawForm('',true);return
+      q.start=+value;delete q.blocks;drawForm('',true);return
     }
     if(act==='formBack'){
       if(previousSearch){q=previousSearch;return drawSearch()}
@@ -611,7 +611,7 @@ export function createBooking(ctx){
       return view==='checkout'?checkout():drawForm('',true)
     }
     if(act==='checkout')return checkout()
-    if(act==='toForm')return drawForm()
+    if(act==='toForm'){delete q.blocks;return drawForm()}
     if(act==='formTerms')return terms(true)
     if(act==='backToCheckout')return checkout()
     if(act==='contactMode'&&value){

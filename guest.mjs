@@ -630,7 +630,7 @@ function summarizeBlocks(c,r){
     total,
     totalH,
     count:sel.blocks.length,
-    tag:sel.blocks.length===1?`${spans[0]} · ${hours(totalH)}`:`${sel.blocks.length} сеанса · ${hours(totalH)}`,
+    tag:sel.blocks.length===1?`${spans[0]} · ${hours(totalH)}`:`${sel.blocks.length} ${plural(sel.blocks.length,'сеанс','сеанса','сеансов')} · ${hours(totalH)}`,
     short:spans.join(' + ')
   }
 }
