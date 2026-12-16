@@ -7,8 +7,8 @@
   "scope": "/hvoya/",
   "start_url": "/hvoya/",
   "display": "standalone",
-  "theme_color": "#183e35",
-  "background_color": "#f7f8f4",
+  "theme_color": "#141518",
+  "background_color": "#0B0B0D",
   "icons": [
     {
       "src": "/hvoya/assets/app-192.png",

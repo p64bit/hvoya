@@ -198,7 +198,7 @@ export function qrMatrix(text){
   return bestMat
 }
 
-export function qrSvg(text,{fg='#102f28',bg='#ffffff',margin=4}={}){
+export function qrSvg(text,{fg='#141518',bg='#ffffff',margin=4}={}){
   const m=qrMatrix(text), n=m.length, size=n+margin*2
   let d=''
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r][c])d+=`M${c+margin},${r+margin}h1v1h-1z`
