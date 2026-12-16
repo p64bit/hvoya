@@ -1,6 +1,6 @@
-import {$,esc,stamp,urlOf,pageHref} from './ui.mjs'
+import {$,esc,stamp,shortDate,urlOf,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {decodeCalPayload,buildIcsMulti,androidCalendarIntent,googleCalendarUrl,hours,guests,rub,shortDate} from './domain.mjs'
+import {decodeCalPayload,buildIcsMulti,androidCalendarIntent,googleCalendarUrl,hours,guests,rub} from './domain.mjs'
 import {initTheme} from './tma.mjs'
 
 initTheme()
