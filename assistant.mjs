@@ -40,7 +40,7 @@ function parse(s,c,today){
   }
   else if(/любая|любую|другая|все бани/.test(s))q.room=null
   if(/чан/.test(s))q.hot=!/без\s+(?:горячего\s+)?чан|чан не|не нужен чан/.test(s)
-  const str=s.replace(/(\d)\s+(\d{3})(?=\s*(?:р|руб))/g,'$1$2')
+  const str=s.replace(/до\s+полуноч[а-я]*/g,'до 24:00').replace(/(\d{1,3})\s+(\d{3})(?!\d)/g,'$1$2')
   const txt=str.replace(/[а-я]+/g,w=>String(numwords[w]??w))
   for(const [id,title] of [['broom','веник'],['robe','халат'],['herbs','запарк']]){
     const find=txt.match(new RegExp('(?:^|[ ,])(?:(без|убрать|убери|не нужен|не нужно) +)?(?:(\\d{1,2}) +)?(?:махров[а-я]+ |дубов[а-я]+ )?'+title+'[а-я]*'))
@@ -55,8 +55,8 @@ function parse(s,c,today){
   else if(/больш[а-я]*\s+компан|для\s+компан/.test(s))q.people=Math.min(8,maxParty(c))
   const dur=txt.match(/(?:на\s*)?(\d{1,2})\s*ч(?!ел)(?:ас(?:а|ов)?)?(?![а-я])/)
   if(dur&&!/(?:^|\s)(в|с|после|к)\s*$/.test(txt.slice(0,dur.index)))q.duration=+dur[1]
-  const budget=txt.match(/(?:до|за|бюджет|не дороже|уложиться в|дешевле)\s*(\d{3,6}|\d+\s*(тыс|к))/)
-  if(budget)q.budget=parseInt(budget[1])*(budget[2]?1000:1)
+  const budget=txt.match(/(?:до|за|бюджет|не дороже|уложиться в|дешевле)\s*(\d+(?:[.,]\d+)?\s*(тыс|к)|\d{3,6})/)
+  if(budget)q.budget=Math.round(parseFloat(budget[1].replace(',','.'))*(budget[2]?1000:1))
   const interval=txt.match(/(?:^|\s)с\s*(\d{1,2})(?::(\d\d))?\s*(?:до|по|-)\s*(\d{1,2})(?::(\d\d))?(?!\d)/)
   if(interval){
     let h1=+interval[1],h2=+interval[3],m1=+(interval[2]||0),m2=+(interval[4]||0)
@@ -119,7 +119,9 @@ export async function answer(data,request,ai){
   if(/предоплат|оплат|карт|наличн/.test(s)&&!raw.date)return say('Оплата проходит при визите по правилам клуба. Приложение сразу показывает точный расчёт с учётом тарифа, доп. гостей и промокода.')
   if(/уборк|чисто|проветрив/.test(s)&&!raw.date)return say(`После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.`)
   if((/график|режим|когда работ|закрыв|до скольки|время работы/.test(s)||intent==='rules')&&!raw.date)return say('Часы работы с '+hhmm(c.open*60)+' до '+hhmm(c.close*60)+'. На подготовку нужно '+c.lead+' мин, с чаном '+Math.max(c.lead,c.hotLead)+' мин.'+(c.closedDays.length?' Выходные дни: '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', ')+'.':''))
-  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||intent==='extras')&&!raw.date&&!raw.people)return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
+  const modifiesExtras=raw.hot!==undefined||raw.broom!==undefined||raw.robe!==undefined||raw.herbs!==undefined
+  const asksExtraPrice=/сколько стоит|цена|почем|прайс|какие услуги|дополнительные услуги|что можно заказать|есть ли/.test(s)
+  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||intent==='extras')&&!raw.date&&!raw.people&&(asksExtraPrice||(!prev.date&&!modifiesExtras)))return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
   if((/тариф|прайс|цен[аы]|сколько стоит|почем/.test(s)||intent==='price')&&!raw.date&&!raw.people&&!raw.duration){
     return say(rooms.filter(r=>!raw.room||r.id===raw.room).map(r=>r.name+' · '+rub(r.weekday)+'/ч до '+hhmm(c.evening*60)+', затем '+rub(r.eveningRate)+'/ч. В выходные '+rub(r.weekend)+'/ч.').join('\n')+'\nСкажите, на какой день и сколько вас будет, я посчитаю итог.')
   }
@@ -135,6 +137,7 @@ export async function answer(data,request,ai){
     if(dayOf(prev.date)>=dayOf(today))query.date=prev.date
     if(roomOf(c,prev.room))query.room=prev.room
     if(prev.hot===true)query.hot=true
+    if(/любой бюджет|без огранич/.test(s))q.budget=undefined
     for(const e of c.extras)if(e.id!=='hot'&&integer(prev[e.id],1,e.max))query[e.id]=prev[e.id]
     for(const [k,min,max] of [['people',1,50],['duration',1,12],['budget',1,1000000],['after',0,1440],['before',0,1440]])if(integer(prev[k],min,max))query[k]=prev[k]
   }

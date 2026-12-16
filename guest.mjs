@@ -138,6 +138,17 @@ function renderDateCarouselHTML(r){
   }).join('')
 }
 
+function findNextFreeDate(r,fromDate,dur){
+  const c=data.config, maxD=plusDay(today,c.horizon)
+  for(let k=1;k<=Math.min(30,c.horizon);k++){
+    const nd=plusDay(fromDate,k)
+    if(nd>maxD)break
+    if(c.closedDays.includes(weekDay(nd)))continue
+    const ndur=Math.max(minimum(c,r,nd),dur)
+    if(validStartsFor(r,nd,ndur).length)return nd
+  }
+  return ''
+}
 function renderCinemaScheduleHTML(r,avail){
   const c=data.config
   const isWknd=weekend(c,sel.date), evMin=c.evening*60, minD=minimum(c,r,sel.date)
@@ -191,7 +202,23 @@ function renderCinemaScheduleHTML(r,avail){
     return `<button type="button" class="${cls}" data-act="cinemaTap" data-value="${m}" ${canPick?'':'disabled'} aria-pressed="${inSel}" title="${esc(title)}"><b>${hhmm(m)}</b>${tag?`<em>${tag}</em>`:''}</button>`
   }).join('')
 
-  const emptyHint=!avail.length?`<div class="emptySlots">На ${dateLabel(sel.date)} нет свободного окна на ${hours(sel.duration)}. Выберите другой день или уменьшите длительность.</div>`:''
+  let emptyHint=''
+  if(!avail.length){
+    const acts=[]
+    if(sel.duration>minD){
+      for(let h=sel.duration-1;h>=minD;h--){
+        if(validStartsFor(r,sel.date,h).length){
+          acts.push(b('pickDur','На '+hours(h),'emptyActBtn',`data-value="${h}"`))
+          break
+        }
+      }
+    }
+    const nextDay=findNextFreeDate(r,sel.date,sel.duration)
+    if(nextDay)acts.push(b('pickDay','Свободно '+shortDate(nextDay)+' '+i('arrow',14),'emptyActBtn primary',`data-value="${nextDay}"`))
+    const altRoom=c.rooms.find(rm=>rm.enabled&&rm.id!==r.id&&rm.capacity>=sel.people&&validStartsFor(rm,sel.date,Math.max(minimum(c,rm,sel.date),sel.duration)).length)
+    if(altRoom)acts.push(b('pickRoom','Свободна «'+esc(altRoom.name)+'»','emptyActBtn',`data-room="${altRoom.id}"`))
+    emptyHint=`<div class="emptySlots"><span>На ${dateLabel(sel.date)} нет окна на ${hours(sel.duration)}.</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
+  }
   return `<div class="schedHead">
     <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
     <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
