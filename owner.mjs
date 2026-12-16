@@ -356,6 +356,10 @@ function addVisit(id=scope,start,change=null){
   }
   f.addEventListener('change',ev=>{if(!['name','phone','note'].includes(ev.target.name))calc(ev)})
   calc()
+  if(!change&&start===undefined&&inp('start').options.length<=1&&inp('date').value===today){
+    const nxt=plusDay(today,1)
+    if(nxt<=plusDay(today,c.horizon)){inp('date').value=nxt;calc()}
+  }
   submitForm(f,'Сохраняем…',async v=>{
     if(change)await api('owner/change',{id:change.id,action:'move',revision:change.revision,version:data.version,date:rec.date,start:rec.start,total:rec.total})
     else{const cVal=String(v.phone||'').trim();const isTg=/^(@|tg:|https?:\/\/t\.me\/)/i.test(cVal);await api('owner/book',{...rec,name:v.name,phone:isTg?'':cVal,telegram:isTg?cVal:'',note:v.note,version:data.version,key})}
