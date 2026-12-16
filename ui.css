@@ -164,3 +164,7 @@ textarea::placeholder,input::placeholder{color:var(--smoke)}
   dialog[open]>.bar::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:999px;background:rgba(142,146,154,.35);pointer-events:none}
   .footbar{padding-bottom:max(14px,env(safe-area-inset-bottom),var(--tma-bottom,0px))}
 }
+
+.calG button.hasSel:not(.on){box-shadow:inset 0 0 0 1.5px var(--accent);background:rgba(169,132,86,.1)}
+.calHours{font-style:normal;font-size:9px;line-height:1;font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
+.calG button.on .calHours{color:var(--cta-ink);opacity:.85}

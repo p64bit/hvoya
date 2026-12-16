@@ -67,29 +67,59 @@ function activeRoom(){
   return rooms.find(r=>r.id===sel.room)||rooms[0]
 }
 
-function validStartsFor(r,date,dur,extraBusy=[]){
+function validStartsFor(r,date,dur,extraBusy=[],opts={}){
   const c=data.config
-  try{return slots(c,extraBusy.length?[...data.busy,...extraBusy]:data.busy,{room:r.id,date,people:sel.people,duration:dur,extras:sel.extras},data.now)}
+  try{return slots(c,extraBusy.length?[...data.busy,...extraBusy]:data.busy,{room:r.id,date,people:sel.people,duration:dur,extras:sel.extras},data.now,opts)}
   catch{return []}
 }
 
-function busyFromBlocks(r,date,blocks){
-  const c=data.config, day=dayOf(date)
-  return blocks.map(blk=>({room:r.id,from:day+blk.start,to:day+blk.start+blk.duration*60+c.clean}))
+function blocksForDate(date=sel.date,list=sel.blocks){
+  return list.filter(b=>b.date===date).sort((a,b)=>a.start-b.start)
 }
 
-function isBlockValid(r,date,start,dur,otherBlocks=[]){
+function otherDateBlocks(date=sel.date,list=sel.blocks){
+  return list.filter(b=>b.date!==date)
+}
+
+function setDayBlocks(date,dayList){
+  const kept=otherDateBlocks(date,sel.blocks)
+  const stamped=dayList.map(b=>({date,start:b.start,duration:b.duration}))
+  sel.blocks=[...kept,...stamped]
+  syncPrimaryFromBlocks()
+}
+
+function selectedDaysMap(list=sel.blocks){
+  const m=new Map()
+  for(const b of list)m.set(b.date,(m.get(b.date)||0)+b.duration)
+  return m
+}
+
+function busyFromBlocks(r,date,blocks){
+  const c=data.config
+  return blocks.map(blk=>{
+    const d=dayOf(blk.date||date)
+    return {room:r.id,from:d+blk.start,to:d+blk.start+blk.duration*60+c.clean}
+  })
+}
+
+function isBlockValid(r,date,start,dur,sameDayOthers=[]){
   const c=data.config, minD=minimum(c,r,date), maxD=(c.close-c.open)
   if(dur<minD||dur>maxD)return false
-  return validStartsFor(r,date,dur,busyFromBlocks(r,date,otherBlocks)).includes(start)
+  // Allow seamless midnight stitching when block ends at 24:00 (next day 00:00 can belong to same guest!)
+  const noCleanAfter=(start+dur*60)===DAY
+  return validStartsFor(r,date,dur,busyFromBlocks(r,date,sameDayOthers),{noCleanAfter}).includes(start)
 }
 
 function syncPrimaryFromBlocks(){
-  sel.blocks.sort((a,b)=>a.start-b.start)
-  if(sel.blocks.length){
-    const last=sel.blocks[sel.blocks.length-1]
-    sel.start=sel.blocks[0].start
+  sel.blocks.sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
+  const curDay=blocksForDate(sel.date)
+  if(curDay.length){
+    const last=curDay[curDay.length-1]
+    sel.start=curDay[0].start
     sel.duration=last.duration
+    sel.cleared=false
+  }else if(sel.blocks.length){
+    sel.start=sel.blocks[0].start
     sel.cleared=false
   }else{
     sel.start=null
@@ -131,11 +161,16 @@ function clampSelection(autoPickSlot=true){
   sel.duration=Math.max(minD,Math.min(sel.duration,maxD))
   if(!r.allowsHot)delete sel.extras.hot
 
-  // Re-validate existing blocks against current busy/room/date
+  // Re-validate ALL selected blocks across ALL dates (preserving valid multi-day selections!)
+  const maxDate=plusDay(today,c.horizon)
   const validKept=[]
   for(const blk of sel.blocks){
-    const d=Math.max(minD,Math.min(blk.duration,maxD))
-    if(isBlockValid(r,sel.date,blk.start,d,validKept))validKept.push({start:blk.start,duration:d})
+    const bDate=blk.date||sel.date
+    if(bDate<today||bDate>maxDate||c.closedDays.includes(weekDay(bDate)))continue
+    const bMin=minimum(c,r,bDate)
+    const d=Math.max(bMin,Math.min(blk.duration,maxD))
+    const sameDayKept=validKept.filter(x=>x.date===bDate)
+    if(isBlockValid(r,bDate,blk.start,d,sameDayKept))validKept.push({date:bDate,start:blk.start,duration:d})
   }
   sel.blocks=validKept
 
@@ -155,7 +190,7 @@ function clampSelection(autoPickSlot=true){
 
   const wholeAvail=avail.filter(m=>m%60===0)
   if(!sel.blocks.length&&autoPickSlot&&!sel.cleared&&avail.length){
-    sel.blocks=[{start:(wholeAvail[0]??avail[0]),duration:sel.duration}]
+    sel.blocks=[{date:sel.date,start:(wholeAvail[0]??avail[0]),duration:sel.duration}]
   }
   syncPrimaryFromBlocks()
   return avail
@@ -173,12 +208,16 @@ function renderDateCarouselHTML(r){
   const c=data.config, totalDays=Math.min(14,c.horizon+1)
   const days=Array.from({length:totalDays},(_,k)=>plusDay(today,k))
   if(!days.includes(sel.date))days.push(sel.date)
+  const selMap=selectedDaysMap()
+  for(const sd of selMap.keys())if(!days.includes(sd))days.push(sd)
   days.sort()
   return days.map(d=>{
     const st=dayStatusForRoom(d,r), closed=st==='closed', isSpec=!closed&&c.specialDays.includes(d)
+    const selH=selMap.get(d)||0
     const lbl=d===today?'Сег':dateLabel(d,{weekday:'short'})
-    const tip=closed?'Выходной день клуба':isSpec?'Праздничный тариф':dateLabel(d)
-    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st+(isSpec?' isSpecial':''),`data-value="${d}" aria-label="${dateLabel(d)}${closed?', выходной':isSpec?', праздничный тариф':''}" title="${tip}" aria-selected="${sel.date===d}" ${closed?'disabled':''}`)
+    const tip=closed?'Выходной день клуба':selH?`Выбрано: ${hours(selH)}`:isSpec?'Праздничный тариф':dateLabel(d)
+    const indicator=selH?`<em class="dayBadge" aria-hidden="true">${selH}ч</em>`:(!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:'')
+    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${indicator}`,(sel.date===d?'on ':'')+'st-'+st+(isSpec?' isSpecial':'')+(selH?' hasSel':''),`data-value="${d}" aria-label="${dateLabel(d)}${selH?', выбрано '+hours(selH):''}${closed?', выходной':isSpec?', праздничный тариф':''}" title="${tip}" aria-selected="${sel.date===d}" ${closed?'disabled':''}`)
   }).join('')
 }
 
@@ -196,30 +235,36 @@ function findNextFreeDate(r,fromDate,dur){
 
 function canExtendHour(r,m){
   const c=data.config, maxD=(c.close-c.open)
-  const rightIdx=sel.blocks.findIndex(b=>b.start+b.duration*60===m)
-  const leftIdx=sel.blocks.findIndex(b=>b.start-60===m)
+  const dayBlocks=blocksForDate(sel.date)
+  const rightIdx=dayBlocks.findIndex(b=>b.start+b.duration*60===m)
+  const leftIdx=dayBlocks.findIndex(b=>b.start-60===m)
   if(rightIdx>=0&&leftIdx>=0){
-    const mergedDur=sel.blocks[rightIdx].duration+1+sel.blocks[leftIdx].duration
-    const others=sel.blocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
-    return mergedDur<=maxD&&isBlockValid(r,sel.date,sel.blocks[rightIdx].start,mergedDur,others)
+    const mergedDur=dayBlocks[rightIdx].duration+1+dayBlocks[leftIdx].duration
+    const others=dayBlocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
+    return mergedDur<=maxD&&isBlockValid(r,sel.date,dayBlocks[rightIdx].start,mergedDur,others)
   }
   if(rightIdx>=0){
-    const blk=sel.blocks[rightIdx], others=sel.blocks.filter((_,k)=>k!==rightIdx)
+    const blk=dayBlocks[rightIdx], others=dayBlocks.filter((_,k)=>k!==rightIdx)
     return blk.duration<maxD&&isBlockValid(r,sel.date,blk.start,blk.duration+1,others)
   }
   if(leftIdx>=0){
-    const blk=sel.blocks[leftIdx], others=sel.blocks.filter((_,k)=>k!==leftIdx)
+    const blk=dayBlocks[leftIdx], others=dayBlocks.filter((_,k)=>k!==leftIdx)
     return blk.duration<maxD&&m>=c.open*60&&isBlockValid(r,sel.date,m,blk.duration+1,others)
   }
   return false
 }
 
-function findNewBlockForHour(r,m,otherBlocks=sel.blocks){
+function findNewBlockForHour(r,m,dayOthers=blocksForDate(sel.date)){
   const c=data.config, minD=minimum(c,r,sel.date)
-  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,otherBlocks))
-  if(availMin.includes(m))return {start:m,duration:minD}
+  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,dayOthers))
+  if(availMin.includes(m))return {date:sel.date,start:m,duration:minD}
   const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
-  if(covering.length)return {start:covering[covering.length-1],duration:minD}
+  if(covering.length)return {date:sel.date,start:covering[covering.length-1],duration:minD}
+  // Check if ending right at 24:00 (midnight stitchable) makes it valid
+  const availEnd=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,dayOthers),{noCleanAfter:true})
+  if(availEnd.includes(m)&&(m+minD*60)===DAY)return {date:sel.date,start:m,duration:minD}
+  const covEnd=availEnd.filter(s=>s%60===0&&(s+minD*60)===DAY&&m>=s&&m<DAY)
+  if(covEnd.length)return {date:sel.date,start:covEnd[covEnd.length-1],duration:minD}
   return null
 }
 
@@ -234,7 +279,7 @@ function blocksToHourSet(blocks){
 function blocksEqual(a,b){
   if(a.length!==b.length)return false
   for(let k=0;k<a.length;k++){
-    if(a[k].start!==b[k].start||a[k].duration!==b[k].duration)return false
+    if((a[k].date||'')!==(b[k].date||'')||a[k].start!==b[k].start||a[k].duration!==b[k].duration)return false
   }
   return true
 }
@@ -253,7 +298,7 @@ function normalizeHoursToBlocks(r,date,hourSet,{autoExpandMin=false}={}){
     let s=run.start, d=run.duration
     if(d>=minD){
       while(d>=minD&&!isBlockValid(r,date,s,d,valid))d-=1
-      if(d>=minD){valid.push({start:s,duration:d});continue}
+      if(d>=minD){valid.push({date,start:s,duration:d});continue}
     }
     if(autoExpandMin){
       const expanded=findNewBlockForHour(r,run.start,valid)
@@ -273,6 +318,28 @@ function computeAllDayBlocks(r,date){
   return normalizeHoursToBlocks(r,date,allFree,{autoExpandMin:false})
 }
 
+function renderSelectedPlanHTML(){
+  if(!sel.blocks.length)return ''
+  const uDays=new Set(sel.blocks.map(b=>b.date)).size
+  const totH=sel.blocks.reduce((s,b)=>s+b.duration,0)
+  const hasStitch=sel.blocks.some((b,k)=>sel.blocks[k+1]&&(dayOf(b.date)+b.start+b.duration*60)===(dayOf(sel.blocks[k+1].date)+sel.blocks[k+1].start))
+  const chips=sel.blocks.map((blk,idx)=>{
+    const cur=blk.date===sel.date
+    const span=`${hhmm(blk.start)}–${hhmm(blk.start+blk.duration*60)}`
+    return `<div class="planChip ${cur?'isCur':''}">
+      <button type="button" class="planChipGo" data-act="jumpBlockDate" data-value="${blk.date}" title="Перейти к ${dateLabel(blk.date)}"><b>${shortDate(blk.date)}</b><span>${span}</span><em>${blk.duration} ч</em></button>
+      <button type="button" class="planChipDel" data-act="removeBlock" data-idx="${idx}" aria-label="Убрать ${shortDate(blk.date)} ${span}" title="Убрать интервал">${i('close',12)}</button>
+    </div>`
+  }).join('')
+  return `<div class="selPlan" id="selPlan">
+    <div class="selPlanHead">
+      <span>Выбрано: <b>${uDays} ${plural(uDays,'день','дня','дней')} · ${hours(totH)}</b>${hasStitch?' · <em class="stitchTag">стыковка</em>':''}</span>
+      ${b('clearBlocks','Очистить всё','textLink planClearBtn')}
+    </div>
+    <div class="planChips" role="list" aria-label="Выбранные дни и интервалы">${chips}</div>
+  </div>`
+}
+
 function renderCinemaScheduleHTML(r,avail){
   const c=data.config
   const isWknd=weekend(c,sel.date), evMin=c.evening*60, minD=minimum(c,r,sel.date)
@@ -286,10 +353,11 @@ function renderCinemaScheduleHTML(r,avail){
       ?`${rub(r.weekday)}/ч`
       :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`
 
+  const dayBlocks=blocksForDate(sel.date)
   const cells=hoursList.map(m=>{
     const blk=hourBlockKind(r,sel.date,m)
     const occupied=Boolean(blk)
-    const ownerBlk=sel.blocks.find(b=>m>=b.start&&m<b.start+b.duration*60)||null
+    const ownerBlk=dayBlocks.find(b=>m>=b.start&&m<b.start+b.duration*60)||null
     const inSel=Boolean(ownerBlk)
     const isFirst=inSel&&m===ownerBlk.start
     const isLast=inSel&&m===ownerBlk.start+(ownerBlk.duration-1)*60
@@ -328,7 +396,7 @@ function renderCinemaScheduleHTML(r,avail){
   }).join('')
 
   let bottomBox=''
-  if(!avail.length&&!sel.blocks.length){
+  if(!avail.length&&!dayBlocks.length){
     const acts=[]
     if(sel.duration>minD){
       for(let h=sel.duration-1;h>=minD;h--){
@@ -347,9 +415,9 @@ function renderCinemaScheduleHTML(r,avail){
 
   const allDay=computeAllDayBlocks(r,sel.date)
   const allDayHours=allDay.reduce((s,x)=>s+x.duration,0)
-  const allDayOn=allDay.length>0&&blocksEqual(sel.blocks,allDay)
+  const allDayOn=allDay.length>0&&blocksEqual(dayBlocks,allDay)
   const isFull24=(c.close-c.open)===24&&allDay.length===1&&allDay[0].duration===24
-  const allDayLbl=allDayOn?'Снять всё':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
+  const allDayLbl=allDayOn?'Снять день':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
 
   return `<div class="schedHead">
     <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
@@ -357,89 +425,88 @@ function renderCinemaScheduleHTML(r,avail){
   </div>
   <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
   <div class="schedGrid" role="group" aria-label="Выбор часов: нажмите или проведите пальцем">${cells}</div>
+  ${renderSelectedPlanHTML()}
   ${bottomBox}
-  <p class="cinemaHint">${sel.blocks.length?'Проведите пальцем по часам, чтобы добавить или убрать сразу много':'Нажмите или проведите пальцем по свободным часам (от '+minD+' ч)'}</p>`
+  <p class="cinemaHint">${sel.blocks.length?'Проведите пальцем по часам или выберите другие дни в ленте выше':'Нажмите или проведите пальцем по свободным часам (от '+minD+' ч)'}</p>`
 }
 
 function handleCinemaTap(m){
   const c=data.config, r=activeRoom()
   const minD=minimum(c,r,sel.date), maxD=(c.close-c.open)
+  const dayBlocks=blocksForDate(sel.date).map(b=>({...b}))
   haptic('light')
 
-  // 1. Tapping an ALREADY SELECTED hour ALWAYS removes (never jumps/adds!)
-  const bIdx=sel.blocks.findIndex(b=>m>=b.start&&m<b.start+b.duration*60)
+  // 1. Tapping an ALREADY SELECTED hour on current date ALWAYS removes
+  const bIdx=dayBlocks.findIndex(b=>m>=b.start&&m<b.start+b.duration*60)
   if(bIdx>=0){
-    const b=sel.blocks[bIdx]
+    const b=dayBlocks[bIdx]
     const endM=b.start+b.duration*60
     if(b.duration<=minD){
-      // Remove the entire minD block at once (e.g. both hours of a 2h block!)
-      sel.blocks.splice(bIdx,1)
+      dayBlocks.splice(bIdx,1)
+      setDayBlocks(sel.date,dayBlocks)
       if(!sel.blocks.length)sel.cleared=true
-      syncPrimaryFromBlocks()
       return updateUI(false)
     }
     if(m===endM-60){
       b.duration-=1
       lastAnimKey='slot-'+(b.start+(b.duration-1)*60)
-      syncPrimaryFromBlocks()
+      setDayBlocks(sel.date,dayBlocks)
       return updateUI(false)
     }
     if(m===b.start){
       b.start+=60; b.duration-=1
       lastAnimKey='slot-'+b.start
-      syncPrimaryFromBlocks()
+      setDayBlocks(sel.date,dayBlocks)
       return updateUI(false)
     }
-    // Middle hour inside a block longer than minD: split or keep valid half
     const leftH=(m-b.start)/60
     const rightH=(endM-(m+60))/60
     const replacement=[]
-    if(leftH>=minD)replacement.push({start:b.start,duration:leftH})
-    if(rightH>=minD)replacement.push({start:m+60,duration:rightH})
-    sel.blocks.splice(bIdx,1,...replacement)
+    if(leftH>=minD)replacement.push({date:sel.date,start:b.start,duration:leftH})
+    if(rightH>=minD)replacement.push({date:sel.date,start:m+60,duration:rightH})
+    dayBlocks.splice(bIdx,1,...replacement)
+    setDayBlocks(sel.date,dayBlocks)
     if(!sel.blocks.length)sel.cleared=true
-    syncPrimaryFromBlocks()
     return updateUI(false)
   }
 
-  // 2. Tapping an ADJACENT free hour extends (or bridges two blocks!)
-  const rightIdx=sel.blocks.findIndex(b=>b.start+b.duration*60===m)
-  const leftIdx=sel.blocks.findIndex(b=>b.start-60===m)
+  // 2. Tapping an ADJACENT free hour extends (or bridges two blocks on this date!)
+  const rightIdx=dayBlocks.findIndex(b=>b.start+b.duration*60===m)
+  const leftIdx=dayBlocks.findIndex(b=>b.start-60===m)
   if(rightIdx>=0&&leftIdx>=0){
-    const mergedDur=sel.blocks[rightIdx].duration+1+sel.blocks[leftIdx].duration
-    const others=sel.blocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
-    if(mergedDur<=maxD&&isBlockValid(r,sel.date,sel.blocks[rightIdx].start,mergedDur,others)){
-      sel.blocks=[...others,{start:sel.blocks[rightIdx].start,duration:mergedDur}]
+    const mergedDur=dayBlocks[rightIdx].duration+1+dayBlocks[leftIdx].duration
+    const others=dayBlocks.filter((_,k)=>k!==rightIdx&&k!==leftIdx)
+    if(mergedDur<=maxD&&isBlockValid(r,sel.date,dayBlocks[rightIdx].start,mergedDur,others)){
+      setDayBlocks(sel.date,[...others,{date:sel.date,start:dayBlocks[rightIdx].start,duration:mergedDur}])
       lastAnimKey='slot-'+m
-      syncPrimaryFromBlocks()
       return updateUI(false)
     }
   }
   if(rightIdx>=0){
-    const blk=sel.blocks[rightIdx], others=sel.blocks.filter((_,k)=>k!==rightIdx)
+    const blk=dayBlocks[rightIdx], others=dayBlocks.filter((_,k)=>k!==rightIdx)
     if(blk.duration<maxD&&isBlockValid(r,sel.date,blk.start,blk.duration+1,others)){
       blk.duration+=1
+      setDayBlocks(sel.date,dayBlocks)
       lastAnimKey='slot-'+m
-      syncPrimaryFromBlocks()
       return updateUI(false)
     }
   }
   if(leftIdx>=0){
-    const blk=sel.blocks[leftIdx], others=sel.blocks.filter((_,k)=>k!==leftIdx)
+    const blk=dayBlocks[leftIdx], others=dayBlocks.filter((_,k)=>k!==leftIdx)
     if(blk.duration<maxD&&m>=c.open*60&&isBlockValid(r,sel.date,m,blk.duration+1,others)){
       blk.start=m; blk.duration+=1
+      setDayBlocks(sel.date,dayBlocks)
       lastAnimKey='slot-'+m
-      syncPrimaryFromBlocks()
       return updateUI(false)
     }
   }
 
-  // 3. Tapping a SEPARATE free hour ADDS a new block (preserving all existing blocks!)
-  const added=findNewBlockForHour(r,m)
+  // 3. Tapping a SEPARATE free hour ADDS a new block (preserving blocks on this & all other days!)
+  const added=findNewBlockForHour(r,m,dayBlocks)
   if(added){
-    sel.blocks.push(added)
+    dayBlocks.push(added)
+    setDayBlocks(sel.date,dayBlocks)
     lastAnimKey='slot-'+m
-    syncPrimaryFromBlocks()
     return updateUI(false)
   }
   toast('На этот час нельзя собрать сеанс от '+minD+' ч')
@@ -559,9 +626,10 @@ function bindGridDrag(){
         hs.delete(m)
       }
     }
-    const validBlocks=normalizeHoursToBlocks(r,sel.date,hs,{autoExpandMin:commit&&mode==='add'})
-    const visualHours=commit?blocksToHourSet(validBlocks):new Set([...blocksToHourSet(validBlocks),...(mode==='add'?[...hs]:[])])
-    return {blocks:validBlocks,visualHours}
+    const dayValid=normalizeHoursToBlocks(r,sel.date,hs,{autoExpandMin:commit&&mode==='add'})
+    const allBlocks=[...otherDateBlocks(sel.date,sel.blocks),...dayValid].sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
+    const visualHours=commit?blocksToHourSet(dayValid):new Set([...blocksToHourSet(dayValid),...(mode==='add'?[...hs]:[])])
+    return {blocks:allBlocks,dayBlocks:dayValid,visualHours}
   }
 
   function applyLivePreview(r,blocks,visualHours){
@@ -578,10 +646,10 @@ function bindGridDrag(){
     if(pWrap)pWrap.hidden=!sum
     if(pTag&&sum)pTag.textContent=sum.tag
     const scSpan=$('#stickyCheckout .scMeta span'), scB=$('#stickyCheckout .scMeta b')
-    if(scSpan)scSpan.textContent=sum?`${shortDate(sel.date)} · ${sum.short}`:'Выберите часы выше'
+    if(scSpan)scSpan.textContent=sum?sum.meta:'Выберите часы выше'
     if(scB)scB.textContent=sum?rub(sum.total):'0 ₽'
     const dDim=$('#deskBookBar .dim'), dStrong=$('#deskBookBar strong')
-    if(dDim)dDim.textContent=sum?`${r.name} · ${shortDate(sel.date)}, ${sum.short}`:'Выберите свободные часы'
+    if(dDim)dDim.textContent=sum?`${r.name} · ${sum.meta}`:'Выберите свободные часы'
     if(dStrong)dStrong.textContent=sum?rub(sum.total):'Часы не выбраны'
   }
 
@@ -641,7 +709,8 @@ function bindGridDrag(){
     const cell=e.target.closest('.slotCell[data-value]')
     if(!cell||cell.disabled)return
     const startM=+cell.dataset.value
-    const alreadyOn=sel.blocks.some(b=>startM>=b.start&&startM<b.start+b.duration*60)
+    const curDay=blocksForDate(sel.date)
+    const alreadyOn=curDay.some(b=>startM>=b.start&&startM<b.start+b.duration*60)
     drag={
       pointerId:e.pointerId,
       startM,
@@ -651,7 +720,7 @@ function bindGridDrag(){
       previewApplied:false,
       startX:e.clientX,
       startY:e.clientY,
-      baseBlocks:sel.blocks.map(b=>({...b}))
+      baseBlocks:curDay.map(b=>({...b}))
     }
     window.addEventListener('pointermove',onMove,{passive:false})
     window.addEventListener('pointerup',onUp)
@@ -693,8 +762,8 @@ function bindKeyboardNav(){
     const next=btns[idx+(e.key==='ArrowRight'?1:-1)]
     if(!next)return
     e.preventDefault()
-    haptic('light'); sel.date=next.dataset.value; sel.blocks=[]; sel.start=null; sel.cleared=false
-    updateUI(true)
+    haptic('light'); sel.date=next.dataset.value
+    updateUI(false)
     $('#dateCarousel button.on')?.focus()
   })
 }
@@ -792,21 +861,25 @@ function syncRoomMedia(r,minD){
 
 function summarizeBlocks(c,r,list=sel.blocks){
   if(!list.length)return null
+  const ordered=[...list].sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
   let total=0, totalH=0
-  const spans=[]
-  list.forEach((blk,idx)=>{
-    const qBill=quote(c,{room:r.id,date:sel.date,start:blk.start,people:sel.people,duration:blk.duration,extras:idx===0?sel.extras:{}})
+  const spans=[], dates=[]
+  ordered.forEach((blk,idx)=>{
+    const d=blk.date||sel.date
+    const qBill=quote(c,{room:r.id,date:d,start:blk.start,people:sel.people,duration:blk.duration,extras:idx===0?sel.extras:{}})
     total+=qBill.total
     totalH+=blk.duration
     spans.push(`${hhmm(blk.start)}–${hhmm(blk.start+blk.duration*60)}`)
+    if(!dates.includes(d))dates.push(d)
   })
-  return {
-    total,
-    totalH,
-    count:list.length,
-    tag:list.length===1?`${spans[0]} · ${hours(totalH)}`:`${list.length} ${plural(list.length,'сеанс','сеанса','сеансов')} · ${hours(totalH)}`,
-    short:spans.join(' + ')
-  }
+  const dCnt=dates.length
+  const meta=dCnt===1
+    ?`${shortDate(dates[0])} · ${spans.join(' + ')}`
+    :`${shortDate(dates[0])}–${shortDate(dates[dCnt-1])} (${dCnt} ${plural(dCnt,'день','дня','дней')}) · ${hours(totalH)}`
+  const tag=dCnt>1
+    ?`${dCnt} ${plural(dCnt,'день','дня','дней')} · ${hours(totalH)}`
+    :ordered.length===1?`${spans[0]} · ${hours(totalH)}`:`${ordered.length} ${plural(ordered.length,'сеанс','сеанса','сеансов')} · ${hours(totalH)}`
+  return {total,totalH,count:ordered.length,days:dCnt,tag,short:spans.join(' + '),meta}
 }
 
 function updateUI(autoPickSlot=false){
@@ -838,7 +911,8 @@ function updateUI(autoPickSlot=false){
   const mLbl=$('#monthLbl')
   if(mLbl)mLbl.textContent=dateLabel(sel.date,{month:'long'})
   const car=$('#dateCarousel')
-  const carKey=`${r.id}|${sel.date}|${sel.duration}|${data.version}|${Object.keys(sel.extras).sort().join(',')}`
+  const selSig=[...selectedDaysMap()].map(([d,h])=>d+':'+h).join(',')
+  const carKey=`${r.id}|${sel.date}|${sel.duration}|${data.version}|${Object.keys(sel.extras).sort().join(',')}|${selSig}`
   if(car&&carKey!==lastCarKey){
     const prevDate=lastCarKey.split('|')[1]||''
     const dateChanged=prevDate!==sel.date
@@ -869,7 +943,7 @@ function updateUI(autoPickSlot=false){
       <span class="ctrlLbl">Часы${minD>2?` <em class="minNote">от ${minD}</em>`:''}</span>
       <div class="durPills">${durOpts.map(h=>{
         const dis=h<minD
-        const active=Boolean(sel.blocks.length)&&sel.duration===h
+        const active=Boolean(blocksForDate(sel.date).length)&&sel.duration===h
         return b('pickDur',h+' ч',active?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${active}" ${dis?`disabled title="Минимум ${minD} ч на эту дату"`:''}`)
       }).join('')}</div>
     </div>`
@@ -892,14 +966,14 @@ function updateUI(autoPickSlot=false){
 
   const dBar=$('#deskBookBar')
   if(dBar)dBar.innerHTML=`<div>
-      <span class="dim">${sum?`${esc(r.name)} · ${shortDate(sel.date)}, ${sum.short}`:'Выберите свободные часы'}</span>
+      <span class="dim">${sum?`${esc(r.name)} · ${sum.meta}`:'Выберите свободные часы'}</span>
       <strong class="${pulseCls}">${sum?rub(sum.total):'Часы не выбраны'}${sum&&sel.people>=2?` <small>≈ ${rub(Math.round(sum.total/sel.people))}/чел.</small>`:''}</strong>
     </div>
     ${b('bookNow','Записаться '+i('arrow',17),'solid',sum?'':'disabled')}`
 
   const sBar=$('#stickyCheckout')
   if(sBar)sBar.innerHTML=`<div class="scMeta">
-      <span>${sum?`${shortDate(sel.date)} · ${sum.short}`:'Выберите часы выше'}</span>
+      <span>${sum?sum.meta:'Выберите часы выше'}</span>
       <b class="${pulseCls}">${sum?rub(sum.total):'0 ₽'}</b>
     </div>
     ${b('bookNow','Записаться '+i('arrow',16),'solid scBtn',sum?'':'disabled')}`
@@ -925,7 +999,8 @@ function drawPicker(){
   let body=''
   if(key==='date'){
     const r=roomOf(c,copy.room)||activeRoom()
-    body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays,d=>dayStatusForRoom(d,r))
+    const sMap=selectedDaysMap()
+    body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays,d=>dayStatusForRoom(d,r),d=>sMap.get(d)||0)
   }
   if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong><div class="stepper">${iconBtn('step','minus','Меньше','',`data-delta="-1" ${copy.people<=1?'disabled':''}`)}<b>${copy.people}</b>${iconBtn('step','plus','Больше','',`data-delta="1" ${copy.people>=(limits.max||maxParty(c))?'disabled':''}`)}</div></div>${b('pickDone','Готово','solid wide')}</div>`
   if(key==='duration'){
@@ -986,7 +1061,26 @@ onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
   if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;return updateUI(true)}
   if(act==='photoStep'){return stepPhoto(Number(dir||1))}
-  if(act==='pickDay'){haptic('light');sel.date=value;sel.blocks=[];sel.start=null;sel.cleared=false;return updateUI(true)}
+  if(act==='pickDay'){
+    haptic('light')
+    sel.date=value
+    return updateUI(!sel.blocks.length&&!sel.cleared)
+  }
+  if(act==='jumpBlockDate'&&value){
+    haptic('light')
+    sel.date=value
+    return updateUI(false)
+  }
+  if(act==='removeBlock'){
+    haptic('light')
+    const ix=Number(btn.dataset.idx)
+    if(Number.isInteger(ix)&&ix>=0&&ix<sel.blocks.length){
+      sel.blocks.splice(ix,1)
+      if(!sel.blocks.length)sel.cleared=true
+      syncPrimaryFromBlocks()
+    }
+    return updateUI(false)
+  }
   if(act==='scrollDates'){
     const car=$('#dateCarousel')
     if(car)car.scrollBy({left:Number(dir||1)*190,behavior:'smooth'})
@@ -996,20 +1090,27 @@ onAction(async(act,btn,event)=>{
     haptic('light')
     const r=activeRoom(), nextDur=+value
     sel.duration=nextDur; sel.cleared=false
-    if(sel.blocks.length){
-      const last=sel.blocks[sel.blocks.length-1]
-      const others=sel.blocks.slice(0,-1)
+    const dayBlocks=blocksForDate(sel.date).map(b=>({...b}))
+    if(dayBlocks.length){
+      const last=dayBlocks[dayBlocks.length-1]
+      const others=dayBlocks.slice(0,-1)
       if(isBlockValid(r,sel.date,last.start,nextDur,others)){
         last.duration=nextDur
+        setDayBlocks(sel.date,dayBlocks)
       }else{
         const avail=validStartsFor(r,sel.date,nextDur,busyFromBlocks(r,sel.date,others))
-        const wAvail=avail.filter(m=>m%60===0);if(avail.length)last.start=(wAvail[0]??avail[0]), last.duration=nextDur
-        else sel.blocks=others
+        const wAvail=avail.filter(m=>m%60===0)
+        if(avail.length){last.start=(wAvail[0]??avail[0]); last.duration=nextDur; setDayBlocks(sel.date,dayBlocks)}
+        else setDayBlocks(sel.date,others)
       }
-      syncPrimaryFromBlocks()
       return updateUI(false)
     }
-    return updateUI(true)
+    const avail=validStartsFor(r,sel.date,nextDur)
+    const wAvail=avail.filter(m=>m%60===0)
+    if(avail.length){
+      setDayBlocks(sel.date,[{date:sel.date,start:(wAvail[0]??avail[0]),duration:nextDur}])
+    }
+    return updateUI(false)
   }
   if(act==='cinemaTap'){if(Date.now()<dragSuppressClick)return;return handleCinemaTap(+value)}
   if(act==='pickAllDay'){
@@ -1017,11 +1118,12 @@ onAction(async(act,btn,event)=>{
     const r=activeRoom()
     const allDay=computeAllDayBlocks(r,sel.date)
     if(!allDay.length)return
-    if(blocksEqual(sel.blocks,allDay)){
-      sel.blocks=[]; sel.start=null; sel.cleared=true
+    const curDay=blocksForDate(sel.date)
+    if(blocksEqual(curDay,allDay)){
+      setDayBlocks(sel.date,[])
+      if(!sel.blocks.length)sel.cleared=true
     }else{
-      sel.blocks=allDay; sel.cleared=false
-      syncPrimaryFromBlocks()
+      setDayBlocks(sel.date,allDay)
     }
     return updateUI(false)
   }
@@ -1049,7 +1151,7 @@ onAction(async(act,btn,event)=>{
     return
   }
   if(act==='openCal'){
-    return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true)})
+    return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;updateUI(!sel.blocks.length&&!sel.cleared)})
   }
   if(act==='bookNow'){
     haptic('light')

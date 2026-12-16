@@ -349,23 +349,26 @@ export function createBooking(ctx){
 
   function checkout(){
     const {config:c,demo}=ctx.data(),r=roomOf(c,q.room)
-    const blockList=Array.isArray(q.blocks)&&q.blocks.length?q.blocks:[{start:q.start,duration:q.duration}]
+    const rawList=Array.isArray(q.blocks)&&q.blocks.length?q.blocks:[{date:q.date,start:q.start,duration:q.duration}]
+    const blockList=rawList.map(blk=>({...blk,date:blk.date||q.date})).sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
     const multi=blockList.length>1
-    const day=dayOf(q.date)
+    const uniqueDays=new Set(blockList.map(b=>b.date)).size
     const subBills=blockList.map((blk,idx)=>{
-      const bq={...q,start:blk.start,duration:blk.duration,extras:idx===0?q.extras:{}}
+      const bDay=dayOf(blk.date)
+      const bq={...q,date:blk.date,start:blk.start,duration:blk.duration,extras:idx===0?q.extras:{}}
       const b=quote(c,bq)
-      return {...blk,from:day+blk.start,end:day+blk.start+blk.duration*60,bq,bill:b}
+      return {...blk,from:bDay+blk.start,end:bDay+blk.start+blk.duration*60,bq,bill:b}
     })
+    const hasStitch=subBills.some((sb,idx)=>subBills[idx+1]&&sb.end===subBills[idx+1].from)
     const bill=multi?{
-      lines:subBills.flatMap((sb,idx)=>[{name:`Сеанс ${idx+1} · ${hhmm(sb.start)}–${hhmm(sb.start+sb.duration*60)}`,amount:sb.bill.total,isHead:true}]),
+      lines:subBills.flatMap((sb,idx)=>[{name:`${uniqueDays>1?shortDate(sb.date)+' · ':'Сеанс '+(idx+1)+' · '}${hhmm(sb.start)}–${hhmm(sb.start+sb.duration*60)}`,amount:sb.bill.total,isHead:true}]),
       total:subBills.reduce((s,sb)=>s+sb.bill.total,0)
     }:subBills[0].bill
     const totalHours=blockList.reduce((s,b)=>s+b.duration,0)
     const from=subBills[0].from
-    ticket={...q,from,end:subBills[0].end,roomName:r.name,blocks:subBills,totalHours,...bill}
+    ticket={...q,date:subBills[0].date,from,end:subBills[0].end,roomName:r.name,blocks:subBills,totalHours,...bill}
     const receiptHtml=multi
-      ?`<div class="receipt"><h3>${esc(r.name)}</h3>${subBills.map((sb,idx)=>`<div>${i('calendar',18)} Сеанс ${idx+1}: ${stamp(q.date,sb.from,sb.end)} (${hours(sb.duration)})</div>`).join('')}<div>${i('guests',18)} ${guests(q.people)} · всего ${hours(totalHours)}</div></div>`
+      ?`<div class="receipt"><h3>${esc(r.name)}${uniqueDays>1?` · ${uniqueDays} ${plural(uniqueDays,'день','дня','дней')}`:''}</h3>${subBills.map((sb,idx)=>`<div>${i('calendar',18)} ${uniqueDays>1?'':`Сеанс ${idx+1}: `}${stamp(sb.date,sb.from,sb.end)} (${hours(sb.duration)})</div>`).join('')}<div>${i('guests',18)} ${guests(q.people)} · всего ${hours(totalHours)}${hasStitch?' · стыковка без перерыва':''}</div></div>`
       :receipt(ticket)
     view='checkout'
     const tg=tmaUser()
@@ -442,13 +445,21 @@ export function createBooking(ctx){
       const createdList=[]
       try{
         const baseContact={name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,source:fromChat?'assistant':'site',version:ctx.data().version}
-        for(let idx=0;idx<subBills.length;idx++){
-          const sbItem=subBills[idx]
-          const k=idx===0?fetchKey:crypto.randomUUID()
-          const sent={room:q.room,date:q.date,people:q.people,promo:q.promo||'',start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,total:sbItem.bill.total,...baseContact,key:k}
+        if(subBills.length===1){
+          const sbItem=subBills[0]
+          const sent={room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,total:sbItem.bill.total,...baseContact,key:fetchKey}
           const created=await api('book',sent)
-          keep(k)
+          keep(fetchKey)
           createdList.push(created)
+        }else{
+          const batchItems=subBills.map((sbItem,idx)=>({
+            room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',
+            start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,
+            total:sbItem.bill.total,key:idx===0?fetchKey:crypto.randomUUID()
+          }))
+          const resBatch=await api('book',{...baseContact,items:batchItems})
+          for(const it of batchItems)keep(it.key)
+          createdList.push(...(resBatch.entries||[]))
         }
         lastBooking=createdList[0]
         lastBookings=createdList
@@ -499,7 +510,8 @@ export function createBooking(ctx){
     const allTotal=all.reduce((s,a)=>s+a.total,0)
     const idBar=all.map(a=>b('copyId','№ '+esc(a.id),'idCopyBtn',`data-value="${esc(a.id)}" title="Нажмите, чтобы скопировать номер"`)).join(' ')
     const recList=multi?all.map(a=>receipt(a)).join(''):receipt(x)
-    const billHtml=multi?lineItems(all.map((a,k)=>({name:`Сеанс ${k+1} · ${hhmm(a.from-dayOf(a.date))}–${hhmm(a.end-dayOf(a.date))}`,amount:a.total})),allTotal):lineItems(x.lines,x.total)
+    const uDays=new Set(all.map(a=>a.date)).size
+    const billHtml=multi?lineItems(all.map((a,k)=>({name:`${uDays>1?shortDate(a.date)+' · ':'Сеанс '+(k+1)+' · '}${hhmm(a.from-dayOf(a.date))}–${hhmm(a.end-dayOf(a.date))}`,amount:a.total})),allTotal):lineItems(x.lines,x.total)
     show(`<div class="success pad flow">
         <div class="verified">${i('check',39)}</div>
         <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?(multi?`Создано ${all.length} ${plural(all.length,'тестовая бронь','тестовые брони','тестовых броней')}`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} ${plural(all.length,'бронь','брони','броней')}`:'Бронь подтверждена')}</h2>
@@ -693,19 +705,29 @@ export function createBooking(ctx){
     q={...ctx.defaults(),extras:{},...options,room}
     if(q.extras.hot&&!r.allowsHot)delete q.extras.hot
     if(q.promo&&!activePromo(c,q.promo))delete q.promo
-    const min=minimum(c,r,q.date)
-    const rawBlocks=Array.isArray(options.blocks)&&options.blocks.length?options.blocks:[{start:q.start,duration:Math.max(min,q.duration)}]
-    const validBlocks=[]
-    for(const blk of rawBlocks){
-      const dur=Math.max(min,blk.duration)
-      const list=free({...q,duration:dur})
-      if(blk.start!=null&&list.includes(blk.start))validBlocks.push({start:blk.start,duration:dur})
+    const rawBlocks=(Array.isArray(options.blocks)&&options.blocks.length?options.blocks:[{date:q.date,start:q.start,duration:q.duration}])
+      .map(blk=>({...blk,date:blk.date||q.date}))
+      .sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
+    const {busy:baseBusy,now:curNow}=ctx.data()
+    const validBlocks=[], extraBusy=[]
+    for(let idx=0;idx<rawBlocks.length;idx++){
+      const blk=rawBlocks[idx], nxt=rawBlocks[idx+1]
+      const bMin=minimum(c,r,blk.date), dur=Math.max(bMin,blk.duration)
+      const bDay=dayOf(blk.date)
+      const stitched=Boolean(nxt&&Number.isFinite(dayOf(nxt.date))&&(bDay+blk.start+dur*60)===(dayOf(nxt.date)+nxt.start))
+      let list=[]
+      try{list=slots(c,[...baseBusy,...extraBusy],{...q,date:blk.date,duration:dur,extras:idx===0?q.extras:{}},curNow,{noCleanAfter:stitched})}catch{}
+      if(blk.start!=null&&list.includes(blk.start)){
+        validBlocks.push({date:blk.date,start:blk.start,duration:dur})
+        extraBusy.push({room:r.id,from:bDay+blk.start,to:bDay+blk.start+dur*60+(stitched?0:c.clean)})
+      }
     }
     if(!validBlocks.length){
       delete q.start; delete q.blocks
       return drawForm('Выбранное время уже занято. Уточните начало сеанса.')
     }
     q.blocks=validBlocks
+    q.date=validBlocks[0].date
     q.start=validBlocks[0].start
     q.duration=validBlocks[0].duration
     return checkout()

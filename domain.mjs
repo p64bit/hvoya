@@ -81,10 +81,11 @@ export function quote(c,choice){
 }
 export function slots(c,busy,choice,now,opts={}){
   const {earliest,day,minutes}=prepare(c,choice,now,opts)
-  const out=[], events=busy.filter(e=>e.room===choice.room&&e.from<day+DAY+c.clean&&e.to>day)
+  const cleanAfter=opts.noCleanAfter?0:c.clean
+  const out=[], events=busy.filter(e=>e.room===choice.room&&e.from<day+DAY+cleanAfter&&e.to>day)
   for(let start=Math.max(c.open*60,Math.ceil(earliest/STEP)*STEP);start+minutes<=c.close*60;start+=STEP){
     const from=day+start
-    if(!events.some(e=>within(from,from+minutes+c.clean,e.from,e.to)))out.push(start)
+    if(!events.some(e=>within(from,from+minutes+cleanAfter,e.from,e.to)))out.push(start)
   }
   return out
 }
@@ -96,7 +97,8 @@ export function verify(c,busy,choice,now,opts={}){
   if(rawPromo)ensure(Boolean(activePromo(c,rawPromo)),'Промокод не найден или отключён')
   const billing=quote(c,{...choice,promo:rawPromo})
   const from=p.day+choice.start, end=from+p.minutes
-  return {room:p.r.id,roomName:p.r.name,date:choice.date,start:choice.start,duration:choice.duration,people:choice.people,extras:p.extras,from,end,to:end+c.clean,...billing}
+  const cleanAfter=opts.noCleanAfter?0:c.clean
+  return {room:p.r.id,roomName:p.r.name,date:choice.date,start:choice.start,duration:choice.duration,people:choice.people,extras:p.extras,from,end,to:end+cleanAfter,...billing}
 }
 export function choices(c,busy,query,now,opts={}){
   const found=[]

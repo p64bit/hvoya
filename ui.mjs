@@ -81,16 +81,17 @@ export const addMonth=(date,by)=>{
   d.setUTCMonth(d.getUTCMonth()+by,1)
   return d.toISOString().slice(0,10)
 }
-export function calendar(month,selected,low,high,closed=[],statusOf=null){
+export function calendar(month,selected,low,high,closed=[],statusOf=null,markedOf=null){
   const first=month.slice(0,7)+'-01',before=weekDay(first),next=addMonth(first,1)
   const days=(dayOf(next)-dayOf(first))/1440
   const prefix=Array.from({length:before},()=>'<i></i>').join('')
   const grid=Array.from({length:days},(_,n)=>{
     const date=plusDay(first,n), disabled=date<low||date>high||closed.includes(weekDay(date))
     const st=!disabled&&typeof statusOf==='function'?statusOf(date):''
-    const cls=[date===selected?'on':date===low?'today':'',st?'st-'+st:''].filter(Boolean).join(' ')
-    const dot=st?`<i class="calDot ${st}" aria-hidden="true"></i>`:''
-    const stText=st==='free'?', свободно':st==='few'?', мало окон':st==='busy'?', нет свободных окон':''
+    const markH=!disabled&&typeof markedOf==='function'?markedOf(date):0
+    const cls=[date===selected?'on':date===low?'today':'',st?'st-'+st:'',markH?'hasSel':''].filter(Boolean).join(' ')
+    const dot=markH?`<em class="calHours">${markH}ч</em>`:(st?`<i class="calDot ${st}" aria-hidden="true"></i>`:'')
+    const stText=(markH?`, выбрано ${hours(markH)}`:'')+(st==='free'?', свободно':st==='few'?', мало окон':st==='busy'?', нет свободных окон':'')
     return button('day',`<span>${n+1}</span>${dot}`,cls,`data-value="${date}" aria-label="${dateLabel(date)}${stText}" aria-pressed="${date===selected}" ${disabled?'disabled':''}`)
   }).join('')
   const legend=typeof statusOf==='function'?`<div class="calLegend"><span><i class="calDot free"></i>Свободно</span><span><i class="calDot few"></i>Мало окон</span><span><i class="calDot busy"></i>Занято</span></div>`:''

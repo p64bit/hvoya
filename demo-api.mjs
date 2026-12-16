@@ -281,6 +281,38 @@ async function handleApi(route,data){
   if(route==='book'||route==='owner/book'){
     const staff=route==='owner/book'
     if(staff&&!isStaff())fail('Войдите в кабинет владельца',401)
+    if(Array.isArray(data?.items)){
+      ensure(data.items.length>=1&&data.items.length<=20,'Выберите от 1 до 20 интервалов')
+      if(st.version!==data.version)fail('Условия изменились. Проверьте стоимость и время ещё раз.',409)
+      if(!staff&&data.consent!==true)fail('Подтвердите условия записи',400)
+      const guestName=String(data.name||'').trim().slice(0,64)
+      const phVal=String(data.phone||'').trim()?cleanPhone(data.phone):cleanTelegram(data.telegram)
+      const tgVal=String(data.telegram||'').trim()?cleanTelegram(data.telegram):''
+      const noteVal=String(data.note||'').trim().slice(0,300)
+      const srcVal=staff?'phone':data.source==='assistant'?'assistant':'site'
+      const sorted=[...data.items].sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
+      const busy=st.entries.filter(e=>!e.cancelled).map(e=>({room:e.room,from:e.from,to:e.to}))
+      const staged=[]
+      for(let idx=0;idx<sorted.length;idx++){
+        const it=sorted[idx], nxt=sorted[idx+1]
+        const old=it?.key?st.entries.find(e=>e.clientKey===it.key):null
+        if(old){staged.push({existing:old});continue}
+        const itemEnd=dayOf(it.date)+it.start+it.duration*60
+        const stitched=Boolean(nxt&&nxt.room===it.room&&Number.isFinite(dayOf(nxt.date))&&itemEnd===(dayOf(nxt.date)+nxt.start))
+        const rec=verify(c,busy,it,now,{staff,noCleanAfter:stitched})
+        if(it.total!==rec.total)fail('Цена изменилась. Проверьте итог.',409)
+        const entry={...rec,id:rndId(),clientKey:it.key||crypto.randomUUID(),name:guestName,phone:phVal,telegram:tgVal,note:noteVal,kind:'booking',source:srcVal,created:Date.now(),revision:1,cancelled:false}
+        busy.push({room:entry.room,from:entry.from,to:entry.to})
+        staged.push({entry})
+      }
+      const out=[]
+      for(const s of staged){
+        if(s.existing)out.push(safePublic(s.existing))
+        else{st.entries.push(s.entry);out.push(safePublic(s.entry))}
+      }
+      saveState(st)
+      return {entries:out}
+    }
     const old=data?.key?st.entries.find(e=>e.clientKey===data.key):null
     if(old)return safePublic(old)
     if(st.version!==data.version)fail('Условия изменились. Проверьте стоимость и время ещё раз.',409)
