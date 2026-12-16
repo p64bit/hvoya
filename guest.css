@@ -281,3 +281,22 @@
 
 .roomPhotoBtn video,.detailHero video{width:100%;height:100%;object-fit:cover;display:block;animation:softReveal .28s var(--ease)}
 .mediaPill.iconPill{width:30px;padding:0;justify-content:center}
+
+/* === V4 Infinity Polish: Zero-flicker video slot, Cleaning Buffer, 5-Col Desktop & Clean Mobile Header === */
+.roomMediaSlot{width:100%;height:100%;position:relative}
+.roomMediaSlot img,.roomMediaSlot video{width:100%;height:100%;object-fit:cover;display:block}
+.slotCell.isClean{opacity:.58;background:repeating-linear-gradient(135deg,transparent,transparent 5px,rgba(201,169,126,.14) 5px,rgba(201,169,126,.14) 9px);border-color:rgba(201,169,126,.3);color:var(--smoke)}
+.slotCell.isClean em{color:var(--accent);font-size:9.5px;opacity:.95}
+@keyframes pricePulse{0%{transform:scale(.96);opacity:.65}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+.pricePulse{display:inline-block;animation:pricePulse .24s var(--ease)}
+@media(min-width:1080px){
+  .bookShell{padding:16px 0 36px;gap:22px}
+  .schedPane{gap:11px}
+  .paneBlock{padding:12px 14px;gap:9px}
+  .schedGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .slotCell{min-height:40px}
+}
+@media(max-width:460px){
+  .brandMeta{display:none}
+  .appBarIn{min-height:48px}
+}
