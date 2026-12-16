@@ -444,3 +444,9 @@ footer{background:var(--pine);color:#fff;padding:56px 0 30px}
   [data-theme="dark"] .tabBtn.on{background:#182c26;color:#72dfa9}
   [data-theme="dark"] .tabBadge{background:#237f56}
 }
+
+/* QA-1 & QA-2: Mobile Hero framing + Chat Bottom Sheet safe-area */
+@media(max-width:740px){
+  .slide.pic-hero{object-position:74% center}
+  .chatBottom{padding-bottom:max(14px,env(safe-area-inset-bottom),var(--tma-bottom,0px))}
+}

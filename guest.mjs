@@ -80,7 +80,7 @@ function render(){
       <h2>К вашему визиту</h2><p>${esc(c.about)}</p>
       <div class="addList">${c.extras.filter(e=>e.id!=='hot'||c.rooms.some(r=>r.enabled&&r.allowsHot)).map(e=>`<details><summary>${i(e.id,23)}<strong>${esc(e.title)}</strong><span>${rub(e.price)}</span>${i('plus',18)}</summary><p>${esc(e.detail)}${e.id==='hot'?' На подготовку нужно '+Math.max(c.lead,c.hotLead)+' мин.':''}</p></details>`).join('')}</div>
     </div>
-    <img alt="Банный клуб" src="${img(c.rooms.find(r=>r.enabled).photo)}" loading="lazy" width="1350" height="900">
+    <img alt="Травяной чай, веники и халаты к вашему визиту" src="${img('services')}" loading="lazy" width="1350" height="900">
   </section>
   ${c.reviews?.enabled&&c.reviews.items?.length?`<section class="wrap reviewsSec" id="reviews">
     <div class="revHead">

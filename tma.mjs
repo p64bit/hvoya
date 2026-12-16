@@ -188,8 +188,18 @@ export function toggleTheme(){
   return next
 }
 
+let hashBound=false
 export function initTheme(){
   applyTheme(currentTheme(),false)
+  if(!hashBound&&typeof window!=='undefined'){
+    hashBound=true
+    window.addEventListener('hashchange',()=>{
+      if(!savedTheme()){
+        const sc=parseHashCtx()?.colorScheme
+        if(sc==='dark'||sc==='light')applyTheme(sc,false)
+      }
+    })
+  }
   return currentTheme()
 }
 
