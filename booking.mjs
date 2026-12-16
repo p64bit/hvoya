@@ -228,6 +228,11 @@ function checkout(){
         <label class="field">Пожелания <em>По желанию</em><textarea maxlength="300" name="note" rows="2" placeholder="Что подготовить к вашему приезду?">${esc(draft.note)}</textarea>
           <div class="noteChips" role="group" aria-label="Быстрые пожелания">${NOTE_CHIPS.map(t=>b('noteChip',esc(t),draft.note.includes(t)?'on':'',`data-value="${esc(t)}" aria-pressed="${draft.note.includes(t)}"`)).join('')}</div>
         </label>
+        ${c.promo?.enabled&&c.promo.code?`<div class="promoBox">${q.promo&&activePromo(c,q.promo)
+          ?`<div class="promoApplied"><span>${i('spark',15)} Промокод <b>${esc(q.promo)}</b> (−${c.promo.percent}%)</span>${b('clearPromo','Убрать','textLink')}</div>`
+          :`<div class="promoRow"><input id="promoInput" type="text" maxlength="24" placeholder="Промокод" value="${esc(q.promoInput||'')}"><button type="button" class="outline" data-act="applyPromo">OK</button></div>
+            <div class="promoHint"><span>${esc(c.promo.label||'Скидка '+c.promo.percent+'%')}</span>${b('quickPromo','Применить '+esc(c.promo.code),'textLink',`data-value="${esc(c.promo.code)}"`)}</div>`
+        }</div>`:''}
         ${lineItems(bill.lines,bill.total)}${q.people>=2?`<p class="sub perHeadNote">На ${q.people} чел. выходит примерно <b>${rub(Math.round(bill.total/q.people))} с человека</b>.</p>`:''}
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку имени и телефона для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
@@ -385,7 +390,7 @@ function checkout(){
       const old=q.extras[id]||0
       q.extras[id]=act==='extra'?1-old:old+Number(step)
       if(!q.extras[id])delete q.extras[id]
-      return drawForm('',true)
+      return view==='checkout'?checkout():drawForm('',true)
     }
     if(act==='checkout')return checkout()
     if(act==='toForm')return drawForm()
@@ -422,9 +427,9 @@ function checkout(){
       q.promo=matched.code;delete q.promoInput
       haptic('success')
       toast('Скидка '+matched.percent+'% применена')
-      return drawForm('',true)
+      return view==='checkout'?checkout():drawForm('',true)
     }
-    if(act==='clearPromo'){delete q.promo;haptic('light');return drawForm('',true)}
+    if(act==='clearPromo'){delete q.promo;haptic('light');return view==='checkout'?checkout():drawForm('',true)}
     if(act==='zoomPhoto'&&value){
       const overlay=document.createElement('div')
       overlay.className='photoLightbox'
@@ -453,5 +458,22 @@ function checkout(){
     }
     if(act==='toBaths')return ctx.goTo('baths')
   }
-  return {search,start,mine,detail:details,terms,click}
+  async function directCheckout(room,options={}){
+    const {config:c}=await ctx.refresh()
+    const r=roomOf(c,room)
+    if(!r?.enabled){close();throw new Error('Владелец закрыл запись на эту баню')}
+    origin='card';fromChat=false;draft=initial();key=crypto.randomUUID();previousSearch=null
+    q={...ctx.defaults(),extras:{},...options,room}
+    if(q.extras.hot&&!r.allowsHot)delete q.extras.hot
+    if(q.promo&&!activePromo(c,q.promo))delete q.promo
+    const min=minimum(c,r,q.date)
+    if(q.duration<min)q.duration=min
+    const list=free(q)
+    if(q.start==null||!list.includes(q.start)){
+      delete q.start
+      return drawForm('Выбранное время уже занято. Уточните начало сеанса.')
+    }
+    return checkout()
+  }
+  return {search,start,directCheckout,mine,detail:details,terms,click}
 }

@@ -1,21 +1,29 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,plural} from './domain.mjs'
+import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend} from './domain.mjs'
 import {createBooking} from './booking.mjs'
 import {openTour} from './tour.mjs'
 import {createChat} from './chat.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
 
 const app=$('#app')
-let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', pick=null, install=null
-const ctx={data:()=>data,defaults:()=>({...selected}),refresh:()=>load(false),pick:openPicker,goTo,tour:()=>openTour(ctx,book)}
+let data, version, today, pick=null, install=null
+let sel={room:'',date:'',people:2,duration:3,start:null,extras:{}}
+const ctx={
+  data:()=>data,
+  defaults:()=>({date:sel.date,people:sel.people,duration:sel.duration}),
+  refresh:()=>load(false),
+  pick:openPicker,
+  goTo,
+  tour:()=>openTour(ctx,book)
+}
 const book=createBooking(ctx)
 const chat=createChat(ctx,book)
-const img=(id)=>mediaUrl(id,data?.version)
-const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность визита'}
+const img=id=>mediaUrl(id,data?.version)
+const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
 function savedBookingCount(){
-  try{const a=JSON.parse(localStorage.getItem('hvoya-bookings')||'[]');return Array.isArray(a)?a.length:0}
+  try{const a=JSON.parse(localStorage.getItem('hvoya-receipts:v1')||'[]');return Array.isArray(a)?a.length:0}
   catch{return 0}
 }
 function syncTabBadge(){
@@ -37,169 +45,248 @@ setDialogHook(open=>{
   if(!open){hideMainButton();syncTabBadge()}
 })
 
-const stepper=(key,val,min,max,name)=>`<div class="stepper">${iconBtn('step','minus','Уменьшить '+name,'',`data-key="${key}" data-delta="-1" ${val<=min?'disabled':''}`)}<b>${val}</b>${iconBtn('step','plus','Увеличить '+name,'',`data-key="${key}" data-delta="1" ${val>=max?'disabled':''}`)}</div>`
-
-function pickerRow(){
-  return `<div class="findRow">
-    ${b('param',`<span class="fieldLabel">Дата визита</span><strong>${dateLabel(selected.date,{day:'numeric',month:'long',weekday:'short'})}</strong>`,'findBtn','data-key="date"')}
-    ${b('param',`<span class="fieldLabel">Гости</span><strong>${guests(selected.people)}</strong>`,'findBtn','data-key="people"')}
-    ${b('param',`<span class="fieldLabel">Длительность</span><strong>${hours(selected.duration)}</strong>`,'findBtn','data-key="duration"')}
-    ${b('find','Найти время '+i('arrow',18),'solid findAction')}
-  </div>`
+function activeRoom(){
+  const rooms=data.config.rooms.filter(r=>r.enabled)
+  return rooms.find(r=>r.id===sel.room)||rooms[0]
 }
 
-function render(){
-  const c=data.config
-  document.title=c.name+' · '+c.headline
-  const pics=[{id:'hero',alt:c.name+' · бани у озера'},...c.rooms.filter(r=>r.enabled).map(r=>({id:r.photo,alt:r.name}))]
-  const showTour=roomOf(c,'lake')?.enabled&&roomOf(c,'lake')?.tour
-  const mineCount=savedBookingCount()
-  slide=0
-  app.innerHTML=`<section class="hero" id="home">
-    <div class="gallery" aria-label="Галерея бань">${pics.map(({id,alt},index)=>`<img class="slide pic-${id} ${index===0?'active':''}" ${index===0?'fetchpriority="high" src':'loading="lazy" data-src'}=\"${img(id)}\" alt="${esc(alt)}" aria-hidden="${index!==0}">`).join('')}</div>
-    <div class="wrap topBar">${brand(c)}
-      <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a></nav>
-      <div class="inline topTools">${b('chat',i('chat',19)+'Помощник','helperNav')}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${b('mine',i('book',19)+'Мои брони','myButton')}${iconBtn('menu','menu','Открыть меню','mobileNav')}</div>
-    </div>
-    <div class="wrap heroMain">
-      <div class="intro">
-        <a class="place" href="#contacts">${i('pin',18)}<span>${esc(c.address)}</span></a>
-        <h1>${c.headline==='Бани на берегу озера'?'Бани на<br>берегу озера':esc(c.headline)}</h1>
-        ${showTour?b('tour',i('cube',20)+'Осмотреть в 3D','view3d'):'<a class="view3d" href="#baths">Выбрать баню</a>'}
-      </div>
-      <div class="galTools">${iconBtn('prevPic','left','Предыдущее фото','galBtn')}<span id="counter" aria-live="polite">01 <em>/</em> 0${pics.length}</span>${iconBtn('nextPic','right','Следующее фото','galBtn')}</div>
-    </div>
-    <div class="wrap findBox" id="finder">${pickerRow()}</div>
-  </section>
-  <section class="wrap selection" id="baths">
-    <div class="headRow"><div class="selectionTitle"><h2>Выберите баню</h2></div><div class="filterChips" role="group" aria-label="Фильтр бань"></div></div>
-    <div id="rooms"></div>
-  </section>
-  <section class="wrap services" id="services">
-    <div class="forYou">
-      <h2>К вашему визиту</h2><p>${esc(c.about)}</p>
-      <div class="addList">${c.extras.filter(e=>e.id!=='hot'||c.rooms.some(r=>r.enabled&&r.allowsHot)).map(e=>`<details><summary>${i(e.id,23)}<strong>${esc(e.title)}</strong><span>${rub(e.price)}</span>${i('plus',18)}</summary><p>${esc(e.detail)}${e.id==='hot'?' На подготовку нужно '+Math.max(c.lead,c.hotLead)+' мин.':''}</p></details>`).join('')}</div>
-    </div>
-    <img alt="Травяной чай, веники и халаты к вашему визиту" src="${img('services')}" loading="lazy" width="1350" height="900">
-  </section>
-  ${c.reviews?.enabled&&c.reviews.items?.length?`<section class="wrap reviewsSec" id="reviews">
-    <div class="revHead">
-      <div>
-        <h2>Отзывы гостей</h2>
-        <p class="sub">${esc(c.reviews.source||'Оценки гостей клуба')}</p>
-      </div>
-      <div class="ratingPill" aria-label="Рейтинг ${esc(c.reviews.rating)} из 5">
-        <strong>★ ${Number(c.reviews.rating||5).toFixed(1)}</strong>
-        <span>${c.reviews.count?c.reviews.count+' '+plural(c.reviews.count,'оценка','оценки','оценок'):'Проверено'}${c.reviews.source?' · '+esc(c.reviews.source):''}</span>
-      </div>
-    </div>
-    <div class="revGrid">${c.reviews.items.map(it=>`<article class="revCard">
-      <div class="revTop"><strong>${esc(it.author)}</strong><span class="revStars" aria-label="Оценка ${it.rating} из 5">${'★'.repeat(Math.max(1,Math.min(5,it.rating||5)))}</span></div>
-      ${it.room?`<span class="revRoom">${esc(it.room)}</span>`:''}
-      <p>${esc(it.text)}</p>
-    </article>`).join('')}</div>
-  </section>`:''}
-  <footer id="contacts">
-    <div class="wrap">
-      <div class="contactGrid">
-        <div>${brand(c)}<p>${esc(c.address)}</p>
-          ${c.map?`<a class="mapLink" href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть карту ${i('ext',17)}</a>`:''}</div>
-        <div><h3>Часы работы</h3><p>${hhmm(c.open*60)}–${hhmm(c.close*60)} ${c.closedDays.length?' · выходные '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', '):'ежедневно'}</p><p>Время местное</p></div>
-        <div><h3>Связаться</h3>${c.phone?`<a class="mapLink" href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}${b('chat','Помощник по записи '+i('chat',19),'mapLink')}</div>
-      </div>
-      ${c.locationNote?`<p class="guide">${esc(c.locationNote)}</p>`:''}
-      <div class="footNav">${b('install','На главный экран '+i('download',16),'onlyWeb')}${b('terms','Условия записи')}<a href="${pageHref('owner')}">${i('lock',15)} Кабинет владельца</a></div>
-    </div>
-  </footer>
-  <nav class="tabBar" aria-label="Навигация приложения">
-    ${b('tabBaths',`${i('house',21)}<span>Бани</span>`,'tabBtn on')}
-    ${showTour?b('tour',`${i('cube',21)}<span>3D-тур</span>`,'tabBtn'):''}
-    ${b('chat',`${i('chat',21)}<span>Помощник</span>`,'tabBtn')}
-    ${b('mine',`${i('book',21)}<span>Брони</span><em id="tabMineCount" class="tabBadge" ${mineCount?'':'hidden'}>${mineCount>9?'9+':mineCount}</em>`,'tabBtn')}
-  </nav>`
-  renderCards()
-}
+function clampSelection(autoPickSlot=true){
+  const c=data.config, r=activeRoom()
+  if(!r)return []
+  sel.room=r.id
+  if(!sel.date||sel.date<today||sel.date>plusDay(today,c.horizon)){
+    sel.date=today
+    for(let k=0;k<10;k++){
+      const d=plusDay(today,k)
+      if(!c.closedDays.includes(weekDay(d))){sel.date=d;break}
+    }
+  }
+  sel.people=Math.max(1,Math.min(sel.people,r.capacity))
+  const minD=minimum(c,r,sel.date), maxD=Math.min(8,c.close-c.open)
+  sel.duration=Math.max(minD,Math.min(sel.duration,maxD))
+  if(!r.allowsHot)delete sel.extras.hot
 
-function renderCards(){
-  const c=data.config
-  const filters=[['all','Все'],['hot','С чаном'],['small','До 4 гостей']].filter(([key])=>key==='all'||c.rooms.some(r=>r.enabled&&(key==='hot'?r.allowsHot:r.capacity<=4)))
-  if(!filters.some(([k])=>k===filter))filter='all'
-  const cmpBtn=c.rooms.filter(r=>r.enabled).length>1?b('compare','Сравнить','cmpChip'):''
-  $('.filterChips').innerHTML=filters.map(([k,label])=>b('filter',label,k===filter?'on':'',`data-value="${k}" aria-pressed="${k===filter}"`)).join('')+cmpBtn
-  const rooms=c.rooms.filter(r=>r.enabled&&(filter==='all'||(filter==='hot'?r.allowsHot:r.capacity<=4)))
-  $('#rooms').dataset.size=String(rooms.length)
-  $('#rooms').innerHTML=rooms.map(r=>{
-    const lead=minimum(c,r,selected.date)
-    const dur=Math.max(lead,selected.duration)
-    let available=[], slotDate=selected.date
-    try{
-      available=slots(c,data.busy,{...selected,room:r.id,duration:dur},data.now)
-      if(!available.length&&r.capacity>=selected.people){
-        for(let k=1;k<=7;k++){
-          const nd=plusDay(selected.date,k)
-          if(nd>plusDay(today,c.horizon))break
-          const ndur=Math.max(minimum(c,r,nd),selected.duration)
-          const nxt=slots(c,data.busy,{...selected,date:nd,room:r.id,duration:ndur},data.now)
-          if(nxt.length){available=nxt;slotDate=nd;break}
-        }
+  let avail=[]
+  try{avail=slots(c,data.busy,{room:r.id,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},data.now)}catch{}
+
+  if(!avail.length&&autoPickSlot&&sel.date===today){
+    for(let k=1;k<=7;k++){
+      const nd=plusDay(today,k)
+      if(nd>plusDay(today,c.horizon))break
+      const ndur=Math.max(minimum(c,r,nd),sel.duration)
+      let nxt=[]
+      try{nxt=slots(c,data.busy,{room:r.id,date:nd,people:sel.people,duration:ndur,extras:sel.extras},data.now)}catch{}
+      if(nxt.length){
+        sel.date=nd; sel.duration=ndur; avail=nxt; break
       }
-    }catch{}
-    const hasFree=available.length>0
-    const sdur=Math.max(minimum(c,r,slotDate),selected.duration)
-    const dayTag=slotDate<=plusDay(today,1)?when(slotDate,today):shortDate(slotDate)
-    const picks=hasFree?[...new Set([available[0],available[Math.floor(available.length/2)],available[available.length-1]].filter(x=>x!==undefined))].slice(0,3):[]
-    return `<article class="card">
-      <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
-        <img src="${img(r.photo)}" width="1350" height="900" alt="${esc(r.name)}">
-        <span class="badge">${i('guests',15)} До ${r.capacity} чел.</span>
-        ${r.tour?`<span class="badge3d">${i('cube',13)} 3D</span>`:''}
-        <span class="openPhoto">${i('ext',18)}</span>
-      </button>
-      <div class="cardText">
-        <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
-        <p>${esc(r.feature)} · от ${lead} ч</p>
-        ${hasFree?`<div class="quickSlots" role="group" aria-label="Свободные окна · ${esc(r.name)}"><span class="qsLabel"><i class="liveDot" aria-hidden="true"></i>${esc(dayTag)}:</span>${picks.map(st=>b('quickSlot',hhmm(st),'qSlot',`data-room="${r.id}" data-date="${slotDate}" data-start="${st}" data-dur="${sdur}"`)).join('')}</div>`:`<p class="noSlotNote">${r.capacity<selected.people?'До '+r.capacity+' чел.':'Свободных окон нет на эту дату'}</p>`}
-        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',17),'outline wideCardBtn',`data-room="${r.id}" data-value="${slotDate}"`)}</div>
-      </div>
-    </article>`
-  }).join('')
+    }
+  }
+
+  if(sel.start===null||!avail.includes(sel.start)){
+    sel.start=autoPickSlot&&avail.length?avail[0]:null
+  }
+  return avail
 }
 
-function compareRooms(){
-  const c=data.config, rooms=c.rooms.filter(r=>r.enabled)
-  const cards=rooms.map(r=>{
-    const lead=minimum(c,r,selected.date), dur=Math.max(lead,selected.duration)
-    let avail=[], est=0
-    try{
-      avail=slots(c,data.busy,{...selected,room:r.id,duration:dur},data.now)
-      est=avail.length?Math.min(...avail.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:{}}).total)):quote(c,{...selected,room:r.id,duration:dur,start:c.open*60,extras:{}}).total
-    }catch{}
-    return `<article class="cmpCard">
-      <div class="cmpHead"><img src="${img(r.photo)}" alt="${esc(r.name)}"><div><h3>${esc(r.name)}</h3><span class="sub">${esc(r.feature)}</span></div></div>
-      <dl class="cmpSpecs">
-        <div><dt>Вместимость</dt><dd>до ${r.capacity} чел.${r.included<r.capacity?' (вкл. '+r.included+')':''}</dd></div>
-        <div><dt>Будни / Вечер</dt><dd>${rub(r.weekday)} / ${rub(r.eveningRate)} /ч</dd></div>
-        <div><dt>Выходные</dt><dd>${rub(r.weekend)}/ч · от ${r.weekMin} ч</dd></div>
-        <div><dt>Горячий чан</dt><dd>${r.allowsHot?'Да (+'+rub(c.extras[0].price)+')':'Нет'}</dd></div>
-        <div><dt>Расчёт (${hours(dur)})</dt><dd><strong>${est?'от '+rub(est):'Уточнить дату'}</strong></dd></div>
-      </dl>
-      ${b('choose','Выбрать '+esc(r.name),'solid wide',`data-room="${r.id}"`)}
-    </article>`
+function dayStatusForRoom(d,r){
+  const c=data.config
+  if(c.closedDays.includes(weekDay(d)))return 'closed'
+  const dur=Math.max(minimum(c,r,d),sel.duration)
+  try{
+    const n=slots(c,data.busy,{room:r.id,date:d,people:Math.min(sel.people,r.capacity),duration:dur,extras:sel.extras},data.now).length
+    return n===0?'busy':n<=4?'few':'free'
+  }catch{return 'busy'}
+}
+
+function renderDateStrip(r){
+  const c=data.config, maxD=plusDay(today,c.horizon)
+  let first=sel.date===today?today:plusDay(sel.date,-1)
+  if(first<today)first=today
+  if(plusDay(first,5)>maxD)first=plusDay(maxD,-5)
+  if(first<today)first=today
+  return `<div class="dateStrip">${Array.from({length:Math.min(6,c.horizon+1)},(_,k)=>{
+    const d=plusDay(first,k)
+    const st=dayStatusForRoom(d,r)
+    const closed=st==='closed'
+    const lbl=d===today?'Сег':dateLabel(d,{weekday:'short'})
+    return b('pickDay',`<span>${lbl}</span><b>${Number(d.slice(-2))}</b>${!closed?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(sel.date===d?'on ':'')+'st-'+st,`data-value="${d}" aria-label="${dateLabel(d)}" aria-pressed="${sel.date===d}" ${closed?'disabled':''}`)
+  }).join('')}${iconBtn('openCal','calendar','Выбрать другую дату')}</div>`
+}
+
+function renderScheduleGrid(r,avail){
+  const c=data.config
+  const isWknd=weekend(c,sel.date), evMin=c.evening*60
+  const maxStart=c.close*60-sel.duration*60
+  const hoursList=[]
+  for(let m=c.open*60;m<=maxStart;m+=60)hoursList.push(m)
+  const halfOnly=avail.filter(m=>m%60===30&&!hoursList.includes(m-30))
+  const gridTimes=[...new Set([...hoursList,...halfOnly])].sort((a,b)=>a-b)
+
+  const rateNote=isWknd
+    ?`Выходной · ${rub(r.weekend)}/ч`
+    :r.weekday===r.eveningRate
+      ?`${rub(r.weekday)}/ч`
+      :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`
+
+  const cells=gridTimes.map(m=>{
+    const isFree=avail.includes(m)
+    const isStart=sel.start===m
+    const inRange=sel.start!==null&&m>sel.start&&m<sel.start+sel.duration*60
+    const cls=['slotCell',isStart?'isStart':inRange?'isRange':isFree?'isFree':'isBusy'].join(' ')
+    const costTitle=isFree?rub(quote(c,{room:r.id,date:sel.date,start:m,people:sel.people,duration:sel.duration,extras:sel.extras}).total):'Занято или недоступно'
+    return `<button type="button" class="${cls}" data-act="pickTime" data-value="${m}" ${isFree?'':'disabled'} aria-pressed="${isStart}" title="${esc(costTitle)}"><b>${hhmm(m)}</b>${isStart?`<em>до ${hhmm(m+sel.duration*60)}</em>`:''}</button>`
   }).join('')
-  show(titleBar('Сравнение бань')+`<div class="pad flow"><p class="sub">Расчёт на ${dateLabel(selected.date)}, ${guests(selected.people)}</p><div class="cmpGrid">${cards}</div></div>`,'compareDialog')
+
+  const emptyHint=!avail.length?`<div class="emptySlots">На ${dateLabel(sel.date)} свободных окон на ${hours(sel.duration)} нет. Выберите другой день или уменьшите длительность.</div>`:''
+  return `<div class="schedHead">
+    <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
+    <div class="schedLegend"><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
+  </div>
+  ${emptyHint}
+  <div class="schedGrid" role="group" aria-label="Свободные и занятые часы">${cells}</div>`
+}
+
+function renderExtrasRow(r){
+  const c=data.config
+  const items=c.extras.filter(e=>e.id!=='hot'||r.allowsHot)
+  if(!items.length)return ''
+  return `<div class="extraStrip" role="group" aria-label="Дополнения к визиту">${items.map(e=>{
+    const on=Boolean(sel.extras[e.id])
+    return b('toggleExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}</em>`,on?'exPill on':'exPill',`data-id="${e.id}" aria-pressed="${on}"`)
+  }).join('')}</div>`
+}
+
+function render(autoPickSlot=false){
+  const c=data.config, rooms=c.rooms.filter(r=>r.enabled), r=activeRoom()
+  if(!r)return
+  const avail=clampSelection(autoPickSlot)
+  const minD=minimum(c,r,sel.date), maxD=Math.min(6,c.close-c.open)
+  const durOpts=[]
+  for(let h=minD;h<=Math.min(maxD,minD+3);h++)durOpts.push(h)
+  if(!durOpts.includes(sel.duration))durOpts.push(sel.duration)
+  durOpts.sort((a,b)=>a-b)
+
+  const bill=sel.start!==null?quote(c,{room:r.id,date:sel.date,start:sel.start,people:sel.people,duration:sel.duration,extras:sel.extras}):null
+  const mineCount=savedBookingCount()
+  document.title=c.name+' · Онлайн-запись'
+
+  app.innerHTML=`<header class="appBar">
+    <div class="wrap appBarIn">
+      <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)} · ${esc(c.address.split(',')[0])}</span></div>
+      <div class="inline topBtns">
+        ${b('chat',i('chat',18)+'<span>Помощник</span>','deskOnlyBtn')}
+        ${b('mine',i('book',18)+'<span>Мои брони</span>','deskOnlyBtn')}
+        ${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}
+        ${iconBtn('menu','menu','Меню и контакты')}
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap bookShell" id="baths">
+    <section class="roomPane">
+      <div class="roomTabs" role="tablist" aria-label="Выбор бани">${rooms.map(rm=>b('pickRoom',`<strong>${esc(rm.name)}</strong><span>до ${rm.capacity} · от ${rub(least(rm))}</span>`,rm.id===r.id?'rTab on':'rTab',`role="tab" aria-selected="${rm.id===r.id}" data-room="${rm.id}"`)).join('')}</div>
+
+      <figure class="roomVisual">
+        <button type="button" class="roomPhotoBtn" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
+          <img src="${img(r.photo)}" width="1350" height="900" fetchpriority="high" alt="${esc(r.name)}">
+          <span class="roomCap">${i('guests',14)} до ${r.capacity} чел. · от ${minD} ч</span>
+          <div class="roomOverlay">
+            <div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div>
+            <span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>
+          </div>
+        </button>
+        <div class="roomMediaActs">
+          ${r.tour?b('tour',i('cube',15)+'3D','mediaPill accent'):''}
+          ${b('details','О бане','mediaPill',`data-room="${r.id}"`)}
+        </div>
+      </figure>
+
+      <div class="deskDetails">
+        <p class="sub">${esc(r.description)}</p>
+        <div class="specTags">${r.features.map(f=>`<span>${esc(f)}</span>`).join('')}</div>
+        <div class="clubCard">
+          <img src="${img('services')}" width="1350" height="900" loading="lazy" alt="К вашему визиту">
+          <div>
+            <strong>К вашему визиту</strong>
+            <p class="dim">${esc(c.about)}</p>
+            <div class="clubLinks">
+              ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
+              ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}
+              <a href="${pageHref('owner')}">Кабинет владельца</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="schedPane" aria-label="Календарь и расписание записи">
+      <div class="paneBlock">
+        <div class="blockHead">
+          <span class="stepNum">1</span>
+          <h2>Дата и параметры</h2>
+          <span class="monthLbl">${dateLabel(sel.date,{month:'long'})}</span>
+        </div>
+        ${renderDateStrip(r)}
+        <div class="ctrlRow">
+          <div class="ctrlBox">
+            <span class="ctrlLbl">Гости</span>
+            <div class="miniStep">
+              ${iconBtn('guestsStep','minus','Меньше гостей','miniRnd',`data-delta="-1" ${sel.people<=1?'disabled':''}`)}
+              <b>${sel.people}</b>
+              ${iconBtn('guestsStep','plus','Больше гостей','miniRnd',`data-delta="1" ${sel.people>=r.capacity?'disabled':''}`)}
+            </div>
+          </div>
+          <div class="ctrlBox durBox">
+            <span class="ctrlLbl">Длительность</span>
+            <div class="durPills">${durOpts.map(h=>b('pickDur',h+' ч',sel.duration===h?'durBtn on':'durBtn',`data-value="${h}" aria-pressed="${sel.duration===h}"`)).join('')}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="paneBlock">
+        <div class="blockHead">
+          <span class="stepNum">2</span>
+          <h2>Время посещения</h2>
+          ${sel.start!==null?`<span class="pickedTag">${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}</span>`:''}
+        </div>
+        ${renderScheduleGrid(r,avail)}
+      </div>
+
+      <div class="paneBlock">
+        <div class="blockHead">
+          <span class="stepNum">3</span>
+          <h2>Дополнения</h2>
+          <span class="dim">По желанию</span>
+        </div>
+        ${renderExtrasRow(r)}
+      </div>
+
+      <div class="deskBookBar">
+        <div>
+          <span class="dim">${bill?`${esc(r.name)} · ${shortDate(sel.date)}, ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`:'Выберите свободный час'}</span>
+          <strong>${bill?rub(bill.total):'Нет выбранного времени'}${bill&&sel.people>=2?` <small>≈ ${rub(Math.round(bill.total/sel.people))}/чел.</small>`:''}</strong>
+        </div>
+        ${b('bookNow','Записаться '+i('arrow',17),'solid',bill?'':'disabled')}
+      </div>
+    </section>
+  </main>
+
+  <div class="stickyCheckout">
+    <div class="scMeta">
+      <span>${bill?`${shortDate(sel.date)} · ${hhmm(sel.start)}–${hhmm(sel.start+sel.duration*60)}`:'Выберите время выше'}</span>
+      <b>${bill?rub(bill.total):'0 ₽'}</b>
+    </div>
+    ${b('bookNow','Записаться '+i('arrow',16),'solid scBtn',bill?'':'disabled')}
+  </div>
+
+  <nav class="tabBar" aria-label="Навигация приложения">
+    ${b('tabBook',`${i('calendar',20)}<span>Запись</span>`,'tabBtn on')}
+    ${b('chat',`${i('chat',20)}<span>Помощник</span>`,'tabBtn')}
+    ${b('mine',`${i('book',20)}<span>Брони</span><em id="tabMineCount" class="tabBadge" ${mineCount?'':'hidden'}>${mineCount>9?'9+':mineCount}</em>`,'tabBtn')}
+  </nav>`
 }
 
 function goTo(id){close();document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
-
-function turn(delta){
-  const slides=$$('.slide')
-  if(slides.length<2)return
-  slide=(slide+delta+slides.length)%slides.length
-  const next=slides[slide]
-  if(next.dataset.src){next.src=next.dataset.src;delete next.dataset.src}
-  slides.forEach((s,k)=>{s.classList.toggle('active',k===slide);s.setAttribute('aria-hidden',String(k!==slide))})
-  $('#counter').innerHTML=`0${slide+1} <em>/</em> 0${slides.length}`
-}
 
 function openPicker(key,values,done,back,limits={}){
   pick={key,copy:{...values},month:values.date,done,back,limits}
@@ -207,27 +294,18 @@ function openPicker(key,values,done,back,limits={}){
 }
 
 function drawPicker(){
-  const {key,copy,back,limits,month}=pick,c=data.config
+  const {key,copy,back,limits,month}=pick, c=data.config
   const head=titleBar(labels[key],back?'pickBack':'')
   let body=''
   if(key==='date'){
-    const dayStatus=d=>{
-      const targetRooms=copy.room?[roomOf(c,copy.room)].filter(Boolean):c.rooms.filter(r=>r.enabled&&r.capacity>=copy.people)
-      let total=0
-      for(const r of targetRooms){
-        const dur=Math.max(copy.duration||r.min,minimum(c,r,d))
-        const ex=copy.extras||{}
-        try{total+=slots(c,data.busy,{date:d,room:r.id,people:Math.min(copy.people,r.capacity),duration:dur,extras:ex},data.now).length}catch{}
-      }
-      return total===0?'busy':total<=4?'few':'free'
-    }
-    body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays,dayStatus)
+    const r=roomOf(c,copy.room)||activeRoom()
+    body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays,d=>dayStatusForRoom(d,r))
   }
-  if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong>${stepper('guests',copy.people,1,limits.max||maxParty(c),'число гостей')}</div><p class="sub">От 1 до ${limits.max||maxParty(c)} чел.</p>${b('pickDone','Готово','solid wide')}</div>`
+  if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong><div class="stepper">${iconBtn('step','minus','Меньше','',`data-delta="-1" ${copy.people<=1?'disabled':''}`)}<b>${copy.people}</b>${iconBtn('step','plus','Больше','',`data-delta="1" ${copy.people>=(limits.max||maxParty(c))?'disabled':''}`)}</div></div>${b('pickDone','Готово','solid wide')}</div>`
   if(key==='duration'){
     const lo=limits.min||Math.min(...c.rooms.filter(r=>r.enabled).map(r=>minimum(c,r,copy.date))), hi=Math.min(12,c.close-c.open)
     const list=Array.from({length:hi-lo+1},(_,k)=>lo+k)
-    body=`<div class="flow"><div class="chips">${list.map(h=>b('setHours',hours(h),copy.duration===h?'on':'',`data-value="${h}" aria-pressed="${copy.duration===h}"`)).join('')}</div><p class="sub">От ${lo} до ${hi} ч</p></div>`
+    body=`<div class="flow"><div class="chips">${list.map(h=>b('setHours',hours(h),copy.duration===h?'on':'',`data-value="${h}" aria-pressed="${copy.duration===h}"`)).join('')}</div></div>`
   }
   show(head+`<div class="pad">${body}</div>`,'smallDialog')
 }
@@ -235,9 +313,19 @@ function drawPicker(){
 function showMenu(){
   const c=data.config
   show(titleBar(c.name)+`<div class="pad flow menuList">
-    ${[['baths','Бани и цены'],['services','Дополнения к визиту'],['contacts','Контакты']].map(([id,text])=>b('jump',text+i('right',17),'',`data-value="${id}"`)).join('')}
-    ${b('chat','Помощник по записи '+i('chat',19))}${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',18))}${b('mine','Мои брони '+i('book',19))}${b('terms','Условия записи')}${b('install','На главный экран '+i('download',16),'onlyWeb')}
-    <a href="${pageHref('owner')}">Кабинет владельца ${i('lock',17)}</a></div>`,'smallDialog')
+    <div class="note stack">
+      <strong>${esc(c.address)}</strong>
+      <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
+      ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
+      ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть на карте ${i('ext',14)}</a>`:''}
+    </div>
+    ${b('chat','Помощник по расписанию '+i('chat',18))}
+    ${b('mine','Мои брони '+i('book',18))}
+    ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
+    ${b('terms','Условия записи')}
+    ${b('install','На главный экран '+i('download',16),'onlyWeb')}
+    <a href="${pageHref('owner')}">Кабинет владельца ${i('lock',16)}</a>
+  </div>`,'smallDialog')
 }
 
 async function installApp(){
@@ -245,7 +333,7 @@ async function installApp(){
   if(install){install.prompt();await install.userChoice;install=null;return}
   show(titleBar('На главный экран')+`<div class="pad flow">
     <p>Добавьте «${esc(data.config.name)}» на экран телефона, чтобы открывать бронирование как отдельное приложение.</p>
-    <div class="note"><strong>iPhone (Safari):</strong> нажмите «Поделиться» и выберите «На экран Домой».<br><br><strong>Android (Chrome или Edge):</strong> откройте меню браузера и выберите «Установить приложение».</div>
+    <div class="note"><strong>iPhone (Safari):</strong> «Поделиться» -> «На экран Домой».<br><br><strong>Android (Chrome):</strong> меню браузера -> «Установить приложение».</div>
     ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
 }
 
@@ -253,42 +341,54 @@ async function load(paint=true){
   const next=await api('state')
   const first=!data, changed=version!==next.version
   data=next;version=next.version;today=dateOf(data.now)
-  if(first||selected.date<today||selected.date>plusDay(today,data.config.horizon)){
-    selected.date=today
-    for(let k=0;k<8;k++){
-      const d=plusDay(today,k)
-      if(!data.config.closedDays.includes(weekDay(d))){selected.date=d;break}
-    }
+  if(first||changed||paint){
+    render(first)
+    if(!first&&changed)toast('Расписание обновлено')
+  }else if($('#baths')){
+    render(false)
   }
-  selected.people=Math.min(selected.people,maxParty(data.config))
-  selected.duration=Math.min(selected.duration,Math.max(1,data.config.close-data.config.open))
-  if(first||changed||paint){render();if(!first&&changed)toast('Расписание и цены обновлены')}
-  else if($('#rooms')){renderCards();$('#finder').innerHTML=pickerRow()}
   return data
 }
 
 onAction(async(act,btn,event)=>{
-  const {key,value,room,step,delta}=btn.dataset
-  if(act==='prevPic')return turn(-1)
-  if(act==='nextPic')return turn(1)
+  const {value,room,step,delta,id}=btn.dataset
+  if(act==='pickRoom'){haptic('light');sel.room=room;sel.start=null;return render(true)}
+  if(act==='pickDay'){haptic('light');sel.date=value;sel.start=null;return render(true)}
+  if(act==='pickDur'){haptic('light');sel.duration=+value;return render(true)}
+  if(act==='pickTime'){haptic('light');sel.start=+value;return render(false)}
+  if(act==='guestsStep'){
+    haptic('light')
+    const r=activeRoom()
+    sel.people=Math.max(1,Math.min(r.capacity,sel.people+Number(delta)))
+    return render(false)
+  }
+  if(act==='toggleExtra'){
+    haptic('light')
+    if(sel.extras[id])delete sel.extras[id]
+    else sel.extras[id]=1
+    return render(true)
+  }
+  if(act==='openCal'){
+    return openPicker('date',{room:sel.room,date:sel.date,people:sel.people,duration:sel.duration,extras:sel.extras},v=>{sel.date=v.date;sel.start=null;render(true)})
+  }
+  if(act==='bookNow'){
+    haptic('light')
+    const r=activeRoom()
+    return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,extras:{...sel.extras}})
+  }
   if(act==='toggleTheme'){
     const next=toggleTheme()
     const tb=$('.themeBtn')
-    if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',21);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+    if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',20);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
     if(dlg.open&&$('.menuList',dlg))showMenu()
-    toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')
+    toast(next==='dark'?'Тёмная тема':'Светлая тема')
     return
   }
   if(act==='menu')return showMenu()
-  if(act==='tabBaths'){haptic('light');return goTo('baths')}
-  if(act==='jump')return goTo(value)
+  if(act==='tabBook'){haptic('light');window.scrollTo({top:0,behavior:'smooth'});return}
   if(act==='install')return installApp()
-  if(act==='filter'){filter=value;renderCards();return}
-  if(act==='compare')return compareRooms()
   if(act==='tour'){haptic('light');return openTour(ctx,book)}
   if(act==='chat'){haptic('light');return chat.open()}
-  if(act==='quickAi')return chat.open(value)
-  if(act==='param'&&!dlg.open)return openPicker(key,selected,v=>{selected=v;$('#finder').innerHTML=pickerRow();renderCards()})
   if(act==='month'&&pick){pick.month=addMonth(pick.month,+step);return drawPicker()}
   if(act==='day'&&pick){pick.copy.date=value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='step'&&pick){
@@ -299,16 +399,11 @@ onAction(async(act,btn,event)=>{
   if(act==='setHours'&&pick){pick.copy.duration=+value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickDone'&&pick){const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickBack'&&pick){const fn=pick.back;pick=null;return fn()}
-  if(act==='find')return book.search()
   if(act==='details')return book.details(room)
   if(act==='choose'){
     const opts={}
     if(value)opts.date=value
     return book.start(room,opts)
-  }
-  if(act==='quickSlot'){
-    haptic('light')
-    return book.start(room,{date:btn.dataset.date||selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start},'card')
   }
   if(act==='mine'){haptic('light');return book.mine()}
   if(act==='terms')return book.terms()

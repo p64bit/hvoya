@@ -170,13 +170,13 @@ export function applyTheme(theme,persist=false){
     try{localStorage.setItem(THEME_KEY,next)}catch{}
   }
   const meta=document.querySelector('meta[name="theme-color"]')
-  if(meta)meta.setAttribute('content',next==='dark'?'#0d1815':'#183e35')
+  if(meta)meta.setAttribute('content',next==='dark'?'#0b0b0d':'#f6f5f2')
   const tg=tgRef||detectSdk()
   if(tg){
     try{
-      tg.setHeaderColor?.(next==='dark'?'#0d1815':'#183e35')
-      tg.setBackgroundColor?.(next==='dark'?'#0d1815':'#f7f8f4')
-      tg.setBottomBarColor?.(next==='dark'?'#13221e':'#ffffff')
+      tg.setHeaderColor?.(next==='dark'?'#0b0b0d':'#f6f5f2')
+      tg.setBackgroundColor?.(next==='dark'?'#0b0b0d':'#f6f5f2')
+      tg.setBottomBarColor?.(next==='dark'?'#141518':'#ffffff')
     }catch{}
   }
   return next
@@ -246,8 +246,8 @@ export function syncMainButton({text='',enabled=true,visible=true,progress=false
     const dark=currentTheme()==='dark'
     mb.setParams?.({
       text,
-      color:enabled?(dark?'#237f56':'#183e35'):(dark?'#263c35':'#a3b5ab'),
-      text_color:'#ffffff',
+      color:enabled?(dark?'#f5f5f7':'#141518'):(dark?'#24262b':'#c8c6c0'),
+      text_color:enabled?(dark?'#0b0b0d':'#ffffff'):(dark?'#737780':'#ffffff'),
       is_active:Boolean(enabled),
       is_visible:true
     })
