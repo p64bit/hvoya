@@ -116,8 +116,9 @@ function clampSelection(autoPickSlot=true){
     }
   }
 
-  if(sel.start===null||!avail.includes(sel.start)){
-    sel.start=autoPickSlot&&avail.length?avail[0]:null
+  const wholeAvail=avail.filter(m=>m%60===0)
+  if(sel.start===null||!avail.includes(sel.start)||(sel.start%60!==0&&wholeAvail.length)){
+    sel.start=autoPickSlot?(wholeAvail[0]??avail[0]??null):null
   }
   return avail
 }
