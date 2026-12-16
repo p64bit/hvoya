@@ -304,7 +304,26 @@ async function handleApi(route,data){
   }
   if(route==='owner/settings'){
     if(st.version!==data.version)fail('Прайс уже изменён. Обновите кабинет.',409)
-    st.config=data.config;st.version+=1;saveState(st);return {ok:true,version:st.version}
+    const cfg=data?.config
+    ensure(cfg&&Array.isArray(cfg.rooms)&&Array.isArray(cfg.extras),'Неверный формат настроек')
+    ensure(integer(cfg.open,0,23)&&integer(cfg.close,cfg.open+1,24),'Час закрытия должен быть позже открытия')
+    ensure(integer(cfg.clean,0,240)&&cfg.clean%STEP===0,'Уборка задаётся с шагом 30 мин')
+    ensure(integer(cfg.lead,0,1440)&&cfg.lead%STEP===0&&integer(cfg.hotLead,0,1440)&&cfg.hotLead%STEP===0,'Подготовка задаётся с шагом 30 мин')
+    ensure(Array.isArray(cfg.closedDays)&&new Set(cfg.closedDays).size<7,'Оставьте хотя бы один рабочий день')
+    ensure(Array.isArray(cfg.specialDays)&&cfg.specialDays.every(d=>Number.isFinite(dayOf(d))),'Проверьте формат дат праздников (ГГГГ-ММ-ДД)')
+    ensure(cfg.rooms.some(r=>r.enabled),'Оставьте хотя бы одну включённую баню')
+    ensure(new Set(cfg.rooms.map(r=>String(r.name||'').trim().toLowerCase())).size===cfg.rooms.length,'Названия бань должны отличаться')
+    for(const r of cfg.rooms){
+      ensure(integer(r.capacity,1,50)&&integer(r.included,1,r.capacity),'Проверьте вместимость и число включённых гостей')
+      ensure(integer(r.min,1,Math.min(12,cfg.close-cfg.open))&&integer(r.weekMin,1,Math.min(12,cfg.close-cfg.open)),'Проверьте минимум часов')
+      ensure(integer(r.weekday,1,1000000)&&integer(r.eveningRate,1,1000000)&&integer(r.weekend,1,1000000),'Проверьте тарифы бань')
+    }
+    if(cfg.promo?.enabled){
+      const code=String(cfg.promo.code||'').trim()
+      ensure(code.length>=2,'Укажите промокод (минимум 2 символа)')
+      ensure(integer(Number(cfg.promo.percent),1,50),'Скидка по промокоду · от 1 до 50%')
+    }
+    st.config=cfg;st.version+=1;saveState(st);return {ok:true,version:st.version}
   }
   if(route==='owner/photo'){
     if(st.version!==data.version)fail('Откройте настройки заново.',409)

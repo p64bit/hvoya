@@ -88,6 +88,7 @@ function loadSdkAsync(){
   s.src=TG_SDK_URL
   s.async=true
   s.onload=()=>{const tg=detectSdk();if(tg)bindSdk(tg)}
+  s.onerror=()=>{s.remove()}
   document.head.appendChild(s)
 }
 
