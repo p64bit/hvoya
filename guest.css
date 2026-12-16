@@ -316,7 +316,9 @@
 .ticketActs button{flex:1 1 auto;min-height:38px;padding:7px 11px;font-size:13px;border-radius:10px}
 
 /* === V6: Zero-Jump Fixed Grid + Multi-Photo Gallery === */
-.blockHead{min-height:26px}
+.blockHead{min-height:36px;flex-wrap:nowrap}
+.blockHead h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickedTag{white-space:nowrap}
 .ctrlLbl{white-space:nowrap;flex-shrink:0}
 .durPills{grid-template-columns:repeat(5,minmax(0,1fr));height:32px;align-items:stretch}
 .durBtn{height:32px;min-height:32px;white-space:nowrap;padding:0 4px}
