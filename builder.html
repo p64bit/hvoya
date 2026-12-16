@@ -10,10 +10,13 @@
   <link rel="stylesheet" href="./ui.css">
   <style>
     body{overflow-x:clip}
-    .bWrap{width:min(980px,calc(100% - 32px));margin:0 auto;padding:max(20px,var(--tma-top,0px)) 0 64px}
-    .bTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    .bWrap{width:min(1020px,calc(100% - 32px));margin:0 auto;padding:max(20px,var(--tma-top,0px)) 0 64px}
+    .bTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
     .bTop h1{font-size:clamp(28px,4.2vw,46px);margin:4px 0 0}
-    .presetBar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
+    .modeBar{display:inline-flex;background:#e6ede6;padding:4px;border-radius:14px;gap:4px;margin-bottom:18px}
+    .modeBar button{border:0;border-radius:10px;padding:9px 16px;font:560 14px/1.2 Onest,sans-serif;color:var(--smoke);min-height:40px}
+    .modeBar button.on{background:#fff;color:var(--forest);box-shadow:0 2px 8px #183e3514}
+    .presetBar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
     .presetBar span{font-size:13px;color:var(--smoke)}
     .presetChip{border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:520;min-height:36px}
     .presetChip:hover{background:var(--soft);border-color:var(--green)}
@@ -29,7 +32,13 @@
     .btnRow{display:flex;gap:8px;flex-wrap:wrap}
     .btnRow .solid,.btnRow .outline,.btnRow .light{min-height:40px;padding:8px 13px;font-size:13px;border-radius:11px}
     .warn{color:var(--error);font-size:12px;font-weight:500}
-    @media(max-width:820px){.bGrid{grid-template-columns:minmax(0,1fr)}.roomRow,.pair{grid-template-columns:minmax(0,1fr)}.panel{padding:16px;border-radius:18px}}
+    .batchList{display:grid;gap:12px}
+    .batchItem{background:var(--linen);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+    .batchHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+    .batchHead strong{font-size:16px;color:var(--forest)}
+    .okPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#dcece3;color:#183e35;font-weight:600}
+    .badPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fbe7e3;color:#8e301d;font-weight:600}
+    @media(max-width:820px){.bGrid{grid-template-columns:minmax(0,1fr)}.roomRow,.pair{grid-template-columns:minmax(0,1fr)}.panel{padding:16px;border-radius:18px}.modeBar{display:grid;grid-template-columns:1fr 1fr;width:100%}}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="./builder.mjs"></script>
@@ -43,70 +52,92 @@
       </div>
       <a class="outline" href="./">← К приложению</a>
     </div>
-    <div class="presetBar" role="group" aria-label="Готовые примеры клубов">
-      <span>Быстрый пример:</span>
-      <button type="button" class="presetChip" data-sample="kedr">Бани «Кедр» · Казань</button>
-      <button type="button" class="presetChip" data-sample="les">Банька у леса · Екатеринбург</button>
-      <button type="button" class="presetChip" data-sample="hutor">Хутор Пар · Новосибирск</button>
-    </div>
-    <div class="bGrid">
-      <form id="builderForm" class="panel">
-        <h2>Данные банного клуба</h2>
-        <div class="pair">
-          <label class="field">Название клуба<input name="n" value="Бани «Кедр»" maxlength="40" required></label>
-          <label class="field">Заголовок на экране<input name="h" value="Бани на дровах с чаном" maxlength="65"></label>
-        </div>
-        <label class="field">Город и адрес<input name="a" value="Казань, ул. Лесная, 14" maxlength="140"></label>
-        <div class="pair">
-          <label class="field">Телефон клуба<input name="ph" value="+7 (917) 000-00-00" maxlength="32"></label>
-          <label class="field">Цена чана, ₽<input name="ht" type="number" value="3500" min="0" max="100000" step="100"></label>
-        </div>
-        <label class="field">Ссылка на 2ГИС / Яндекс Карты <em>По желанию</em><input name="m" type="url" placeholder="https://yandex.ru/maps/..." maxlength="250"></label>
-        <h2>Залы и базовый тариф (₽/ч)</h2>
-        <div class="roomRow">
-          <label class="field">Баня 1<input name="r1" value="Сруб с чаном" maxlength="30"></label>
-          <label class="field">₽ / час<input name="p1" type="number" value="2800" min="300" max="200000" step="100"></label>
-        </div>
-        <div class="roomRow">
-          <label class="field">Баня 2<input name="r2" value="Семейная" maxlength="30"></label>
-          <label class="field">₽ / час<input name="p2" type="number" value="2000" min="300" max="200000" step="100"></label>
-        </div>
-        <div class="roomRow">
-          <label class="field">Баня 3<input name="r3" value="Большая" maxlength="30"></label>
-          <label class="field">₽ / час<input name="p3" type="number" value="3600" min="300" max="200000" step="100"></label>
-        </div>
-        <label class="ck"><input type="checkbox" name="tour" checked><span>Показывать интерактивный 3D-разрез бани</span></label>
-      </form>
 
-      <section class="panel" aria-live="polite">
-        <h2>Готовые ссылки и сообщение</h2>
-        <div class="outBox">
-          <strong><span>1. Telegram Mini App (прямой запуск)</span><span id="tgLen" class="dim"></span></strong>
-          <div id="tgUrl" class="outUrl"></div>
-          <p id="tgWarn" class="warn" hidden>Ссылка длиннее 512 знаков для Telegram startapp — сократите адрес или ссылку на карту.</p>
-          <div class="btnRow">
-            <button type="button" class="solid" id="copyTg">Копировать TG-ссылку</button>
-            <a class="light" id="openTg" target="_blank" rel="noopener">Открыть в Telegram</a>
-          </div>
-        </div>
-        <div class="outBox">
-          <strong><span>2. Обычная веб-ссылка (браузер без Telegram)</span></strong>
-          <div id="webUrl" class="outUrl"></div>
-          <div class="btnRow">
-            <button type="button" class="solid" id="copyWeb">Копировать ссылку</button>
-            <a class="outline" id="openWeb" target="_blank" rel="noopener">Открыть демо</a>
-            <a class="outline" id="openOwner" target="_blank" rel="noopener">Кабинет</a>
-          </div>
-        </div>
-        <div class="outBox">
-          <strong><span>3. Черновик первого сообщения владельцу</span></strong>
-          <div id="pitchText" class="outMsg"></div>
-          <div class="btnRow">
-            <button type="button" class="solid" id="copyPitch">Копировать сообщение</button>
-          </div>
-        </div>
-      </section>
+    <div class="modeBar" role="tablist" aria-label="Режим конструктора">
+      <button type="button" id="tabSingle" class="on" role="tab" aria-selected="true">Один клуб</button>
+      <button type="button" id="tabBatch" role="tab" aria-selected="false">Пакетный режим (2ГИС / CSV)</button>
     </div>
+
+    <section id="singlePane">
+      <div class="presetBar" role="group" aria-label="Готовые примеры клубов">
+        <span>Быстрый пример:</span>
+        <button type="button" class="presetChip" data-sample="kedr">Бани «Кедр» · Казань</button>
+        <button type="button" class="presetChip" data-sample="les">Банька у леса · Екатеринбург</button>
+        <button type="button" class="presetChip" data-sample="hutor">Хутор Пар · Новосибирск</button>
+      </div>
+      <div class="bGrid">
+        <form id="builderForm" class="panel">
+          <h2>Данные банного клуба</h2>
+          <div class="pair">
+            <label class="field">Название клуба<input name="n" value="Бани «Кедр»" maxlength="40" required></label>
+            <label class="field">Заголовок на экране<input name="h" value="Бани на дровах с чаном" maxlength="65"></label>
+          </div>
+          <label class="field">Город и адрес<input name="a" value="Казань, ул. Лесная, 14" maxlength="140"></label>
+          <div class="pair">
+            <label class="field">Телефон клуба<input name="ph" value="+7 (917) 000-00-00" maxlength="32"></label>
+            <label class="field">Цена чана, ₽<input name="ht" type="number" value="3500" min="0" max="100000" step="100"></label>
+          </div>
+          <label class="field">Ссылка на 2ГИС / Яндекс Карты <em>По желанию</em><input name="m" type="url" placeholder="https://yandex.ru/maps/..." maxlength="250"></label>
+          <h2>Залы и базовый тариф (₽/ч)</h2>
+          <div class="roomRow">
+            <label class="field">Баня 1<input name="r1" value="Сруб с чаном" maxlength="30"></label>
+            <label class="field">₽ / час<input name="p1" type="number" value="2800" min="300" max="200000" step="100"></label>
+          </div>
+          <div class="roomRow">
+            <label class="field">Баня 2<input name="r2" value="Семейная" maxlength="30"></label>
+            <label class="field">₽ / час<input name="p2" type="number" value="2000" min="300" max="200000" step="100"></label>
+          </div>
+          <div class="roomRow">
+            <label class="field">Баня 3<input name="r3" value="Большая" maxlength="30"></label>
+            <label class="field">₽ / час<input name="p3" type="number" value="3600" min="300" max="200000" step="100"></label>
+          </div>
+          <label class="ck"><input type="checkbox" name="tour" checked><span>Показывать интерактивный 3D-разрез бани</span></label>
+        </form>
+
+        <section class="panel" aria-live="polite">
+          <h2>Готовые ссылки и сообщение</h2>
+          <div class="outBox">
+            <strong><span>1. Telegram Mini App (прямой запуск)</span><span id="tgLen" class="dim"></span></strong>
+            <div id="tgUrl" class="outUrl"></div>
+            <p id="tgWarn" class="warn" hidden>Ссылка длиннее 512 знаков для Telegram startapp — сократите адрес или ссылку на карту.</p>
+            <div class="btnRow">
+              <button type="button" class="solid" id="copyTg">Копировать TG-ссылку</button>
+              <a class="light" id="openTg" target="_blank" rel="noopener">Открыть в Telegram</a>
+            </div>
+          </div>
+          <div class="outBox">
+            <strong><span>2. Обычная веб-ссылка (браузер без Telegram)</span></strong>
+            <div id="webUrl" class="outUrl"></div>
+            <div class="btnRow">
+              <button type="button" class="solid" id="copyWeb">Копировать ссылку</button>
+              <a class="outline" id="openWeb" target="_blank" rel="noopener">Открыть демо</a>
+              <a class="outline" id="openOwner" target="_blank" rel="noopener">Кабинет</a>
+            </div>
+          </div>
+          <div class="outBox">
+            <strong><span>3. Черновик первого сообщения владельцу</span></strong>
+            <div id="pitchText" class="outMsg"></div>
+            <div class="btnRow">
+              <button type="button" class="solid" id="copyPitch">Копировать сообщение</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="batchPane" class="panel" hidden>
+      <h2>Пакетная генерация демо из выгрузки 2ГИС / Яндекс Карт</h2>
+      <p class="sub">Вставьте по одной бане на строку в формате: <strong>Название ; Город и адрес ; Телефон ; Цена/ч ; Цена чана</strong> (поддерживаются точка с запятой и табуляция из Excel).</p>
+      <div class="btnRow">
+        <button type="button" class="light" id="loadBatchSample">Загрузить пример (5 бань)</button>
+        <button type="button" class="solid" id="downloadBatchCsv" disabled>Скачать CSV с ссылками и текстами</button>
+      </div>
+      <label class="field">Список банных клубов
+        <textarea id="batchInput" rows="6" placeholder="Бани «Кедр» ; Казань, ул. Лесная, 14 ; +7 917 000-00-00 ; 2800 ; 3500"></textarea>
+      </label>
+      <div id="batchSummary" class="dim"></div>
+      <div id="batchList" class="batchList"></div>
+    </section>
   </main>
   <dialog id="dialog" aria-labelledby="modal-title"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>

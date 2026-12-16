@@ -6,7 +6,7 @@ import {createChat} from './chat.mjs'
 import {openTour} from './tour.mjs'
 import {initTma,syncBackButton,isTma} from './tma.mjs'
 const app=$('#app')
-let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', pick=null, install=null
+let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', withHot=false, pick=null, install=null
 const img=(id)=>mediaUrl(id,data?.version)
 initTma({onBack:()=>{
   if(!dlg.open)return
@@ -115,20 +115,25 @@ function renderCards(){
   const c=data.config
   const filters=[['all','Все'],['hot','С чаном'],['small','До 4 гостей']].filter(([key])=>key==='all'||c.rooms.some(r=>r.enabled&&(key==='hot'?r.allowsHot:r.capacity<=4)))
   if(!filters.some(([k])=>k===filter))filter='all'
-  $('.filterChips').innerHTML=filters.map(([k,label])=>b('filter',label,k===filter?'on':'',`data-value="${k}" aria-pressed="${k===filter}"`)).join('')
+  const hasHotRoom=c.rooms.some(r=>r.enabled&&r.allowsHot)
+  const hotPrice=c.extras.find(e=>e.id==='hot')?.price||0
+  const hotBtn=hasHotRoom?b('toggleHot',i('hot',15)+' + Чан'+(hotPrice?' ('+rub(hotPrice)+')':''),withHot?'on hotChip':'hotChip',`aria-pressed="${withHot}"`):''
+  const cmpBtn=c.rooms.filter(r=>r.enabled).length>1?b('compare','Сравнить','cmpChip'):''
+  $('.filterChips').innerHTML=filters.map(([k,label])=>b('filter',label,k===filter?'on':'',`data-value="${k}" aria-pressed="${k===filter}"`)).join('')+hotBtn+cmpBtn
   const rooms=c.rooms.filter(r=>r.enabled&&(filter==='all'||(filter==='hot'?r.allowsHot:r.capacity<=4)))
   $('#rooms').dataset.size=String(rooms.length)
   $('#rooms').innerHTML=rooms.map(r=>{
     const lead=minimum(c,r,selected.date)
     const dur=Math.max(lead,selected.duration)
+    const cardExtras=withHot&&r.allowsHot?{hot:1}:{}
     let available=[], estTotal=0
     try{
-      available=slots(c,data.busy,{...selected,room:r.id,duration:dur},data.now)
-      if(available.length)estTotal=Math.min(...available.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:{}}).total))
+      available=slots(c,data.busy,{...selected,room:r.id,duration:dur,extras:cardExtras},data.now)
+      if(available.length)estTotal=Math.min(...available.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:cardExtras}).total))
     }catch{}
     const hasFree=available.length>0
     const next=hasFree?(selected.date<=plusDay(today,1)?when(selected.date,today):shortDate(selected.date))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
-    const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}`:''
+    const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}${cardExtras.hot?' (с чаном)':''}`:''
     return `<article class="card">
       <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
         <img src="${img(r.photo)}" width="1536" height="1024" alt="${esc(r.name)}">
@@ -144,6 +149,30 @@ function renderCards(){
       </div>
     </article>`
   }).join('')
+}
+function compareRooms(){
+  const c=data.config, rooms=c.rooms.filter(r=>r.enabled)
+  const cards=rooms.map(r=>{
+    const lead=minimum(c,r,selected.date), dur=Math.max(lead,selected.duration)
+    const ex=withHot&&r.allowsHot?{hot:1}:{}
+    let avail=[], est=0
+    try{
+      avail=slots(c,data.busy,{...selected,room:r.id,duration:dur,extras:ex},data.now)
+      if(avail.length)est=Math.min(...avail.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:ex}).total))
+    }catch{}
+    return `<article class="cmpCard">
+      <div class="cmpHead"><img src="${img(r.photo)}" alt="${esc(r.name)}"><div><h3>${esc(r.name)}</h3><span class="sub">${esc(r.feature)}</span></div></div>
+      <dl class="cmpSpecs">
+        <div><dt>Вместимость</dt><dd>до ${r.capacity} чел.${r.included<r.capacity?' (вкл. '+r.included+')':''}</dd></div>
+        <div><dt>Будни / Вечер</dt><dd>${rub(r.weekday)} / ${rub(r.eveningRate)} /ч</dd></div>
+        <div><dt>Выходные</dt><dd>${rub(r.weekend)}/ч · от ${r.weekMin} ч</dd></div>
+        <div><dt>Горячий чан</dt><dd>${r.allowsHot?'Да (+'+rub(c.extras[0].price)+')':'Нет'}</dd></div>
+        <div><dt>Расчёт (${hours(dur)})</dt><dd><strong>${est?'от '+rub(est):'Нет окон на дату'}</strong></dd></div>
+      </dl>
+      ${b('choose','Выбрать '+esc(r.name),'solid wide',`data-room="${r.id}"`)}
+    </article>`
+  }).join('')
+  show(titleBar('Сравнение бань')+`<div class="pad flow"><p class="sub">Расчёт на ${dateLabel(selected.date)}, ${guests(selected.people)}${withHot?' · с горячим чаном':''}</p><div class="cmpGrid">${cards}</div></div>`,'compareDialog')
 }
 function goTo(id){close();document.getElementById(id)?.scrollIntoView()}
 function showMenu(){
@@ -194,6 +223,8 @@ onAction(async(act,btn,event)=>{
   if(act==='section')return goTo(value)
   if(act==='prevPic'||act==='nextPic')return gallery(act==='prevPic'?-1:1)
   if(act==='filter'){filter=value;renderCards();return}
+  if(act==='toggleHot'){withHot=!withHot;renderCards();return}
+  if(act==='compare')return compareRooms()
   if(act==='pick')return openPicker(key)
   if(act==='month'){pick.month=addMonth(pick.month,Number(step));drawPicker();return}
   if(act==='day'||act==='hours'){if(act==='day')pick.copy.date=value;else pick.copy.duration=Number(value);return applyPick()}
@@ -206,7 +237,7 @@ onAction(async(act,btn,event)=>{
   if(act==='tour')return openTour(ctx,book)
   if(act==='find')return book.search({...selected},filter)
   if(act==='details')return book.detail(room)
-  if(act==='choose')return book.start(room)
+  if(act==='choose'){const rObj=roomOf(data.config,room);return book.start(room,withHot&&rObj?.allowsHot?{extras:{hot:1}}:{})}
   if(act==='quickSlot')return book.start(room,{date:selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start},'card')
   if(act==='mine')return book.mine()
   if(act==='terms')return book.terms()

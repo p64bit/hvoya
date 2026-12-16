@@ -1,4 +1,4 @@
-import {$,$$,toast} from './ui.mjs'
+import {$,$$,esc,toast} from './ui.mjs'
 import {encodePreset} from './preset.mjs'
 import {initTma,haptic} from './tma.mjs'
 
@@ -14,9 +14,21 @@ const SAMPLES={
   hutor:{n:'Хутор Пар',h:'Сибирская парная и чан на травах',a:'Новосибирск, Заельцовский бор, 3',ph:'+7 (913) 000-00-00',ht:3000,m:'',r1:'Кедровый зал',p1:2600,r2:'Охотничья',p2:2100,r3:'Большой сруб',p3:3800,tour:true}
 }
 
+const BATCH_SAMPLE=[
+  'Бани «Кедр» ; Казань, ул. Лесная, 14 ; +7 917 000-00-01 ; 2800 ; 3500',
+  'Банька у леса ; Екатеринбург, Чусовской тракт, 7 км ; +7 922 000-00-02 ; 3200 ; 4000',
+  'Хутор Пар ; Новосибирск, Заельцовский бор, 3 ; +7 913 000-00-03 ; 2600 ; 3000',
+  'Сосновый берег ; Нижний Новгород, Гребной канал, 12 ; +7 910 000-00-04 ; 3000 ; 3500',
+  'Таёжный сруб ; Самара, 9-я просека, 44 ; +7 927 000-00-05 ; 2400 ; 3000'
+].join('\n')
+
 function currentWebBase(){
   if(location.origin==='https://p64bit.github.io')return new URL('./',location.href).href
   return location.hostname==='127.0.0.1'||location.hostname==='localhost'?new URL('./',location.href).href:PUBLIC_WEB
+}
+
+function makePitch(club,tgLink,webLink){
+  return `Добрый день! Нашёл «${club}» на картах — увидел, что сейчас записаться можно в основном через звонок или переписку.\n\nЯ собрал для вас рабочий пример мини-приложения под ваше название с онлайн-записью, калькулятором стоимости, ИИ-помощником и кабинетом владельца:\n• В Telegram: ${tgLink}\n• По обычной ссылке: ${webLink}\n\nГость сам видит свободные часы и цену до подтверждения, а вы управляете расписанием и тарифами с телефона без программиста. Если интересно, могу перенести на ваши реальные фото и прайс за 3 500 ₽ — посмотрите?`
 }
 
 function update(){
@@ -49,15 +61,92 @@ function update(){
   $('#webUrl').textContent=webLink
   $('#openWeb').href=previewLink
   $('#openOwner').href=ownerLink
-
-  const pitch=`Добрый день! Нашёл «${club}» на картах — увидел, что сейчас записаться можно в основном через звонок или переписку.\n\nЯ собрал для вас рабочий пример мини-приложения под ваше название с онлайн-записью, калькулятором стоимости, ИИ-помощником и кабинетом владельца:\n• В Telegram: ${tgLink}\n• По обычной ссылке: ${webLink}\n\nГость сам видит свободные часы и цену до подтверждения, а вы управляете расписанием и тарифами с телефона без программиста. Если интересно, могу перенести на ваши реальные фото и прайс за 3 500 ₽ — посмотрите?`
-  $('#pitchText').textContent=pitch
+  $('#pitchText').textContent=makePitch(club,tgLink,webLink)
 }
 
 async function copyText(text,label){
   haptic('light')
   try{await navigator.clipboard.writeText(text);toast(label)}
   catch{toast('Выделите и скопируйте текст вручную')}
+}
+
+// Mode switching
+function setMode(batch){
+  $('#tabSingle').classList.toggle('on',!batch)
+  $('#tabBatch').classList.toggle('on',batch)
+  $('#tabSingle').setAttribute('aria-selected',String(!batch))
+  $('#tabBatch').setAttribute('aria-selected',String(batch))
+  $('#singlePane').hidden=batch
+  $('#batchPane').hidden=!batch
+}
+$('#tabSingle').onclick=()=>setMode(false)
+$('#tabBatch').onclick=()=>setMode(true)
+
+// Batch parser & generator
+let batchRows=[]
+function parseBatch(){
+  const lines=$('#batchInput').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+  const webBase=currentWebBase()
+  batchRows=[]
+  for(const line of lines){
+    const parts=line.includes('\t')?line.split('\t'):line.split(';')
+    const n=(parts[0]||'').trim()
+    if(!n||/^название$/i.test(n))continue
+    const a=(parts[1]||'').trim()
+    const ph=(parts[2]||'').trim()
+    const p1=Math.round(Number(String(parts[3]||'').replace(/[^\d]/g,'')))||undefined
+    const ht=Math.round(Number(String(parts[4]||'').replace(/[^\d]/g,'')))||undefined
+    const payload={n,a,ph,p1,p2:p1?Math.max(500,Math.round(p1*0.8/100)*100):undefined,p3:p1?Math.round(p1*1.3/100)*100:undefined,ht}
+    const token=encodePreset(payload)
+    const tgLink=TG_ROOT+BOT+'/app?startapp='+token
+    const webLink=PUBLIC_WEB+'?p='+token
+    const previewLink=webBase+'?p='+token
+    const pitch=makePitch(n,tgLink,webLink)
+    batchRows.push({n,a,ph,p1,ht,token,tgLink,webLink,previewLink,pitch})
+  }
+  $('#downloadBatchCsv').disabled=batchRows.length===0
+  $('#batchSummary').textContent=batchRows.length?`Собрано персональных демо: ${batchRows.length}`:'Вставьте строки выше или нажмите «Загрузить пример (5 бань)».'
+  $('#batchList').innerHTML=batchRows.map((r,idx)=>`<article class="batchItem">
+    <div class="batchHead">
+      <strong>${idx+1}. ${esc(r.n)}</strong>
+      <span class="${r.token.length<=512?'okPill':'badPill'}">TG ${r.token.length}/512</span>
+    </div>
+    <div class="dim">${esc([r.a,r.ph,r.p1?r.p1+' ₽/ч':''].filter(Boolean).join(' · '))}</div>
+    <div class="btnRow">
+      <button type="button" class="solid" data-bcopy="pitch" data-idx="${idx}">Копировать сообщение</button>
+      <button type="button" class="light" data-bcopy="tg" data-idx="${idx}">TG-ссылка</button>
+      <a class="outline" href="${esc(r.previewLink)}" target="_blank" rel="noopener">Открыть демо</a>
+    </div>
+  </article>`).join('')
+}
+
+$('#batchList').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-bcopy]')
+  if(!btn)return
+  const r=batchRows[+btn.dataset.idx]
+  if(!r)return
+  if(btn.dataset.bcopy==='pitch')copyText(r.pitch,'Сообщение для «'+r.n+'» скопировано')
+  else copyText(r.tgLink,'TG-ссылка для «'+r.n+'» скопирована')
+})
+
+$('#loadBatchSample').onclick=()=>{
+  $('#batchInput').value=BATCH_SAMPLE
+  parseBatch()
+  toast('Загружены 5 примеров бань')
+}
+$('#batchInput').addEventListener('input',parseBatch)
+$('#downloadBatchCsv').onclick=()=>{
+  if(!batchRows.length)return
+  const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
+  const lines=[['Название','Адрес','Телефон','Тариф ₽/ч','Telegram Mini App','Веб-ссылка','Первое сообщение'].map(escCsv).join(';')]
+  for(const r of batchRows){
+    lines.push([r.n,r.a,r.ph,r.p1||'',r.tgLink,r.webLink,r.pitch].map(escCsv).join(';'))
+  }
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download='hvoya-batch-demos.csv';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  toast('CSV сохранён ('+batchRows.length+' клубов)')
 }
 
 for(const btn of $$('[data-sample]')){
@@ -82,3 +171,4 @@ $('#copyTg').onclick=()=>copyText($('#tgUrl').textContent,'Telegram-ссылка
 $('#copyWeb').onclick=()=>copyText($('#webUrl').textContent,'Веб-ссылка скопирована')
 $('#copyPitch').onclick=()=>copyText($('#pitchText').textContent,'Сообщение скопировано')
 update()
+parseBatch()

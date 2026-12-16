@@ -343,3 +343,19 @@ footer{background:var(--pine);color:#fff;padding:56px 0 30px}
 .aiChip{border:1px solid #c9d9ce;background:var(--linen);color:var(--forest);border-radius:999px;padding:7px 13px;min-height:36px;font-size:13px;font-weight:510;white-space:nowrap}
 .aiChip:hover{background:var(--soft);border-color:var(--green)}
 @media(max-width:740px){.aiStrip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:9px 11px;margin:-4px 0 18px;-webkit-overflow-scrolling:touch}.aiStrip::-webkit-scrollbar{display:none}.aiChip{flex-shrink:0;padding:7px 12px;font-size:12.5px}}
+
+.filterChips{flex-wrap:wrap}
+.hotChip{display:inline-flex;align-items:center;gap:5px;border-style:dashed}
+.cmpChip{background:#fff;color:var(--forest);font-weight:540}
+.compareDialog{width:min(920px,calc(100% - 28px))}
+.cmpGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cmpCard{background:var(--linen);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cmpHead{display:flex;align-items:center;gap:10px}
+.cmpHead img{width:64px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.cmpHead h3{font-size:20px;line-height:1.1}
+.cmpSpecs{margin:0;display:grid;gap:7px;font-size:13.5px}
+.cmpSpecs>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px solid #e3e9e2;padding-bottom:6px}
+.cmpSpecs dt{color:var(--smoke)}
+.cmpSpecs dd{margin:0;text-align:right;font-weight:500}
+.cmpCard .solid{margin-top:auto;min-height:44px;font-size:14px}
+@media(max-width:820px){.cmpGrid{grid-template-columns:1fr}}

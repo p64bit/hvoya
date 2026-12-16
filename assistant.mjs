@@ -34,6 +34,10 @@ function parse(s,c,today){
   const room=c.rooms.find(r=>s.includes(norm(r.name))||s.includes(norm(r.name).slice(0,Math.max(4,r.name.length-2))))
   if(room)q.room=room.id
   else if(/саун|финск/.test(s)&&c.rooms.find(r=>r.id==='terrace')?.features.some(f=>norm(f).includes('саун')))q.room='terrace'
+  else if(/купел/.test(s)){
+    const plunge=c.rooms.find(r=>r.enabled&&(norm(r.feature).includes('купел')||r.features.some(f=>norm(f).includes('купел'))))
+    if(plunge)q.room=plunge.id
+  }
   else if(/любая|любую|другая|все бани/.test(s))q.room=null
   if(/чан/.test(s))q.hot=!/без\s+(?:горячего\s+)?чан|чан не|не нужен чан/.test(s)
   const str=s.replace(/(\d)\s+(\d{3})(?=\s*(?:р|руб))/g,'$1$2')
@@ -48,6 +52,7 @@ function parse(s,c,today){
     if(word)p=[null,numwords[word[1]]||['','','вдвоем','втроем','вчетвером','впятером','вшестером','всемером','ввосьмером','вдевятером','вдесятером'].indexOf(word[1])]
   }
   if(p)q.people=+p[1]
+  else if(/больш[а-я]*\s+компан|для\s+компан/.test(s))q.people=Math.min(8,maxParty(c))
   const dur=txt.match(/(?:на\s*)?(\d{1,2})\s*ч(?!ел)(?:ас(?:а|ов)?)?(?![а-я])/)
   if(dur&&!/(?:^|\s)(в|с|после|к)\s*$/.test(txt.slice(0,dur.index)))q.duration=+dur[1]
   const budget=txt.match(/(?:до|за|бюджет|не дороже|уложиться в|дешевле)\s*(\d{3,6}|\d+\s*(тыс|к))/)
@@ -120,7 +125,7 @@ export async function answer(data,request,ai){
   const sensitive=/@|https?:|телефон|зовут|почт[ау]/i.test(request.text)||request.text.replace(/\D/g,'').length>=10
   const interpreted=sensitive?{}:await enrich(s,c,now,ai)
   const q={...interpreted,...raw}
-  if(!Object.keys(q).length&&intent!=='slots'&&!/свобод|запис|заброни|попар|еще вариант|позже|пораньше|подешевле/.test(s))return say('Помогу найти свободное время и посчитать стоимость. Например, «Завтра после 18 на четверых с чаном».')
+  if(!Object.keys(q).length&&intent!=='slots'&&!/свобод|запис|заброни|попар|еще вариант|позже|пораньше|подешевле|недорог|дешев|купел|самая больш|больш[а-я]* баня|побольше/.test(s))return say('Помогу найти свободное время и посчитать стоимость. Например, «Завтра после 18 на четверых с чаном».')
   if(q.invalid)return say('Не понял время. Напишите его в формате 18:30.')
   if(q.invalidDuration||q.duration!==undefined&&!integer(q.duration,1,12))return say('Укажите длительность целым числом от 1 до 12 часов. Начать можно в целый час или в половину.')
   const query={date:today,people:2,after:0,before:1440}
@@ -160,7 +165,8 @@ export async function answer(data,request,ai){
     if(Number.isFinite(minDur)&&query.duration<minDur)return say('Минимальный сеанс в этот день составляет '+hours(minDur)+'. Посмотреть варианты?',{query:{...query,duration:minDur},retry:'На '+hours(minDur)})
     return say(reason+' Попробуйте другую дату или измените условия.',{query})
   }
-  if(/подешевле|бюджетн|дешев/.test(s))rows.sort((a,b)=>a.total-b.total||a.start-b.start)
+  if(/подешевле|бюджетн|дешев|недорог|эконом|минимальн[а-я]* цен/.test(s))rows.sort((a,b)=>a.total-b.total||a.start-b.start)
+  else if(/самая больш|побольше|максимальн[а-я]* вмест|для больш/.test(s))rows.sort((a,b)=>(roomOf(c,b.room)?.capacity||0)-(roomOf(c,a.room)?.capacity||0)||a.start-b.start)
   const picks=[...new Map(rows.slice().reverse().map(v=>[v.room,v])).values()].reverse().sort((a,b)=>rows.indexOf(a)-rows.indexOf(b))
   for(const a of rows)if(picks.length<3&&!picks.includes(a))picks.push(a)
   return say('Свободно '+dateLabel(query.date)+', '+guests(query.people)+(query.hot?', с чаном':'')+'.'+textExtras+' '+(query.duration?'':'Для каждой бани взял минимальное время. ')+'Выберите сеанс, чтобы проверить детали.',{query,picks:picks.slice(0,3)})
