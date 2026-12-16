@@ -41,19 +41,23 @@ function login(message=''){
     <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button>
     ${globalThis.__HVOYA_API__?`<button class="light wide" type="button" id="demoQuickLogin">Войти в демо-кабинет в 1 клик</button>`:''}
     <a class="textLink" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
+  let loginBusy=false
   const quick=$('#demoQuickLogin')
   if(quick)quick.onclick=async()=>{
-    changeLabel(quick,'Входим…')
+    if(loginBusy)return
+    loginBusy=true;changeLabel(quick,'Входим…')
     try{await api('login',{password:'hvoya2026'});await refresh()}
     catch(err){formError($('#loginForm'),err.message)}
-    finally{if(quick.isConnected)changeLabel(quick)}
+    finally{loginBusy=false;if(quick.isConnected)changeLabel(quick)}
   }
   $('#loginForm').onsubmit=async e=>{
-    e.preventDefault();const f=e.target,btn=$('[type=submit]',f)
-    changeLabel(btn,'Проверяем…')
+    e.preventDefault()
+    if(loginBusy)return
+    const f=e.target,btn=$('[type=submit]',f)
+    loginBusy=true;changeLabel(btn,'Проверяем…')
     try{await api('login',{password:f.elements.namedItem('password').value});await refresh()}
     catch(err){formError(f,err.message)}
-    finally{changeLabel(btn)}
+    finally{loginBusy=false;if(btn?.isConnected)changeLabel(btn)}
   }
 }
 function header(){
@@ -253,19 +257,21 @@ function openCalendar(){
   show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon))+ ' </div>','ownerCal')
 }
 function submitForm(f,buttonText,fn){
+  let busy=false
   f.onsubmit=async ev=>{
     ev.preventDefault()
     const btn=$('[type=submit]',f)
-    if(btn.disabled)return
+    if(busy||btn?.disabled)return
+    busy=true
     const values=Object.fromEntries(new FormData(f))
-    changeLabel(btn,buttonText)
+    if(btn)changeLabel(btn,buttonText)
     try{
       await fn(values)
     }catch(error){
       if(error.status===401)login('Время входа истекло')
       else if(f.isConnected)formError(f,error.message)
       else toast(error.message)
-    }finally{changeLabel(btn)}
+    }finally{busy=false;if(btn?.isConnected)changeLabel(btn)}
   }
 }
 function writePanel(title,content,submit,back='',attr=''){
@@ -557,19 +563,32 @@ function openQrModal(mode='tg'){
   }
 }
 
+let actionBusy=false
 onAction(async(act,btn)=>{
   const {value,id,room,minute,step}=btn.dataset
-  if(act==='logout'){await api('logout',{});dirty=false;return login()}
+  if(act==='logout'){
+    if(actionBusy)return
+    actionBusy=true
+    try{await api('logout',{});dirty=false;return login()}finally{actionBusy=false}
+  }
   if(act==='tab')return switchTab(value)
   if(act==='discard'){dirty=false;close();return switchTab(value)}
-  if(act==='sync')return refresh()
+  if(act==='sync'){
+    if(actionBusy)return
+    actionBusy=true
+    try{return await refresh()}finally{actionBusy=false}
+  }
   if(act==='exportCsv')return exportCsv()
   if(act==='clearSearch'){searchQuery='';return calendarPage()}
   if(act==='seedDemo'){
-    const res=await api('owner/seed',{date:selected})
-    searchQuery='';scope='all';channelScope='all'
-    await refresh()
-    toast(res.added?'Добавлено записей для примера: '+res.added:'Примерные записи уже есть в расписании')
+    if(actionBusy)return
+    actionBusy=true;changeLabel(btn,'Заполняем…')
+    try{
+      const res=await api('owner/seed',{date:selected})
+      searchQuery='';scope='all';channelScope='all'
+      await refresh()
+      toast(res.added?'Добавлено записей для примера: '+res.added:'Примерные записи уже есть в расписании')
+    }finally{actionBusy=false;if(btn?.isConnected)changeLabel(btn)}
     return
   }
   if(act==='resetDemo'){

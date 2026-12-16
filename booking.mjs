@@ -310,8 +310,14 @@ export function createBooking(ctx){
       }
       const lo=$('#logoutProfile',f)
       if(lo)lo.onclick=()=>{memProfile=null;try{localStorage.removeItem(PROFILE_KEY)}catch{};close();ctx.refresh?.();toast('Профиль очищен')}
+      if(codeSent){
+        const sc=f.elements.namedItem('smsCode')
+        if(sc){sc.focus({preventScroll:true});sc.select?.()}
+      }
+      let submitting=false
       f.onsubmit=ev=>{
         ev.preventDefault()
+        if(submitting)return
         const fd=new FormData(f), name=String(fd.get('name')||'').trim()
         if(!name)return formError(f,'Укажите имя')
         if(mode==='telegram'){
@@ -319,6 +325,7 @@ export function createBooking(ctx){
           if(!tgh)return formError(f,'Укажите @username в Telegram')
           if(!/^tg:\d{5,15}$/i.test(tgh)&&!tgh.startsWith('@'))tgh='@'+tgh.replace(/^https?:\/\/t\.me\//i,'')
           if(!/^tg:\d{5,15}$/i.test(tgh)&&!/^@[a-zA-Z0-9_]{3,32}$/.test(tgh))return formError(f,'Проверьте @username (латиница, от 3 знаков)')
+          submitting=true
           saveProfile({mode:'telegram',name,telegram:tgh,phone:String(fd.get('phone')||'').trim(),verified:true})
           haptic('success');close();ctx.refresh?.();toast('Вход через Telegram выполнен')
           return
@@ -328,6 +335,7 @@ export function createBooking(ctx){
         if(!codeSent){codeSent=true;prof.name=name;prof.phone=phone;haptic('light');draw();toast(demo?'Тестовый код: 4821':'Код отправлен');return}
         const code=String(fd.get('smsCode')||'').trim()
         if(code.length<4)return formError(f,'Введите 4-значный код подтверждения')
+        submitting=true
         saveProfile({mode:'phone',name,phone,telegram:prof.telegram,verified:true})
         haptic('success');close();ctx.refresh?.();toast('Телефон подтверждён')
       }
@@ -488,7 +496,7 @@ export function createBooking(ctx){
       <p>Перед подтверждением вы видите итоговую цену. Оплаты на сайте нет. Бронь появляется в календаре после проверки свободного времени.</p>
       <p>Для записи сохраняются имя, телефон, состав визита и пожелания. Они нужны администратору ${esc(c.name)} для подготовки бани и связи с вами.</p>
       <p>В браузере хранится только ключ для просмотра ваших броней. При очистке данных сайта список может исчезнуть, сама запись останется в календаре.</p>
-      <p>Изменения и отмена через администратора. ${c.phone?`<a href="tel:${c.phone}">${prettyPhone(c.phone)}</a>`:''}</p>
+      <p>Изменения и отмена через администратора. ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}</p>
       ${b(back?'backToCheckout':'close','Понятно','solid')}
     </div>`)
   }
@@ -519,7 +527,7 @@ export function createBooking(ctx){
               ${!x.cancelled&&x.end>now?b('calendarFile',i('calendar',15)+'В календарь','outline',`data-index="${j}"`):''}
             </div>
           </div>`}).join('')}
-          <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${c.phone}">${prettyPhone(c.phone)}</a>`:''}</p>`}
+          <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}</p>`}
       </div>`,'booking')
     $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{lastBooking=list[+btn.dataset.index];downloadCal()}})
     $$('button[data-act=shareMine]',dlg).forEach(btn=>{btn.onclick=()=>{shareBooking(list[+btn.dataset.index])}})
