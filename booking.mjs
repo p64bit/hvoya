@@ -73,7 +73,9 @@ export function createBooking(ctx){
     hideMainButton()
     const c=ctx.data().config,r=roomOf(c,room)
     const image=r.photo
-    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}"><img src="${asset(image)}" alt="${esc(r.name)}"><span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${r.tour?b('tour',i('cube',18)+' Баня в 3D','view3d'):''}</div>
+    const hasClip=['steam','forest','large'].includes(image)&&!globalThis.__HVOYA_PHOTO__?.(image)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+    const clipSrc=hasClip?urlOf('assets/'+image+'.mp4')+(ctx.data()?.version?'?v='+ctx.data().version:''):''
+    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}">${hasClip?`<video autoplay muted loop playsinline poster="${asset(image)}" src="${clipSrc}"></video>`:`<img src="${asset(image)}" alt="${esc(r.name)}">`}<span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}</div>
     <div class="pad flow"><h2 id="modal-title">${esc(r.name)}</h2>
       <p>${esc(r.description)}</p><p class="sub">До ${r.capacity} чел. · В будни от ${r.min} ч, в выходные от ${r.weekMin} ч</p>
       <div class="features">${r.features.map(f=>`<span>${i('check',16)} ${esc(f)}</span>`).join('')}</div>

@@ -7,7 +7,8 @@ import {createChat} from './chat.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
 
 const app=$('#app')
-let data, version, today, pick=null, install=null, lastAnimKey=''
+let data, version, today, pick=null, install=null, lastAnimKey='', motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
+const LIVE_CLIPS=new Set(['steam','forest','large'])
 let sel={room:'',date:'',people:2,duration:2,start:null,extras:{}}
 const ctx={
   data:()=>data,
@@ -20,6 +21,7 @@ const ctx={
 const book=createBooking(ctx)
 const chat=createChat(ctx,book)
 const img=id=>mediaUrl(id,data?.version)
+const liveClip=id=>(LIVE_CLIPS.has(id)&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
 function savedBookingCount(){
@@ -284,7 +286,9 @@ function render(autoPickSlot=false){
 
       <figure class="roomVisual">
         <button type="button" class="roomPhotoBtn" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
-          <img src="${img(r.photo)}" width="1350" height="900" fetchpriority="high" alt="${esc(r.name)}">
+          ${liveClip(r.photo)&&!motionPaused
+            ?`<video class="roomLiveVid" autoplay muted loop playsinline preload="auto" poster="${img(r.photo)}" src="${liveClip(r.photo)}" aria-label="${esc(r.name)}"></video>`
+            :`<img src="${img(r.photo)}" width="960" height="540" fetchpriority="high" alt="${esc(r.name)}">`}
           <span class="roomCap">${i('guests',14)} до ${r.capacity} чел. · от ${minD} ч</span>
           <div class="roomOverlay">
             <div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div>
@@ -292,7 +296,7 @@ function render(autoPickSlot=false){
           </div>
         </button>
         <div class="roomMediaActs">
-          ${r.tour?b('tour',i('cube',15)+'3D','mediaPill accent'):''}
+          ${liveClip(r.photo)?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}
           ${b('details','О бане','mediaPill',`data-room="${r.id}"`)}
         </div>
       </figure>
@@ -396,6 +400,8 @@ function render(autoPickSlot=false){
     if(el){el.classList.add('justPopped');setTimeout(()=>el.classList.remove('justPopped'),280)}
     lastAnimKey=''
   }
+  const rv=$('.roomLiveVid')
+  if(rv&&!motionPaused){rv.muted=true;rv.play().catch(()=>{})}
 }
 
 function goTo(id){close();document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
@@ -506,6 +512,7 @@ onAction(async(act,btn,event)=>{
   if(act==='menu')return showMenu()
   if(act==='tabBook'){haptic('light');window.scrollTo({top:0,behavior:'smooth'});return}
   if(act==='install')return installApp()
+  if(act==='toggleMotion'){haptic('light');motionPaused=!motionPaused;return render(false)}
   if(act==='tour'){haptic('light');return openTour(ctx,book)}
   if(act==='chat'){haptic('light');return chat.open()}
   if(act==='month'&&pick){pick.month=addMonth(pick.month,+step);return drawPicker()}

@@ -278,3 +278,6 @@
 @media(prefers-reduced-motion:reduce){
   .slotCell,.dateCarousel button,.roomVisual img,.durBtn,.exPill,.rTab{animation:none!important;transition:none!important}
 }
+
+.roomPhotoBtn video,.detailHero video{width:100%;height:100%;object-fit:cover;display:block;animation:softReveal .28s var(--ease)}
+.mediaPill.iconPill{width:30px;padding:0;justify-content:center}
