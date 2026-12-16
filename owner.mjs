@@ -382,7 +382,7 @@ function settings(){
       <div class="pair">${field('Название',r.id+'-name',r.name,'text','required maxlength="35"')}${field('Главная особенность',r.id+'-feature',r.feature,'text','required maxlength="40"')}</div>
       ${area('Что ждёт гостей',r.id+'-description',r.description,400)}
       ${area('Особенности, по одной на строку',r.id+'-features',r.features.join('\n'),450)}
-      ${r.id==='lake'?ck('Показывать на главной демонстрационный 3D-макет этой бани','lake-tour',r.tour):''}
+      ${r.id==='lake'?ck('Включить живые видео-обложки залов','lake-tour',r.tour):''}
     </div></details>
   </fieldset>`
   const extraCard=`<fieldset class="roomEdit">

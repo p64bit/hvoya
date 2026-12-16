@@ -16,6 +16,7 @@ const ctx={
   defaults:()=>({date:sel.date,people:sel.people,duration:sel.duration}),
   refresh:()=>load(false),
   pick:openPicker,
+  openPicker,
   goTo,
   tour:()=>import('./tour.mjs').then(m=>m.openTour(ctx,book))
 }
@@ -23,7 +24,7 @@ const book=createBooking(ctx)
 let chatInst=null
 const loadChat=async()=>chatInst||(chatInst=(await import('./chat.mjs')).createChat(ctx,book))
 const img=id=>mediaUrl(id,data?.version)
-const liveClip=id=>(LIVE_CLIPS.has(id)&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
+const liveClip=id=>(LIVE_CLIPS.has(id)&&data?.config?.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
 const savedBookingCount=()=>receiptCount()

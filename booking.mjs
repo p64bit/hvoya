@@ -518,12 +518,12 @@ export function createBooking(ctx){
     if(act==='suitable')return search({date:q.date,people:q.people,duration:q.duration})
     if(act==='smaller'){
       const limit=roomOf(ctx.data().config,q.room).capacity
-      return ctx.openPicker('people',{...q,people:limit},(copy)=>{q=copy;delete q.start;drawForm()},null,{max:limit})
+      return ctx.pick('people',{...q,people:limit},(copy)=>{q=copy;delete q.start;drawForm()},null,{max:limit})
     }
     if(act==='selectDate'){q.date=value;delete q.start;return view==='search'?drawSearch():drawForm()}
     if(act==='param'){
       const searchView=view==='search', c=ctx.data().config,r=roomOf(c,q.room)
-      return ctx.openPicker(keyName,q,(copy)=>{q=copy;delete q.start;return searchView?drawSearch():drawForm()},()=>searchView?drawSearch():drawForm(),r?{max:r.capacity,min:minimum(c,r,q.date)}:{})
+      return ctx.pick(keyName,q,(copy)=>{q=copy;delete q.start;return searchView?drawSearch():drawForm()},()=>searchView?drawSearch():drawForm(),r?{max:r.capacity,min:minimum(c,r,q.date)}:{})
     }
     if(act==='time'){
       haptic('light')
