@@ -53,6 +53,7 @@ function parse(s,c,today){
   }
   if(p)q.people=+p[1]
   else if(/больш[а-я]*\s+компан|для\s+компан/.test(s))q.people=Math.min(8,maxParty(c))
+  if(/на\s+сутк|целы[ехй]\s+сутк|весь\s+день|целый\s+день|на\s+весь\s+день/.test(s)){q.duration=c.close-c.open;q.after=c.open*60;q.before=c.open*60}
   const dur=txt.match(/(?:на\s*)?(\d{1,2})\s*ч(?!ел)(?:ас(?:а|ов)?)?(?![а-я])/)
   if(dur&&!/(?:^|\s)(в|с|после|к)\s*$/.test(txt.slice(0,dur.index)))q.duration=+dur[1]
   const budget=txt.match(/(?:до|за|бюджет|не дороже|уложиться в|дешевле)\s*(\d+(?:[.,]\d+)?\s*(тыс|к)|\d{3,6})/)
@@ -64,7 +65,7 @@ function parse(s,c,today){
     if(h2===0&&h1>12)h2=24
     const duration=(h2*60+m2-h1*60-m1)/60
     if(h1>23||m1>59||h2>24||m2>59||h2*60+m2>1440||duration<=0)q.invalid=true
-    else if(!Number.isInteger(duration)||duration>12)q.invalidDuration=true
+    else if(!Number.isInteger(duration)||duration>24)q.invalidDuration=true
     else{q.duration=duration;q.before=q.after=h1*60+m1}
     return q
   }
@@ -101,7 +102,7 @@ async function enrich(text,c,now,ai){
     if(roomOf(c,answer.room))result.room=answer.room
     if(Number.isFinite(dayOf(answer.date)))result.date=answer.date
     if(typeof answer.hot==='boolean')result.hot=answer.hot
-    for(const [key,min,max] of [['duration',1,12],['people',1,50],['after',0,1439],['before',0,1440],['budget',1,10000000]])if(integer(answer[key],min,max))result[key]=answer[key]
+    for(const [key,min,max] of [['duration',1,24],['people',1,50],['after',0,1439],['before',0,1440],['budget',1,10000000]])if(integer(answer[key],min,max))result[key]=answer[key]
     return result
   }catch{return {}}
 }
@@ -131,7 +132,7 @@ export async function answer(data,request,ai){
   const q={...interpreted,...raw}
   if(!Object.keys(q).length&&intent!=='slots'&&!/свобод|запис|заброни|попар|еще вариант|позже|пораньше|подешевле|недорог|дешев|купел|самая больш|больш[а-я]* баня|побольше/.test(s))return say('Помогу найти свободное время и посчитать стоимость. Например, «Завтра после 18 на четверых с чаном».')
   if(q.invalid)return say('Не понял время. Напишите его в формате 18:30.')
-  if(q.invalidDuration||q.duration!==undefined&&!integer(q.duration,1,12))return say('Укажите длительность целым числом от 1 до 12 часов. Начать можно в целый час или в половину.')
+  if(q.invalidDuration||q.duration!==undefined&&!integer(q.duration,1,24))return say('Укажите длительность целым числом от 1 до 24 часов. Начать можно в целый час или в половину.')
   const query={date:today,people:2,after:0,before:1440}
   if(!request.reset&&prev&&typeof prev==='object'){
     if(dayOf(prev.date)>=dayOf(today))query.date=prev.date
@@ -139,7 +140,7 @@ export async function answer(data,request,ai){
     if(prev.hot===true)query.hot=true
     if(/любой бюджет|без огранич/.test(s))q.budget=undefined
     for(const e of c.extras)if(e.id!=='hot'&&integer(prev[e.id],1,e.max))query[e.id]=prev[e.id]
-    for(const [k,min,max] of [['people',1,50],['duration',1,12],['budget',1,1000000],['after',0,1440],['before',0,1440]])if(integer(prev[k],min,max))query[k]=prev[k]
+    for(const [k,min,max] of [['people',1,50],['duration',1,24],['budget',1,1000000],['after',0,1440],['before',0,1440]])if(integer(prev[k],min,max))query[k]=prev[k]
   }
   Object.assign(query,q)
   if(/попозже|позднее|позже/.test(s)&&q.after===undefined){query.after=Math.min(Math.max(query.after,c.open*60)+30,1410);query.before=1440}

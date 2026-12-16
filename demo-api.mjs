@@ -339,7 +339,7 @@ async function handleApi(route,data){
     ensure(new Set(cfg.rooms.map(r=>String(r.name||'').trim().toLowerCase())).size===cfg.rooms.length,'Названия бань должны отличаться')
     for(const r of cfg.rooms){
       ensure(integer(r.capacity,1,50)&&integer(r.included,1,r.capacity),'Проверьте вместимость и число включённых гостей')
-      ensure(integer(r.min,1,Math.min(12,cfg.close-cfg.open))&&integer(r.weekMin,1,Math.min(12,cfg.close-cfg.open)),'Проверьте минимум часов')
+      ensure(integer(r.min,1,cfg.close-cfg.open)&&integer(r.weekMin,1,cfg.close-cfg.open),'Проверьте минимум часов')
       ensure(integer(r.weekday,1,1000000)&&integer(r.eveningRate,1,1000000)&&integer(r.weekend,1,1000000),'Проверьте тарифы бань')
     }
     if(cfg.promo?.enabled){

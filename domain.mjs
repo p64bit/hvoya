@@ -39,7 +39,8 @@ export function prepare(c,choice,now,{staff=false}={}){
   ensure(!c.closedDays.includes(weekDay(date)),'В этот день выходной')
   ensure(integer(people,1,r.capacity),'Баня рассчитана максимум на '+r.capacity+' чел.')
   const min=minimum(c,r,date)
-  ensure(integer(duration,min,Math.min(12,c.close-c.open)),'Для этой бани выберите от '+min+' до '+Math.min(12,c.close-c.open)+' ч')
+  const max=c.close-c.open
+  ensure(integer(duration,min,max),'Для этой бани выберите от '+min+' до '+max+' ч')
   ensure(extras!==null&&typeof extras==='object'&&!Array.isArray(extras),'Проверьте услуги')
   const add={}
   for(const [id,n] of Object.entries(extras)){

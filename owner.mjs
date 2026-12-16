@@ -347,7 +347,7 @@ function addVisit(id=scope,start,change=null){
     const min=minimum(c,r,date)
     if(!change){
       const dur=+inp('duration').value||min,ppl=+inp('people').value||2
-      inp('duration').innerHTML=range(min,Math.min(12,c.close-c.open)).map(h=>option(h,hours(h),h===Math.max(min,dur))).join('')
+      inp('duration').innerHTML=range(min,c.close-c.open).map(h=>option(h,hours(h)+(h===24?' (сутки)':''),h===Math.max(min,dur))).join('')
       inp('people').innerHTML=range(1,r.capacity).map(k=>option(k,guests(k),k===Math.min(r.capacity,ppl))).join('')
       const hotEl=inp('extra-hot')
       if(hotEl){hotEl.disabled=!r.allowsHot;if(!r.allowsHot)hotEl.checked=false}
@@ -391,8 +391,8 @@ function settings(){
       ${num('Включено гостей',r.id+'-included',r.included,1,50)}
       ${num('Вместимость',r.id+'-capacity',r.capacity,1,50)}
       ${num('Доп. гость, ₽ за визит',r.id+'-extraGuest',r.extraGuest)}
-      ${num('Мин. часов в будни',r.id+'-min',r.min,1,12)}
-      ${num('Мин. в выходные, ч',r.id+'-weekMin',r.weekMin,1,12)}
+      ${num('Мин. часов в будни',r.id+'-min',r.min,1,24)}
+      ${num('Мин. в выходные, ч',r.id+'-weekMin',r.weekMin,1,24)}
       ${ck('Можно добавить чан',r.id+'-allowsHot',r.allowsHot)}
     </div>
     <details class="describe"><summary>Название и описание</summary><div class="flow">

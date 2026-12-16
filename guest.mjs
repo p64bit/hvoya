@@ -79,7 +79,7 @@ function busyFromBlocks(r,date,blocks){
 }
 
 function isBlockValid(r,date,start,dur,otherBlocks=[]){
-  const c=data.config, minD=minimum(c,r,date), maxD=Math.min(10,c.close-c.open)
+  const c=data.config, minD=minimum(c,r,date), maxD=(c.close-c.open)
   if(dur<minD||dur>maxD)return false
   return validStartsFor(r,date,dur,busyFromBlocks(r,date,otherBlocks)).includes(start)
 }
@@ -127,7 +127,7 @@ function clampSelection(autoPickSlot=true){
     }
   }
   sel.people=Math.max(1,Math.min(sel.people,r.capacity))
-  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
+  const minD=minimum(c,r,sel.date), maxD=(c.close-c.open)
   sel.duration=Math.max(minD,Math.min(sel.duration,maxD))
   if(!r.allowsHot)delete sel.extras.hot
 
@@ -195,7 +195,7 @@ function findNextFreeDate(r,fromDate,dur){
 }
 
 function canExtendHour(r,m){
-  const c=data.config, maxD=Math.min(10,c.close-c.open)
+  const c=data.config, maxD=(c.close-c.open)
   const rightIdx=sel.blocks.findIndex(b=>b.start+b.duration*60===m)
   const leftIdx=sel.blocks.findIndex(b=>b.start-60===m)
   if(rightIdx>=0&&leftIdx>=0){
@@ -214,13 +214,63 @@ function canExtendHour(r,m){
   return false
 }
 
-function findNewBlockForHour(r,m){
+function findNewBlockForHour(r,m,otherBlocks=sel.blocks){
   const c=data.config, minD=minimum(c,r,sel.date)
-  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,sel.blocks))
+  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,otherBlocks))
   if(availMin.includes(m))return {start:m,duration:minD}
   const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
   if(covering.length)return {start:covering[covering.length-1],duration:minD}
   return null
+}
+
+function blocksToHourSet(blocks){
+  const s=new Set()
+  for(const blk of blocks){
+    for(let k=0;k<blk.duration;k++)s.add(blk.start+k*60)
+  }
+  return s
+}
+
+function blocksEqual(a,b){
+  if(a.length!==b.length)return false
+  for(let k=0;k<a.length;k++){
+    if(a[k].start!==b[k].start||a[k].duration!==b[k].duration)return false
+  }
+  return true
+}
+
+function normalizeHoursToBlocks(r,date,hourSet,{autoExpandMin=false}={}){
+  const c=data.config, minD=minimum(c,r,date), maxD=c.close-c.open
+  const sorted=[...hourSet].filter(m=>m>=c.open*60&&m<c.close*60&&!hourBlockKind(r,date,m)).sort((a,b)=>a-b)
+  const runs=[]
+  for(const m of sorted){
+    const last=runs[runs.length-1]
+    if(last&&last.start+last.duration*60===m&&last.duration<maxD)last.duration+=1
+    else runs.push({start:m,duration:1})
+  }
+  const valid=[]
+  for(const run of runs){
+    let s=run.start, d=run.duration
+    if(d>=minD){
+      while(d>=minD&&!isBlockValid(r,date,s,d,valid))d-=1
+      if(d>=minD){valid.push({start:s,duration:d});continue}
+    }
+    if(autoExpandMin){
+      const expanded=findNewBlockForHour(r,run.start,valid)
+      if(expanded)valid.push(expanded)
+    }
+  }
+  valid.sort((a,b)=>a.start-b.start)
+  return valid
+}
+
+function computeAllDayBlocks(r,date){
+  const c=data.config, allFree=new Set()
+  for(let h=c.open;h<c.close;h++){
+    const m=h*60
+    if(!hourBlockKind(r,date,m))allFree.add(m)
+  }
+  return normalizeHoursToBlocks(r,date,allFree,{autoExpandMin:false})
 }
 
 function renderCinemaScheduleHTML(r,avail){
@@ -295,18 +345,25 @@ function renderCinemaScheduleHTML(r,avail){
     bottomBox=`<div class="emptySlots"><span>На ${dateLabel(sel.date)} нет окна на ${hours(sel.duration)}.</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
   }
 
+  const allDay=computeAllDayBlocks(r,sel.date)
+  const allDayHours=allDay.reduce((s,x)=>s+x.duration,0)
+  const allDayOn=allDay.length>0&&blocksEqual(sel.blocks,allDay)
+  const isFull24=(c.close-c.open)===24&&allDay.length===1&&allDay[0].duration===24
+  const allDayLbl=allDayOn?'Снять всё':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
+
   return `<div class="schedHead">
     <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
-    <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
+    ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
   </div>
-  <div class="schedGrid" role="group" aria-label="Выбор часов как в кинотеатре">${cells}</div>
+  <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
+  <div class="schedGrid" role="group" aria-label="Выбор часов: нажмите или проведите пальцем">${cells}</div>
   ${bottomBox}
-  <p class="cinemaHint">${sel.blocks.length?'Тап по свободному добавит час или новый интервал · по выбранному · уберёт':'Нажмите на любой свободный час, чтобы выбрать сеанс от '+minD+' ч'}</p>`
+  <p class="cinemaHint">${sel.blocks.length?'Проведите пальцем по часам, чтобы добавить или убрать сразу много':'Нажмите или проведите пальцем по свободным часам (от '+minD+' ч)'}</p>`
 }
 
 function handleCinemaTap(m){
   const c=data.config, r=activeRoom()
-  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
+  const minD=minimum(c,r,sel.date), maxD=(c.close-c.open)
   haptic('light')
 
   // 1. Tapping an ALREADY SELECTED hour ALWAYS removes (never jumps/adds!)
@@ -484,7 +541,124 @@ function mountShell(){
   </nav>`
   bindRoomSwipe()
   bindKeyboardNav()
+  bindGridDrag()
 }
+let dragSuppressClick=0
+function bindGridDrag(){
+  const host=$('#schedBody')
+  if(!host)return
+  let drag=null
+
+  function computeSweep(r,baseBlocks,startM,curM,mode,commit=false){
+    const hs=blocksToHourSet(baseBlocks)
+    const lo=Math.min(startM,curM), hi=Math.max(startM,curM)
+    for(let m=lo;m<=hi;m+=60){
+      if(mode==='add'){
+        if(!hourBlockKind(r,sel.date,m))hs.add(m)
+      }else{
+        hs.delete(m)
+      }
+    }
+    const validBlocks=normalizeHoursToBlocks(r,sel.date,hs,{autoExpandMin:commit&&mode==='add'})
+    const visualHours=commit?blocksToHourSet(validBlocks):new Set([...blocksToHourSet(validBlocks),...(mode==='add'?[...hs]:[])])
+    return {blocks:validBlocks,visualHours}
+  }
+
+  function applyLivePreview(r,blocks,visualHours){
+    const grid=$('.schedGrid',host)
+    if(grid)grid.classList.add('isDragging')
+    for(const cell of $$('.slotCell[data-value]',host)){
+      const m=+cell.dataset.value
+      const on=visualHours.has(m)
+      cell.classList.toggle('isPicked',on)
+      cell.classList.toggle('isDragPreview',on)
+    }
+    const sum=summarizeBlocks(data.config,r,blocks)
+    const pWrap=$('#pickedWrap'), pTag=$('#pickedTag')
+    if(pWrap)pWrap.hidden=!sum
+    if(pTag&&sum)pTag.textContent=sum.tag
+    const scSpan=$('#stickyCheckout .scMeta span'), scB=$('#stickyCheckout .scMeta b')
+    if(scSpan)scSpan.textContent=sum?`${shortDate(sel.date)} · ${sum.short}`:'Выберите часы выше'
+    if(scB)scB.textContent=sum?rub(sum.total):'0 ₽'
+    const dDim=$('#deskBookBar .dim'), dStrong=$('#deskBookBar strong')
+    if(dDim)dDim.textContent=sum?`${r.name} · ${shortDate(sel.date)}, ${sum.short}`:'Выберите свободные часы'
+    if(dStrong)dStrong.textContent=sum?rub(sum.total):'Часы не выбраны'
+  }
+
+  function cellAtPoint(x,y){
+    const el=document.elementFromPoint(x,y)
+    return el?.closest?.('.slotCell[data-value]')||null
+  }
+
+  function onMove(e){
+    if(!drag||e.pointerId!==drag.pointerId)return
+    const cell=cellAtPoint(e.clientX,e.clientY)
+    const curM=cell?+cell.dataset.value:drag.lastM
+    const dist=Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)
+    if(!drag.moved&&(curM!==drag.startM||dist>=12)){
+      drag.moved=true
+    }
+    if(!drag.moved)return
+    if(e.cancelable)e.preventDefault()
+    if(curM===drag.lastM&&drag.previewApplied)return
+    if(curM!==drag.lastM)haptic('light')
+    drag.lastM=curM
+    drag.previewApplied=true
+    const r=activeRoom()
+    if(!r)return
+    const res=computeSweep(r,drag.baseBlocks,drag.startM,curM,drag.mode,false)
+    applyLivePreview(r,res.blocks,res.visualHours)
+  }
+
+  function finish(e,cancelled=false){
+    if(!drag||e.pointerId!==drag.pointerId)return
+    const state=drag
+    drag=null
+    window.removeEventListener('pointermove',onMove)
+    window.removeEventListener('pointerup',onUp)
+    window.removeEventListener('pointercancel',onCancel)
+    const grid=$('.schedGrid',host)
+    if(grid)grid.classList.remove('isDragging')
+    if(cancelled){
+      if(state.moved)updateUI(false)
+      return
+    }
+    if(!state.moved)return
+    dragSuppressClick=Date.now()+400
+    const r=activeRoom()
+    if(!r)return
+    const res=computeSweep(r,state.baseBlocks,state.startM,state.lastM,state.mode,true)
+    sel.blocks=res.blocks
+    sel.cleared=!sel.blocks.length
+    syncPrimaryFromBlocks()
+    updateUI(false)
+  }
+  const onUp=e=>finish(e,false)
+  const onCancel=e=>finish(e,true)
+
+  host.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return
+    const cell=e.target.closest('.slotCell[data-value]')
+    if(!cell||cell.disabled)return
+    const startM=+cell.dataset.value
+    const alreadyOn=sel.blocks.some(b=>startM>=b.start&&startM<b.start+b.duration*60)
+    drag={
+      pointerId:e.pointerId,
+      startM,
+      lastM:startM,
+      mode:alreadyOn?'remove':'add',
+      moved:false,
+      previewApplied:false,
+      startX:e.clientX,
+      startY:e.clientY,
+      baseBlocks:sel.blocks.map(b=>({...b}))
+    }
+    window.addEventListener('pointermove',onMove,{passive:false})
+    window.addEventListener('pointerup',onUp)
+    window.addEventListener('pointercancel',onCancel)
+  })
+}
+
 let swipeSuppressClick=0
 function stepRoom(dir){
   const rooms=data?.config?.rooms?.filter(r=>r.enabled)||[]
@@ -616,11 +790,11 @@ function syncRoomMedia(r,minD){
   }
 }
 
-function summarizeBlocks(c,r){
-  if(!sel.blocks.length)return null
+function summarizeBlocks(c,r,list=sel.blocks){
+  if(!list.length)return null
   let total=0, totalH=0
   const spans=[]
-  sel.blocks.forEach((blk,idx)=>{
+  list.forEach((blk,idx)=>{
     const qBill=quote(c,{room:r.id,date:sel.date,start:blk.start,people:sel.people,duration:blk.duration,extras:idx===0?sel.extras:{}})
     total+=qBill.total
     totalH+=blk.duration
@@ -629,8 +803,8 @@ function summarizeBlocks(c,r){
   return {
     total,
     totalH,
-    count:sel.blocks.length,
-    tag:sel.blocks.length===1?`${spans[0]} · ${hours(totalH)}`:`${sel.blocks.length} ${plural(sel.blocks.length,'сеанс','сеанса','сеансов')} · ${hours(totalH)}`,
+    count:list.length,
+    tag:list.length===1?`${spans[0]} · ${hours(totalH)}`:`${list.length} ${plural(list.length,'сеанс','сеанса','сеансов')} · ${hours(totalH)}`,
     short:spans.join(' + ')
   }
 }
@@ -640,7 +814,7 @@ function updateUI(autoPickSlot=false){
   const c=data.config, rooms=c.rooms.filter(r=>r.enabled), r=activeRoom()
   if(!r)return
   const avail=clampSelection(autoPickSlot)
-  const minD=minimum(c,r,sel.date), maxD=Math.min(10,c.close-c.open)
+  const minD=minimum(c,r,sel.date), maxD=(c.close-c.open)
   // STRICTLY 5 PILLS ON 1 ROW -> ZERO VERTICAL LAYOUT JUMP!
   const lastDurPill=sel.duration>6?sel.duration:6
   const durOpts=[2,3,4,5,lastDurPill].filter(h=>h<=maxD)
@@ -755,7 +929,7 @@ function drawPicker(){
   }
   if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong><div class="stepper">${iconBtn('step','minus','Меньше','',`data-delta="-1" ${copy.people<=1?'disabled':''}`)}<b>${copy.people}</b>${iconBtn('step','plus','Больше','',`data-delta="1" ${copy.people>=(limits.max||maxParty(c))?'disabled':''}`)}</div></div>${b('pickDone','Готово','solid wide')}</div>`
   if(key==='duration'){
-    const lo=limits.min||Math.min(...c.rooms.filter(r=>r.enabled).map(r=>minimum(c,r,copy.date))), hi=Math.min(12,c.close-c.open)
+    const lo=limits.min||Math.min(...c.rooms.filter(r=>r.enabled).map(r=>minimum(c,r,copy.date))), hi=(c.close-c.open)
     const list=Array.from({length:hi-lo+1},(_,k)=>lo+k)
     body=`<div class="flow"><div class="chips">${list.map(h=>b('setHours',hours(h),copy.duration===h?'on':'',`data-value="${h}" aria-pressed="${copy.duration===h}"`)).join('')}</div></div>`
   }
@@ -837,7 +1011,20 @@ onAction(async(act,btn,event)=>{
     }
     return updateUI(true)
   }
-  if(act==='cinemaTap')return handleCinemaTap(+value)
+  if(act==='cinemaTap'){if(Date.now()<dragSuppressClick)return;return handleCinemaTap(+value)}
+  if(act==='pickAllDay'){
+    haptic('light')
+    const r=activeRoom()
+    const allDay=computeAllDayBlocks(r,sel.date)
+    if(!allDay.length)return
+    if(blocksEqual(sel.blocks,allDay)){
+      sel.blocks=[]; sel.start=null; sel.cleared=true
+    }else{
+      sel.blocks=allDay; sel.cleared=false
+      syncPrimaryFromBlocks()
+    }
+    return updateUI(false)
+  }
   if(act==='clearBlocks'){haptic('light');sel.blocks=[];sel.start=null;sel.cleared=true;return updateUI(false)}
   if(act==='guestsStep'){
     haptic('light')
