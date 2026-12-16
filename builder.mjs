@@ -1,4 +1,4 @@
-import {$,$$,esc,toast,show,titleBar,dlg} from './ui.mjs'
+import {$,$$,esc,toast,copyText as uiCopyText,show,titleBar,dlg} from './ui.mjs'
 import {qrSvg} from './qr.mjs'
 import {encodePreset} from './preset.mjs'
 import {initTma,haptic,currentTheme,toggleTheme,onThemeChange} from './tma.mjs'
@@ -115,8 +115,7 @@ function schedulePreview(url,immediate=false){
 
 async function copyText(text,label){
   haptic('light')
-  try{await navigator.clipboard.writeText(text);toast(label)}
-  catch{toast('Выделите и скопируйте текст вручную')}
+  return uiCopyText(text,label,'Выделите и скопируйте текст вручную')
 }
 
 // Mode switching

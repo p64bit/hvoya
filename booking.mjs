@@ -1,4 +1,4 @@
-import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
+import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
@@ -488,7 +488,7 @@ export function createBooking(ctx){
     const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}${c.address?'\nАдрес: '+c.address:''}`
     haptic('light')
     if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
-    return navigator.clipboard?.writeText(text).then(()=>toast('Карточка брони скопирована')).catch(()=>toast('Номер брони: '+x.id))
+    return copyText(text,'Карточка брони скопирована','Номер брони: '+x.id)
   }
   async function mine(){
     hideMainButton()
@@ -585,7 +585,7 @@ export function createBooking(ctx){
     if(act==='shareTicket'&&lastBooking)return shareBooking(lastBooking)
     if(act==='copyId'&&value){
       haptic('light')
-      return navigator.clipboard?.writeText(value).then(()=>toast('Номер брони скопирован: '+value)).catch(()=>toast('Номер брони: '+value))
+      return copyText(value,'Номер брони скопирован: '+value,'Номер брони: '+value)
     }
     if(act==='applyPromo'||act==='quickPromo'){
       const code=act==='quickPromo'?value:($('#promoInput')?.value||'')
@@ -621,7 +621,7 @@ export function createBooking(ctx){
     }
     if(act==='copyAddr'){
       const addr=ctx.data().config.address
-      return navigator.clipboard?.writeText(addr).then(()=>toast('Адрес скопирован')).catch(()=>toast(addr))
+      return copyText(addr,'Адрес скопирован',addr)
     }
     if(act==='toBaths')return ctx.goTo('baths')
   }

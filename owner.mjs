@@ -1,4 +1,4 @@
-import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
+import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange} from './tma.mjs'
@@ -601,11 +601,11 @@ onAction(async(act,btn)=>{
   if(act==='copyClubTg'||act==='copyClubWeb'){
     const {tg,web}=clubLinks()
     const link=act==='copyClubTg'?tg:web
-    return navigator.clipboard?.writeText(link).then(()=>toast(act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована')).catch(()=>toast(link))
+    return copyText(link,act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована',link)
   }
   if(act==='copyGuestLink'){
     const link=new URL(pageHref(),location.href).href
-    return navigator.clipboard?.writeText(link).then(()=>toast('Ссылка для гостей скопирована')).catch(()=>toast(link))
+    return copyText(link,'Ссылка для гостей скопирована',link)
   }
   if(act==='view'){view=value;return calendarPage()}
   if(act==='calendar'){month=selected;return openCalendar()}

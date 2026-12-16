@@ -122,3 +122,29 @@ export function changeLabel(btn,s){
   if(s){btn.dataset.prior=btn.innerHTML;btn.disabled=true;btn.textContent=s}
   else if(btn.dataset.prior){btn.innerHTML=btn.dataset.prior;btn.disabled=false;delete btn.dataset.prior}
 }
+
+export async function copyText(text,okMsg='Скопировано',fallbackMsg=''){
+  const str=String(text??'')
+  if(!str)return false
+  let ok=false
+  if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(str);ok=true}catch{}
+  }
+  if(!ok){
+    try{
+      const ta=document.createElement('textarea')
+      ta.value=str
+      ta.setAttribute('readonly','')
+      ta.style.cssText='position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none'
+      const host=dlg?.open?dlg:document.body
+      host.appendChild(ta)
+      ta.focus({preventScroll:true})
+      ta.select()
+      ta.setSelectionRange(0,str.length)
+      ok=document.execCommand('copy')
+      ta.remove()
+    }catch{}
+  }
+  toast(ok?okMsg:(fallbackMsg||str))
+  return ok
+}
