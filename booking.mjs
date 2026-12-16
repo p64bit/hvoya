@@ -3,7 +3,6 @@ import {icon as i} from './icons.mjs'
 import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone} from './tma.mjs'
 
-const asset=id=>mediaUrl(id,ctx.data()?.version)
 const cache='hvoya-receipts:v1'
 const initial=()=>({name:tmaUser().name||'',phone:'',note:'',consent:false})
 const keep=key=>{try{localStorage.setItem(cache,JSON.stringify([key,...stored().filter(k=>k!==key)].slice(0,50)));return true}catch{return false}}
@@ -16,6 +15,7 @@ ${row('Будни после '+hhmm(c.evening*60),rub(r.eveningRate)+'/ч')}
 ${row('Выходные и праздники',rub(r.weekend)+'/ч')}
 ${r.extraGuest&&r.capacity>r.included?row('Сверх '+r.included+' гостей','+'+rub(r.extraGuest)+'/чел.') :''}</div>`
 export function createBooking(ctx){
+  const asset=id=>mediaUrl(id,ctx.data()?.version)
   let q, ticket, view, draft=initial(), key, lastBooking, fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
   function details(room){
     const c=ctx.data().config,r=roomOf(c,room)
