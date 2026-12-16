@@ -419,3 +419,5 @@ footer{background:var(--pine);color:#fff;padding:56px 0 30px}
 @media(max-width:860px){.revGrid{grid-template-columns:1fr}.reviewsSec{padding:48px 0 56px}}
 
 @media(max-width:740px){.topBar .brand{flex:1 1 auto;min-width:0;max-width:none;justify-content:flex-start;overflow:hidden;font-size:24px}.topBar .topTools{flex-shrink:0}}
+
+.qsLabel{font-size:12.5px;color:var(--smoke);font-weight:500;margin-right:2px;align-self:center}

@@ -189,7 +189,7 @@ function renderCards(){
       <div class="cardText">
         <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
         <p>${esc(r.feature)} · от ${lead} ч${estLine}</p>
-        ${hasFree?`<div class="quickSlots" aria-label="Ближайшие окна">${[...new Set([available[0],available[Math.floor(available.length/2)],available[available.length-1]].filter(x=>x!==undefined))].slice(0,3).map(st=>b('quickSlot',hhmm(st),'qSlot',`data-room="${r.id}" data-start="${st}" data-dur="${dur}"`)).join('')}</div>`:''}
+        ${hasFree?`<div class="quickSlots" role="group" aria-label="Ближайшие окна · ${esc(r.name)}"><span class="qsLabel">${esc(slotDate<=plusDay(today,1)?when(slotDate,today):shortDate(slotDate))}:</span>${[...new Set([available[0],available[Math.floor(available.length/2)],available[available.length-1]].filter(x=>x!==undefined))].slice(0,3).map(st=>b('quickSlot',hhmm(st),'qSlot',`data-room="${r.id}" data-date="${slotDate}" data-start="${st}" data-dur="${Math.max(minimum(c,r,slotDate),selected.duration)}"`)).join('')}</div>`:''}
         <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}" data-value="${slotDate}"`)}<span class="availTag ${hasFree?'isFree':''}">${hasFree?'<i class="liveDot" aria-hidden="true"></i>':''}${esc(next)}</span></div>
       </div>
     </article>`
@@ -303,7 +303,7 @@ onAction(async(act,btn,event)=>{
   if(act==='find')return book.search({...selected},filter)
   if(act==='details')return book.detail(room)
   if(act==='choose'){const rObj=roomOf(data.config,room);const opts={};if(value)opts.date=value;if(withHot&&rObj?.allowsHot)opts.extras={hot:1};return book.start(room,opts)}
-  if(act==='quickSlot')return book.start(room,{date:selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start},'card')
+  if(act==='quickSlot'){const rObj=roomOf(data.config,room);const opts={date:btn.dataset.date||selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start};if(withHot&&rObj?.allowsHot)opts.extras={hot:1};return book.start(room,opts,'card')}
   if(act==='mine')return book.mine()
   if(act==='terms')return book.terms()
   if(act.startsWith('chat'))return chat.click(act,btn)
