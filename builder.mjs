@@ -130,22 +130,42 @@ function setMode(batch){
 $('#tabSingle').onclick=()=>setMode(false)
 $('#tabBatch').onclick=()=>setMode(true)
 
-// Batch parser & generator
-let batchRows=[]
+// Batch parser & generator (debounced + progressive DOM rendering for 100-500+ rows)
+const BATCH_PAGE=30
+let batchRows=[], batchVisible=BATCH_PAGE, batchTimer=null
+const cleanCell=s=>String(s??'').replace(/^\uFEFF/,'').trim().replace(/^"(.*)"$/,'$1').replaceAll('""','"').trim()
+function renderBatchList(){
+  const slice=batchRows.slice(0,batchVisible)
+  const rem=batchRows.length-slice.length
+  $('#batchList').innerHTML=slice.map((r,idx)=>`<article class="batchItem ${r.dupReason?'isDup':''}">
+    <div class="batchHead">
+      <strong>${idx+1}. ${esc(r.n)}</strong>
+      <div class="inline">${r.dupReason?`<span class="dupPill">Дубль ${r.dupReason}</span>`:''}<span class="${r.token.length<=512?'okPill':'badPill'}">TG ${r.token.length}/512</span></div>
+    </div>
+    <div class="dim">${esc([r.a,r.ph,r.p1?r.p1+' ₽/ч':''].filter(Boolean).join(' · '))}</div>
+    <div class="btnRow">
+      <button type="button" class="solid" data-bcopy="pitch" data-idx="${idx}">Копировать сообщение</button>
+      <button type="button" class="light" data-bcopy="tg" data-idx="${idx}">TG-ссылка</button>
+      <a class="outline" href="${esc(r.previewLink)}" target="_blank" rel="noopener">Открыть демо</a>
+    </div>
+  </article>`).join('')+(rem>0?`<button type="button" class="outline wide" data-bmore="1">Показать ещё ${Math.min(BATCH_PAGE,rem)} (осталось ${rem})</button>`:'')
+}
 function parseBatch(){
-  const lines=$('#batchInput').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+  clearTimeout(batchTimer)
+  const lines=$('#batchInput').value.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
   const webBase=currentWebBase()
   const seenNames=new Set(), seenPhones=new Set()
   batchRows=[]
+  batchVisible=BATCH_PAGE
   let dupCount=0
   for(const line of lines){
     const parts=line.includes('\t')?line.split('\t'):line.split(';')
-    const n=(parts[0]||'').trim()
+    const n=cleanCell(parts[0])
     if(!n||/^название$/i.test(n))continue
-    const a=(parts[1]||'').trim()
-    const ph=(parts[2]||'').trim()
-    const p1=Math.round(Number(String(parts[3]||'').replace(/[^\d]/g,'')))||undefined
-    const ht=Math.round(Number(String(parts[4]||'').replace(/[^\d]/g,'')))||undefined
+    const a=cleanCell(parts[1])
+    const ph=cleanCell(parts[2])
+    const p1=Math.round(Number(cleanCell(parts[3]).replace(/[^\d]/g,'')))||undefined
+    const ht=Math.round(Number(cleanCell(parts[4]).replace(/[^\d]/g,'')))||undefined
     const normName=n.toLowerCase().replace(/[^a-zа-яё0-9]/gi,'')
     const normPhone=ph.replace(/\D/g,'').slice(-10)
     const dupReason=(normName&&seenNames.has(normName))?'по названию':(normPhone.length===10&&seenPhones.has(normPhone))?'по телефону':''
@@ -167,18 +187,11 @@ function parseBatch(){
   $('#batchSummary').textContent=batchRows.length
     ?`Всего строк: ${batchRows.length} · Уникальных: ${uniqueCount}${dupCount?' · Дублей: '+dupCount:''}`
     :'Вставьте строки выше или нажмите «Загрузить пример (5 бань)».'
-  $('#batchList').innerHTML=batchRows.map((r,idx)=>`<article class="batchItem ${r.dupReason?'isDup':''}">
-    <div class="batchHead">
-      <strong>${idx+1}. ${esc(r.n)}</strong>
-      <div class="inline">${r.dupReason?`<span class="dupPill">Дубль ${r.dupReason}</span>`:''}<span class="${r.token.length<=512?'okPill':'badPill'}">TG ${r.token.length}/512</span></div>
-    </div>
-    <div class="dim">${esc([r.a,r.ph,r.p1?r.p1+' ₽/ч':''].filter(Boolean).join(' · '))}</div>
-    <div class="btnRow">
-      <button type="button" class="solid" data-bcopy="pitch" data-idx="${idx}">Копировать сообщение</button>
-      <button type="button" class="light" data-bcopy="tg" data-idx="${idx}">TG-ссылка</button>
-      <a class="outline" href="${esc(r.previewLink)}" target="_blank" rel="noopener">Открыть демо</a>
-    </div>
-  </article>`).join('')
+  renderBatchList()
+}
+function scheduleBatch(){
+  clearTimeout(batchTimer)
+  batchTimer=setTimeout(parseBatch,160)
 }
 if($('#dedupeBatch'))$('#dedupeBatch').onclick=()=>{
   const uniqueLines=batchRows.filter(r=>!r.dupReason).map(r=>r.line)
@@ -189,6 +202,11 @@ if($('#dedupeBatch'))$('#dedupeBatch').onclick=()=>{
 }
 
 $('#batchList').addEventListener('click',e=>{
+  if(e.target.closest('[data-bmore]')){
+    batchVisible+=BATCH_PAGE
+    renderBatchList()
+    return
+  }
   const btn=e.target.closest('[data-bcopy]')
   if(!btn)return
   const r=batchRows[+btn.dataset.idx]
@@ -202,7 +220,7 @@ $('#loadBatchSample').onclick=()=>{
   parseBatch()
   toast('Загружены 5 примеров бань')
 }
-$('#batchInput').addEventListener('input',parseBatch)
+$('#batchInput').addEventListener('input',scheduleBatch)
 $('#downloadBatchCsv').onclick=()=>{
   if(!batchRows.length)return
   const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
