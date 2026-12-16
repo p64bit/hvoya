@@ -1,5 +1,5 @@
 // Telegram Mini App & Theme integration. Safely no-ops in ordinary browsers.
-let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false
+let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
 const THEME_KEY='hvoya-theme:v1'
 
 function detect(){
@@ -156,4 +156,37 @@ export function initTma({onBack}={}){
   }catch{}
 
   return true
+}
+
+export function hideMainButton(){
+  mainHandler=null
+  const mb=(tgRef||detect())?.MainButton
+  if(!mb)return
+  try{mb.hideProgress?.();mb.hide?.()}catch{}
+}
+
+export function syncMainButton({text='',enabled=true,visible=true,progress=false,onClick=null}={}){
+  if(!isTma())return false
+  const mb=(tgRef||detect())?.MainButton
+  if(!mb)return false
+  if(!visible||!text){hideMainButton();return false}
+  mainHandler=typeof onClick==='function'?onClick:null
+  try{
+    if(!mainBound&&typeof mb.onClick==='function'){
+      mainBound=true
+      mb.onClick(()=>{if(typeof mainHandler==='function')mainHandler()})
+    }
+    const dark=currentTheme()==='dark'
+    mb.setParams?.({
+      text,
+      color:enabled?(dark?'#237f56':'#183e35'):(dark?'#263c35':'#a3b5ab'),
+      text_color:'#ffffff',
+      is_active:Boolean(enabled),
+      is_visible:true
+    })
+    if(enabled)mb.enable?.();else mb.disable?.()
+    if(progress)mb.showProgress?.(true);else mb.hideProgress?.()
+    mb.show?.()
+    return true
+  }catch{return false}
 }

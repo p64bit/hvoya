@@ -43,6 +43,17 @@
     .okPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#dcece3;color:#183e35;font-weight:600}
     .badPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fbe7e3;color:#8e301d;font-weight:600}
     @media(max-width:860px){.bGrid{grid-template-columns:minmax(0,1fr)}.roomRow,.pair{grid-template-columns:minmax(0,1fr)}.panel{padding:16px;border-radius:18px}.modeBar{display:grid;grid-template-columns:1fr 1fr;width:100%}.phoneFrame{height:500px}}
+
+    [data-theme="dark"] .panel{background:#13221e;border-color:var(--line)}
+    [data-theme="dark"] .modeBar{background:#162822}
+    [data-theme="dark"] .modeBar button.on{background:#213a32;color:#eaf5ef}
+    [data-theme="dark"] .presetChip{background:#13221e;border-color:var(--line);color:#bfead3}
+    [data-theme="dark"] .presetChip:hover{background:#1c322b;border-color:var(--green)}
+    [data-theme="dark"] .outBox,[data-theme="dark"] .batchItem{background:#0f1c18;border-color:var(--line)}
+    [data-theme="dark"] .outUrl,[data-theme="dark"] .outMsg{background:#13221e;border-color:var(--line);color:var(--ink)}
+    [data-theme="dark"] .okPill{background:#1b382e;color:#8ee8ba}
+    [data-theme="dark"] .badPill{background:#3a1f1b;color:#f4a89a}
+    [data-theme="dark"] .phoneShell{border-color:#264037}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="./builder.mjs"></script>
@@ -54,7 +65,7 @@
         <a class="brand" href="./"><img src="./mark.svg" width="32" height="32" alt=""><span>Хвоя</span></a>
         <h1>Демо под любую баню за 30 секунд</h1>
       </div>
-      <a class="outline" href="./">← К приложению</a>
+      <div class="inline"><button type="button" class="round" id="themeToggle" aria-label="Сменить тему"></button><a class="outline" href="./">← К приложению</a></div>
     </div>
 
     <div class="modeBar" role="tablist" aria-label="Режим конструктора">

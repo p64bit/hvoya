@@ -4,7 +4,7 @@ import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxPa
 import {createBooking} from './booking.mjs'
 import {createChat} from './chat.mjs'
 import {openTour} from './tour.mjs'
-import {initTma,syncBackButton,isTma,currentTheme,toggleTheme} from './tma.mjs'
+import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme} from './tma.mjs'
 const app=$('#app')
 let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', withHot=false, pick=null, install=null
 const img=(id)=>mediaUrl(id,data?.version)
@@ -14,7 +14,7 @@ initTma({onBack:()=>{
   if(backBtn)backBtn.click()
   else close()
 }})
-setDialogHook(open=>syncBackButton(open))
+setDialogHook(open=>{syncBackButton(open);if(!open)hideMainButton()})
 const ctx={data:()=>data, refresh, defaults:()=>({...selected}), openPicker, goTo, renderCards}
 const book=createBooking(ctx)
 const chat=createChat(ctx,book)
@@ -63,7 +63,7 @@ function home(){
   app.innerHTML=`${demoBar}<section class="hero" id="home">
     <div class="gallery" aria-label="Галерея бань">${pics.map(({id,alt},index)=>`<img class="slide pic-${id} ${index===0?'active':''}" ${index===0?'fetchpriority="high" src':'loading="lazy" data-src'}="${img(id)}" alt="${esc(alt)}" aria-hidden="${index!==0}">`).join('')}</div>
     <div class="wrap topBar">${brand(c)}
-      <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a></nav>
+      <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
       <div class="inline topTools">${b('chat',i('chat',19)+'Помощник','helperNav')}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${b('mine',i('book',19)+'Мои брони','myButton')}${iconBtn('menu','menu','Открыть меню','mobileNav')}</div>
     </div>
     <div class="wrap heroMain">
@@ -95,6 +95,19 @@ function home(){
       <div class="addList">${c.extras.filter(e=>e.id!=='hot'||c.rooms.some(r=>r.enabled&&r.allowsHot)).map(e=>`<details><summary>${i(e.id,23)}<strong>${esc(e.title)}</strong><span>${rub(e.price)}</span>${i('plus',18)}</summary><p>${esc(e.detail)}${e.id==='hot'?' На подготовку нужно '+Math.max(c.lead,c.hotLead)+' мин.':''}</p></details>`).join('')}</div>
     </div>
     <img alt="Банный клуб" src="${img(c.rooms.find(r=>r.enabled).photo)}" loading="lazy" width="1536" height="1024">
+  </section>
+    <section class="wrap faqSec" id="faq">
+    <div class="faqHead">
+      <h2>Частые вопросы</h2>
+      <p class="sub">Собрали ответы на то, о чём чаще всего спрашивают перед визитом в ${esc(c.name)}.</p>
+    </div>
+    <div class="faqList">
+      <details open><summary><strong>За сколько времени нужно бронировать баню и чан?</strong>${i('plus',18)}</summary><p>Обычную парную мы готовим заранее: бронь открыта за ${c.lead} мин до начала сеанса. Если планируете горячий чан, выбирайте время минимум за ${Math.max(c.lead,c.hotLead)} мин, чтобы вода успела прогреться.</p></details>
+      <details><summary><strong>Что уже входит в стоимость аренды?</strong>${i('plus',18)}</summary><p>${esc(c.about)}</p></details>
+      <details><summary><strong>Нужна ли предоплата в приложении?</strong>${i('plus',18)}</summary><p>Нет. Приложение сразу показывает точный расчёт с учётом дневного/вечернего тарифа, доп. гостей и промокода, а оплата проходит при визите по правилам клуба.</p></details>
+      <details><summary><strong>Как перенести или отменить запись?</strong>${i('plus',18)}</summary><p>Все ваши записи с номером брони сохраняются в разделе «Мои брони». Для переноса или отмены свяжитесь с администратором${c.phone?' по номеру '+prettyPhone(c.phone):''} — расписание обновится сразу.</p></details>
+      <details><summary><strong>Какой режим работы и уборка между гостями?</strong>${i('plus',18)}</summary><p>Мы открыты с ${hhmm(c.open*60)} до ${hhmm(c.close*60)}. После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.</p></details>
+    </div>
   </section>
   <footer id="contacts">
     <div class="wrap">
@@ -190,7 +203,7 @@ function compareRooms(){
 }
 function goTo(id){close();document.getElementById(id)?.scrollIntoView()}
 function showMenu(){
-  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',18))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${pageHref('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
+  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['faq','Частые вопросы'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',18))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${pageHref('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
 }
 function openPicker(key,state=selected,done=null,back=null,limits={}){
   pick={key,copy:{...state},month:state.date,done,back,limits}

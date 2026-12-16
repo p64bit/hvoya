@@ -1,7 +1,7 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo} from './domain.mjs'
-import {tmaUser,haptic,canRequestPhone,requestTelegramPhone} from './tma.mjs'
+import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
 const cache='hvoya-receipts:v1'
 const initial=()=>({name:tmaUser().name||'',phone:'',note:'',consent:false})
@@ -18,6 +18,7 @@ export function createBooking(ctx){
   const asset=id=>mediaUrl(id,ctx.data()?.version)
   let q, ticket, view, draft=initial(), key, lastBooking, fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
   function details(room){
+    hideMainButton()
     const c=ctx.data().config,r=roomOf(c,room)
     const image=r.photo
     show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}"><img src="${asset(image)}" alt="${esc(r.name)}"><span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${r.tour?b('tour',i('cube',18)+' Баня в 3D','view3d'):''}</div>
@@ -70,6 +71,7 @@ export function createBooking(ctx){
     return ''
   }
   function drawSearch(){
+    hideMainButton()
     view='search'
     const {config:c,busy,now}=ctx.data()
     const rows=c.rooms.filter(r=>r.enabled&&q.people<=r.capacity&&(searchFilter==='hot'?r.allowsHot:searchFilter==='small'?r.capacity<=4:true)).map(r=>{
@@ -179,6 +181,12 @@ export function createBooking(ctx){
       if(restore?.act)$$('button:not(:disabled)',dlg).find(btn=>Object.entries(restore).every(([k,v])=>btn.dataset[k]===v))?.focus({preventScroll:true})
       if(msg)$('[role=alert]',dlg)?.scrollIntoView({block:'nearest'})
     }
+    syncMainButton({
+      text:bill?'Продолжить · '+rub(bill.total):'Выберите время начала',
+      enabled:Boolean(bill),
+      visible:true,
+      onClick:()=>{if(bill)checkout()}
+    })
   }
 function checkout(){
     const {config:c,demo}=ctx.data(),r=roomOf(c,q.room)
@@ -200,6 +208,8 @@ function checkout(){
       <div class="footbar"><button class="solid wide" type="submit">${demo?'Подтвердить в демо':'Забронировать'} · ${rub(bill.total)}</button></div>
     </form>`,'booking')
     const form=$('#userForm')
+    const submitLabel=(demo?'Подтвердить в демо':'Забронировать')+' · '+rub(bill.total)
+    syncMainButton({text:submitLabel,enabled:true,visible:true,onClick:()=>form.requestSubmit()})
     function save(){
       const fd=new FormData(form)
       draft={name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),consent:fd.has('consent')}
@@ -214,7 +224,7 @@ function checkout(){
       const sb=$('[type=submit]',form)
       const fetchKey=key
       const sent={...q,...draft,total:bill.total,source:fromChat?'assistant':'site',version:ctx.data().version,key:fetchKey}
-      requestInProgress=true;changeLabel(sb,'Проверяем время…')
+      requestInProgress=true;changeLabel(sb,'Проверяем время…');syncMainButton({text:'Проверяем время…',enabled:false,visible:true,progress:true})
       try{
         lastBooking=await api('book',sent)
         haptic('success')
@@ -244,10 +254,11 @@ function checkout(){
         }else{
           formError(form,e.message+(!e.status?' Проверьте раздел «Мои брони» перед повторной записью.':''))
         }
-      }finally{changeLabel(sb);requestInProgress=false}
+      }finally{changeLabel(sb);requestInProgress=false;if(form.isConnected)syncMainButton({text:submitLabel,enabled:true,visible:true,onClick:()=>form.requestSubmit()})}
     }
   }
   function success(x,saved){
+    hideMainButton()
     const c=ctx.data().config
     show(`<div class="success pad flow">
         <div class="verified">${i('check',39)}</div>
@@ -275,6 +286,7 @@ function checkout(){
     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
   }
   function terms(back=false){
+    hideMainButton()
     const {config:c,demo}=ctx.data()
     show(titleBar('Условия записи',back?'backToCheckout':'')+`<div class="pad flow">
       ${demo?'<div class="note">Это демонстрация. Реальную баню здесь забронировать нельзя. Пожалуйста, используйте тестовые данные.</div>':''}
@@ -286,6 +298,7 @@ function checkout(){
     </div>`)
   }
   async function mine(){
+    hideMainButton()
     const keys=stored(),{config:c,now,demo}=ctx.data()
     const {entries}=keys.length?await api('my',{keys}):{entries:[]}
     const list=entries.sort((a,b)=>b.from-a.from)

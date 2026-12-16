@@ -1,8 +1,21 @@
 import {$,$$,esc,toast} from './ui.mjs'
 import {encodePreset} from './preset.mjs'
-import {initTma,haptic} from './tma.mjs'
+import {initTma,haptic,currentTheme,toggleTheme} from './tma.mjs'
+import {icon} from './icons.mjs'
 
 initTma()
+const tBtn=$('#themeToggle')
+function syncThemeBtn(){
+  if(!tBtn)return
+  const dark=currentTheme()==='dark'
+  tBtn.innerHTML=icon(dark?'sun':'moon',20)
+  tBtn.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема')
+}
+if(tBtn){
+  syncThemeBtn()
+  tBtn.onclick=()=>{const next=toggleTheme();syncThemeBtn();toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')}
+}
+
 const form=$('#builderForm')
 const BOT='hvoya_banya_bot'
 const PUBLIC_WEB='https://p64bit.github.io/hvoya/'

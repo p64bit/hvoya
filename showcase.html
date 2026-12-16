@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#183e35">
   <meta name="description" content="Короткий показ приложения для банного клуба Хвоя">
   <title>Хвоя · Показ владельцу</title>
   <style>
@@ -23,10 +24,22 @@
     footer{padding:30px 0 70px;color:#718177;font-size:13px}
     @media(max-width:760px){.top{padding:17px 0}.brand{font-size:26px}.top a{font-size:13px;padding:8px 12px}.hero{min-height:570px;border-radius:22px}.heroText{padding:34px 24px}.hero p{font-size:16px}.flow,.owner,.price{grid-template-columns:1fr}.price strong{text-align:left}.price small{text-align:left}.owner img{order:-1}section{padding:64px 0}.end{padding:34px 20px}.end h2{font-size:34px}}
     @media(prefers-reduced-motion:no-preference){.heroText{animation:rise .7s cubic-bezier(.16,1,.3,1) both}.card{animation:rise .7s cubic-bezier(.16,1,.3,1) both}.card:nth-child(2){animation-delay:.1s}.card:nth-child(3){animation-delay:.2s}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
+
+    .themeBtn{width:40px;height:40px;border-radius:999px;border:1px solid #9eb8a6;background:transparent;color:var(--forest);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px}
+    .tma .top{padding-top:max(20px,var(--tma-top,0px))}
+    [data-theme="dark"]{--ink:#eaf2ed;--forest:#58c690;--mist:#162923;--paper:#0d1815;--line:#263c35}
+    [data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#bfead3;border-color:#2f4c42}
+    [data-theme="dark"] .card{background:#13221e;border-color:var(--line)}
+    [data-theme="dark"] .card p,[data-theme="dark"] .lead p,[data-theme="dark"] .owner li,[data-theme="dark"] .end p,[data-theme="dark"] footer{color:#9bb0a5}
+    [data-theme="dark"] .price{background:#14332a}
+    [data-theme="dark"] .end{background:#13241f}
+    [data-theme="dark"] .end .button{background:#237f56;color:#fff}
+    [data-theme="dark"] .end .button[href="./builder"]{background:#1c332c!important;color:#dff3e8!important;border:1px solid #2e5045}
   </style>
 </head>
 <body>
-  <header class="wrap top"><a class="brand" href="./"><img src="./mark.svg" alt="">Хвоя</a><a href="./">Открыть демо</a></header>
+  <header class="wrap top"><a class="brand" href="./"><img src="./mark.svg" alt="">Хвоя</a><div style="display:flex;align-items:center;gap:8px"><button type="button" id="themeToggle" class="themeBtn" aria-label="Сменить тему">☾</button><a href="./">Открыть демо</a></div></header>
   <main class="wrap">
     <section class="hero"><div class="heroText"><div class="eyebrow">Пример приложения для банного клуба</div><h1>Баня, которую легко выбрать</h1><p>Гость видит свободное время, сразу получает расчёт и оставляет заявку. Владелец видит эту же запись в расписании.</p><a class="button" href="#flow">Посмотреть, как это работает</a></div></section>
     <section id="flow"><div class="lead"><h2>Три шага до записи</h2><p>Показываем понятный путь гостя без звонка администратору. Все кадры ниже сняты в тестовой версии «Хвои».</p></div>
