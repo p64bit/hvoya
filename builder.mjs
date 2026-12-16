@@ -203,14 +203,15 @@ $('#downloadBatchCsv').onclick=()=>{
   if(!batchRows.length)return
   const escCsv=v=>'"'+String(v??'').replaceAll('"','""')+'"'
   const lines=[['Название','Адрес','Телефон','Тариф ₽/ч','Telegram Mini App','Веб-ссылка','Первое сообщение'].map(escCsv).join(';')]
-  for(const r of batchRows.filter(x=>!x.dupReason)){
+  const uniqueRows=batchRows.filter(x=>!x.dupReason)
+  for(const r of uniqueRows){
     lines.push([r.n,r.a,r.ph,r.p1||'',r.tgLink,r.webLink,r.pitch].map(escCsv).join(';'))
   }
   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob);a.download='hvoya-batch-demos.csv';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-  toast('CSV сохранён ('+batchRows.length+' клубов)')
+  toast('CSV сохранён ('+uniqueRows.length+' клубов)')
 }
 
 for(const btn of $$('[data-sample]')){

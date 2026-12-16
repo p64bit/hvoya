@@ -315,7 +315,7 @@ function cancel(){
 function addVisit(id=scope,start,change=null){
   const c=data.config
   const room=change?.room||c.rooms.find(r=>r.id===id&&r.enabled)?.id||c.rooms.find(r=>r.enabled).id
-  const names=change?'':`<div class="pair">${field('Имя','name','','text','required maxlength="64"')}${field('Телефон','phone','','tel','required placeholder="+7" maxlength="30"')}</div>
+  const names=change?'':`<div class="pair">${field('Имя','name','','text','required maxlength="64"')}${field('Телефон или Telegram','phone','','text','required placeholder="+7 или @username" maxlength="40"')}</div>
     ${area('Пожелания гостя','note','',300)}`
   const extras=change?'':`<div id="visitExtras">${c.extras.map(e=>e.max===1?ck(e.title,'extra-'+e.id,false):num(e.title+' · шт.','extra-'+e.id,0,0,e.max)).join('')}</div>`
   show(writePanel(change?'Перенести запись':'Запись по телефону',`${change?`<strong>${esc(change.name)} · ${esc(change.roomName)}</strong><p class="sub">${guests(change.people)}, ${hours(change.duration)}. При переносе пересчитаем сумму по текущему прайсу.</p>`:select('Баня','room',roomOptions(room))}
@@ -358,7 +358,7 @@ function addVisit(id=scope,start,change=null){
   calc()
   submitForm(f,'Сохраняем…',async v=>{
     if(change)await api('owner/change',{id:change.id,action:'move',revision:change.revision,version:data.version,date:rec.date,start:rec.start,total:rec.total})
-    else await api('owner/book',{...rec,name:v.name,phone:v.phone,note:v.note,version:data.version,key})
+    else{const cVal=String(v.phone||'').trim();const isTg=/^(@|tg:|https?:\/\/t\.me\/)/i.test(cVal);await api('owner/book',{...rec,name:v.name,phone:isTg?'':cVal,telegram:isTg?cVal:'',note:v.note,version:data.version,key})}
     await updateDone(change?'Бронь перенесена':'Бронь сохранена',rec.date)
   })
 }

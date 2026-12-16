@@ -3,9 +3,13 @@ import {icon as i} from './icons.mjs'
 import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
-const cache='hvoya-receipts:v1'
+const cacheKey=()=>{
+  const h=globalThis.__HVOYA_PRESET_HASH__
+  return h&&h!=='default'?'hvoya-receipts:v1:'+h:'hvoya-receipts:v1'
+}
 const PROFILE_KEY='hvoya-profile:v1'
-let memProfile=null, memReceipts=[]
+let memProfile=null
+const memReceiptsMap=new Map()
 export function loadProfile(){
   const tg=tmaUser()
   let saved=memProfile
@@ -60,14 +64,16 @@ function formatPhoneLive(raw){
   return out
 }
 const stored=()=>{
+  const k=cacheKey()
   let ls=[]
-  try{ls=JSON.parse(localStorage.getItem(cache)||'[]').filter(k=>typeof k==='string'&&k.length===36)}catch{}
-  return [...new Set([...memReceipts,...ls])].slice(0,50)
+  try{ls=JSON.parse(localStorage.getItem(k)||'[]').filter(x=>typeof x==='string'&&x.length===36)}catch{}
+  return [...new Set([...(memReceiptsMap.get(k)||[]),...ls])].slice(0,50)
 }
 const keep=key=>{
-  const next=[key,...stored().filter(k=>k!==key)].slice(0,50)
-  memReceipts=next
-  try{localStorage.setItem(cache,JSON.stringify(next));return true}catch{return true}
+  const k=cacheKey()
+  const next=[key,...stored().filter(x=>x!==key)].slice(0,50)
+  memReceiptsMap.set(k,next)
+  try{localStorage.setItem(k,JSON.stringify(next));return true}catch{return true}
 }
 export const receiptCount=()=>stored().length
 const row=(k,v)=>`<div class="row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
@@ -526,7 +532,7 @@ export function createBooking(ctx){
     }
     if(act==='formBack'){
       if(previousSearch){q=previousSearch;return drawSearch()}
-      if(fromChat){document.querySelector('.helperNav').click();return}
+      if(fromChat){document.querySelector('[data-act="chat"]')?.click();return}
       return details(q.room)
     }
     if(act==='inDetail')return start(room,{},'details')
@@ -540,12 +546,22 @@ export function createBooking(ctx){
     if(act==='toForm')return drawForm()
     if(act==='formTerms')return terms(true)
     if(act==='backToCheckout')return checkout()
+    if(act==='contactMode'&&value){
+      haptic('light')
+      draft.contactMode=value
+      return checkout()
+    }
     if(act==='fake'){
       const el=$('#userForm')
-      el.elements.namedItem('name').value='Гость'
-      el.elements.namedItem('phone').value='+7 (000) 000-00-00'
+      if(!el)return
+      el.elements.namedItem('name').value='Тестовый гость'
+      if(el.elements.namedItem('telegram'))el.elements.namedItem('telegram').value='@test_guest'
+      if(el.elements.namedItem('phone'))el.elements.namedItem('phone').value='+7 (000) 000-00-00'
+      if(el.elements.namedItem('note')&&!el.elements.namedItem('note').value)el.elements.namedItem('note').value='Берёзовые дрова'
+      if(el.elements.namedItem('consent'))el.elements.namedItem('consent').checked=true
       el.dispatchEvent(new Event('input',{bubbles:true}))
-      el.elements.namedItem('consent').focus()
+      el.elements.namedItem('consent')?.focus()
+      return
     }
     if(act==='ics')return downloadCal()
     if(act==='tgPhone'){

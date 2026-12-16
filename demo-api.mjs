@@ -242,7 +242,7 @@ function snapshot(staff=false){
   return out
 }
 function safePublic(rec){
-  const {name,phone,note,source,clientKey,...pub}=rec
+  const {name,phone,telegram,note,source,clientKey,...pub}=rec
   return {...pub,cancelled:Boolean(rec.cancelled)}
 }
 function fail(msg,status=400){const e=new Error(msg);e.status=status;throw e}
@@ -373,6 +373,7 @@ export function initDemoApi(){
   AUTH_KEY='hvoya-gh-staff:v2:'+h
   PHOTO_KEY='hvoya-gh-photos:v2:'+h
   globalThis.__HVOYA_PRESET_TOKEN__=token
+  globalThis.__HVOYA_PRESET_HASH__=h
   seedConfig=applyPreset(rawSeed,preset)
   globalThis.__HVOYA_PHOTO__=(slot)=>loadPhotos()[slot]||null
   globalThis.__HVOYA_API__=handleApi
