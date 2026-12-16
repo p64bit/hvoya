@@ -300,3 +300,8 @@
   .brandMeta{display:none}
   .appBarIn{min-height:48px}
 }
+
+/* Zero-flash layered poster + smooth video fade-in */
+.roomPoster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
+.roomLiveVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1;opacity:0;transition:opacity .32s var(--ease)}
+.roomLiveVid.isReady{opacity:1}

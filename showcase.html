@@ -4,72 +4,158 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#141518">
-  <meta name="description" content="Короткий показ приложения для банного клуба Хвоя">
+  <meta name="description" content="Показ Telegram Mini App и веб-приложения для банного клуба Хвоя">
+  <meta property="og:title" content="Хвоя · Показ владельцу">
+  <meta property="og:image" content="./assets/og-card.jpg">
   <title>Хвоя · Показ владельцу</title>
+  <link rel="icon" href="./mark.svg">
   <style>
     @font-face{font-family:Prata;src:url('./assets/prata.woff2') format('woff2');font-display:swap}
     @font-face{font-family:Onest;src:url('./assets/onest.woff2') format('woff2');font-display:swap}
-    :root{--ink:#121315;--forest:#141518;--mist:#efece6;--paper:#f6f5f2;--line:#e4e1da;--amber:#c89151}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Onest,sans-serif}
-    .wrap{width:min(1120px,calc(100% - 40px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:24px 0}.brand{font:400 32px/1 Prata,serif;color:var(--forest);display:flex;gap:9px;align-items:center}.brand img{width:35px;height:35px}
-    .top a{color:var(--forest);text-decoration:none;border:1px solid #9eb8a6;border-radius:999px;padding:10px 17px}
-    .hero{min-height:640px;border-radius:30px;overflow:hidden;position:relative;color:white;background:#102d2c url('./assets/hero.webp') center/cover}
-    .hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#071b1ba8,#071b1b2c 58%,#071b1b08),linear-gradient(0deg,#071b1b8c,#071b1b05 58%)}
-    .heroText{position:relative;z-index:1;padding:clamp(34px,7vw,90px);max-width:720px}.eyebrow{letter-spacing:.12em;font-size:13px;text-transform:uppercase;color:#e5ecdf}.hero h1{font:400 clamp(48px,7vw,92px)/1.04 Prata,serif;letter-spacing:-.04em;margin:22px 0}.hero p{font-size:19px;max-width:510px;color:#eff5eb}.button{display:inline-flex;align-items:center;justify-content:center;margin-top:28px;padding:14px 21px;border-radius:14px;background:white;color:var(--forest);text-decoration:none;font-weight:600}
-    section{padding:90px 0}.lead{max-width:670px}.lead h2{font:400 clamp(35px,5vw,62px)/1.08 Prata,serif;letter-spacing:-.035em;margin:0 0 16px}.lead p{color:#5a6e63;font-size:18px}
-    .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:38px}.card{background:white;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 16px 50px #183e3510}.card img{width:100%;aspect-ratio:1.33;object-fit:cover}.cardBody{padding:22px}.tag{color:var(--forest);font-size:13px;font-weight:600;letter-spacing:.05em}.card h3{font:400 25px/1.15 Prata,serif;margin:11px 0}.card p{color:#5a6e63;margin:0}
-    .price{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;background:var(--forest);color:white;border-radius:26px;padding:38px;margin-top:30px}.price h2{font:400 39px/1.1 Prata,serif;margin:0 0 10px}.price p{color:#dcebe1}.price strong{font:400 clamp(43px,7vw,76px)/1 Prata,serif;text-align:center;color:#f5d19a}.price small{display:block;text-align:center;font-size:14px;color:#dcebe1;font-family:Onest,sans-serif}
-    .owner{display:grid;grid-template-columns:1.15fr .85fr;gap:50px;align-items:center}.owner img{width:100%;border-radius:18px;border:1px solid var(--line)}.owner h2{font:400 clamp(34px,5vw,59px)/1.1 Prata,serif;margin:0 0 15px}.owner li{margin:12px 0;color:#51665b}
-    .end{background:#e6eee5;border-radius:28px;padding:50px;text-align:center}.end h2{font:400 42px/1.1 Prata,serif;margin:0}.end p{color:#52675c;max-width:600px;margin:16px auto}.end .button{background:var(--forest);color:white;margin-top:10px}
-    footer{padding:30px 0 70px;color:#718177;font-size:13px}
-    @media(max-width:760px){.top{padding:17px 0}.brand{font-size:26px}.top a{font-size:13px;padding:8px 12px}.hero{min-height:570px;border-radius:22px}.heroText{padding:34px 24px}.hero p{font-size:16px}.flow,.owner,.price{grid-template-columns:1fr}.price strong{text-align:left}.price small{text-align:left}.owner img{order:-1}section{padding:64px 0}.end{padding:34px 20px}.end h2{font-size:34px}}
-    @media(prefers-reduced-motion:no-preference){.heroText{animation:rise .7s cubic-bezier(.16,1,.3,1) both}.card{animation:rise .7s cubic-bezier(.16,1,.3,1) both}.card:nth-child(2){animation-delay:.1s}.card:nth-child(3){animation-delay:.2s}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
-
-    .themeBtn{width:40px;height:40px;border-radius:999px;border:1px solid #9eb8a6;background:transparent;color:var(--forest);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px}
+    :root{--ink:#121315;--muted:#6C6F75;--accent:#A98456;--surface:#FFFFFF;--mist:#EFECE6;--paper:#F6F5F2;--line:#E4E1DA;--cta-bg:#141518;--cta-ink:#FFFFFF}
+    [data-theme="dark"]{--ink:#F5F5F7;--muted:#8E929A;--accent:#C9A97E;--surface:#141518;--mist:#1C1E22;--paper:#0B0B0D;--line:rgba(255,255,255,.09);--cta-bg:#F5F5F7;--cta-ink:#0B0B0D}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    .wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+    .top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;gap:12px}
     .tma .top{padding-top:max(20px,var(--tma-top,0px))}
-    [data-theme="dark"]{--ink:#f5f5f7;--forest:#f5f5f7;--mist:#1c1e22;--paper:#0b0b0d;--line:rgba(255,255,255,.09)}
-    [data-theme="dark"] body{background:var(--paper);color:var(--ink)}
-    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#f5f5f7;border-color:rgba(255,255,255,.16)}
-    [data-theme="dark"] .card{background:#141518;border-color:var(--line)}
-    [data-theme="dark"] .card p,[data-theme="dark"] .lead p,[data-theme="dark"] .owner li,[data-theme="dark"] .end p,[data-theme="dark"] footer{color:#9bb0a5}
-    [data-theme="dark"] .price{background:#18191d;border:1px solid rgba(255,255,255,.09)}
-    [data-theme="dark"] .end{background:#141518;border:1px solid rgba(255,255,255,.09)}
-    [data-theme="dark"] .end .button{background:#f5f5f7;color:#0b0b0d}
-    [data-theme="dark"] .end .button[href="./builder"]{background:#1c1e22!important;color:#f5f5f7!important;border:1px solid rgba(255,255,255,.14)}
-
-    /* V2 Strict Neutral Architectural Palette */
-    :root{--ink:#121315;--forest:#141518;--mist:#EFECE6;--paper:#F6F5F2;--line:#E4E1DA}
-    body{background:var(--paper);color:var(--ink)}
-    .top a,.themeBtn{color:var(--ink);border-color:var(--line)}
-    .price{background:#141518;color:#F5F5F7}
-    .price strong{color:#C9A97E}
-    .end{background:#EFECE6}
-    .end .button{background:#141518;color:#FFFFFF}
-    [data-theme="dark"]{--ink:#F5F5F7;--forest:#F5F5F7;--mist:#1C1E22;--paper:#0B0B0D;--line:rgba(255,255,255,.09)}
-    [data-theme="dark"] body{background:var(--paper);color:var(--ink)}
-    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#F5F5F7;border-color:rgba(255,255,255,.14)}
-    [data-theme="dark"] .card{background:#141518;border-color:var(--line)}
-    [data-theme="dark"] .card p,[data-theme="dark"] .lead p,[data-theme="dark"] .owner li,[data-theme="dark"] .end p,[data-theme="dark"] footer{color:#8E929A}
-    [data-theme="dark"] .price{background:#141518;border:1px solid var(--line)}
-    [data-theme="dark"] .end{background:#141518;border:1px solid var(--line)}
-    [data-theme="dark"] .end .button{background:#F5F5F7;color:#0B0B0D}
-    [data-theme="dark"] .end .button[href="./builder"]{background:#1C1E22!important;color:#F5F5F7!important;border:1px solid rgba(255,255,255,.12)}
+    .brand{font:400 30px/1 Prata,Georgia,serif;color:var(--ink);display:flex;gap:9px;align-items:center;text-decoration:none}
+    .brand img{width:34px;height:34px;border-radius:8px}
+    .topTools{display:flex;align-items:center;gap:8px}
+    .top a.pillLink{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:540}
+    .themeBtn{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+    .hero{min-height:580px;border-radius:26px;overflow:hidden;position:relative;color:#F5F5F7;background:#0B0B0D url('./assets/hero.webp') center/cover}
+    .hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,13,.82),rgba(11,11,13,.24) 58%,rgba(11,11,13,.08)),linear-gradient(0deg,rgba(11,11,13,.72),rgba(11,11,13,.04) 55%)}
+    .heroText{position:relative;z-index:1;padding:clamp(32px,7vw,84px);max-width:720px}
+    .eyebrow{letter-spacing:.12em;font-size:12.5px;text-transform:uppercase;color:#C9A97E;font-weight:600}
+    .hero h1{font:400 clamp(42px,6.5vw,84px)/1.04 Prata,Georgia,serif;letter-spacing:-.035em;margin:18px 0}
+    .hero p{font-size:18px;max-width:520px;color:#E2E4E9;margin:0}
+    .button{display:inline-flex;align-items:center;justify-content:center;margin-top:26px;padding:13px 20px;border-radius:12px;background:#F5F5F7;color:#0B0B0D;text-decoration:none;font-weight:600;font-size:15px}
+    section{padding:72px 0}
+    .lead{max-width:670px}
+    .lead h2{font:400 clamp(32px,4.8vw,56px)/1.08 Prata,Georgia,serif;letter-spacing:-.03em;margin:0 0 14px}
+    .lead p{color:var(--muted);font-size:17px;margin:0}
+    .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(11,11,13,.08)}
+    .card img{width:100%;aspect-ratio:1.33;object-fit:cover;display:block}
+    .cardBody{padding:20px}
+    .tag{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.06em}
+    .card h3{font:400 23px/1.15 Prata,Georgia,serif;margin:10px 0}
+    .card p{color:var(--muted);margin:0;font-size:14.5px}
+    .price{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:center;background:#141518;color:#F5F5F7;border:1px solid var(--line);border-radius:24px;padding:36px;margin-top:20px}
+    .price h2{font:400 36px/1.1 Prata,Georgia,serif;margin:0 0 10px}
+    .price p{color:#B8BCC4;margin:0}
+    .price strong{display:block;font:400 clamp(42px,6.5vw,72px)/1 Prata,Georgia,serif;text-align:center;color:#C9A97E}
+    .price small{display:block;text-align:center;font-size:13.5px;color:#B8BCC4;margin-top:6px}
+    .owner{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center}
+    .owner img{width:100%;border-radius:18px;border:1px solid var(--line);display:block}
+    .owner h2{font:400 clamp(32px,4.8vw,54px)/1.1 Prata,Georgia,serif;margin:0 0 14px}
+    .owner p,.owner li{color:var(--muted)}
+    .owner li{margin:10px 0}
+    .end{background:var(--mist);border:1px solid var(--line);border-radius:24px;padding:44px 28px;text-align:center}
+    .end h2{font:400 38px/1.1 Prata,Georgia,serif;margin:0}
+    .end p{color:var(--muted);max-width:580px;margin:14px auto 0}
+    .endActs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+    .endActs .button{margin-top:0;background:var(--cta-bg);color:var(--cta-ink)}
+    .endActs .button.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+    footer{padding:28px 0 64px;color:var(--muted);font-size:13px}
+    @media(max-width:760px){
+      .top{padding:16px 0}.brand{font-size:24px}.top a.pillLink{font-size:13px;padding:7px 12px}
+      .hero{min-height:500px;border-radius:20px}.heroText{padding:30px 22px}.hero p{font-size:16px}
+      .flow,.owner,.price{grid-template-columns:1fr}.price strong,.price small{text-align:left}.owner img{order:-1}
+      section{padding:54px 0}.end{padding:30px 18px}.end h2{font-size:30px}
+    }
+    @media(prefers-reduced-motion:no-preference){
+      .heroText,.card{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+      .card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
+      @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    }
   </style>
 </head>
 <body>
-  <header class="wrap top"><a class="brand" href="./"><img src="./mark.svg" alt="">Хвоя</a><div style="display:flex;align-items:center;gap:8px"><button type="button" id="themeToggle" class="themeBtn" aria-label="Сменить тему">☾</button><a href="./">Открыть демо</a></div></header>
+  <header class="wrap top">
+    <a class="brand" href="./"><img src="./mark.svg" alt="">Хвоя</a>
+    <div class="topTools">
+      <button type="button" id="themeToggle" class="themeBtn" aria-label="Сменить тему">☾</button>
+      <a class="pillLink" href="./">Открыть демо</a>
+    </div>
+  </header>
   <main class="wrap">
-    <section class="hero"><div class="heroText"><div class="eyebrow">Пример приложения для банного клуба</div><h1>Баня, которую легко выбрать</h1><p>Гость видит свободное время, сразу получает расчёт и оставляет заявку. Владелец видит эту же запись в расписании.</p><a class="button" href="#flow">Посмотреть, как это работает</a></div></section>
-    <section id="flow"><div class="lead"><h2>Три шага до записи</h2><p>Показываем понятный путь гостя без звонка администратору. Все кадры ниже сняты в тестовой версии «Хвои».</p></div>
-      <div class="flow">
-        <article class="card"><img src="./assets/proof-phone.jpg" alt="Гостевая страница на телефоне"><div class="cardBody"><div class="tag">01 · ВЫБОР</div><h3>Гость выбирает баню</h3><p>Дата, количество гостей, длительность и доступные залы находятся на одном экране.</p></div></article>
-        <article class="card"><img src="./assets/proof-receipt.jpg" alt="Расчёт тестовой записи"><div class="cardBody"><div class="tag">02 · РАСЧЁТ</div><h3>Цена видна до подтверждения</h3><p>В расчёте отдельно видны дневные и вечерние часы, чан и дополнительные услуги.</p></div></article>
-        <article class="card"><img src="./assets/proof-owner.jpg" alt="Карточка тестовой записи владельца"><div class="cardBody"><div class="tag">03 · КОНТРОЛЬ</div><h3>Запись попадает владельцу</h3><p>Номер, время, гости и сумма отображаются в отдельном кабинете.</p></div></article>
+    <section class="hero">
+      <div class="heroText">
+        <div class="eyebrow">Telegram Mini App и веб-запись для банного клуба</div>
+        <h1>Баня, которую легко выбрать</h1>
+        <p>Живые видео-обложки залов, расписание по часам прямо на первом экране и запись в один тап через Telegram или телефон. Владелец видит все заявки в едином кабинете.</p>
+        <a class="button" href="#flow">Посмотреть, как это работает</a>
       </div>
     </section>
-    <section><div class="price"><div><h2>Первый запуск</h2><p>Переносим приложение на ваши название, адрес, фотографии, прайс и правила записи. Базовая 3D-анимация входит в демонстрационный пакет.</p></div><div><strong>3 500 ₽</strong><small>стоимость первой версии</small></div></div></section>
-    <section class="owner"><div><h2>Владелец видит день целиком</h2><p>В кабинете можно добавить запись по телефону, закрыть время на ремонт, перенести или отменить бронь. Между визитами показывается время уборки.</p><ul><li>Единое расписание онлайн-записей и звонков</li><li>Настройка тарифов без программиста</li><li>Собственные фотографии и описание каждой бани</li></ul></div><img src="./assets/proof-schedule.jpg" alt="Расписание владельца"></section>
-    <section><div class="end"><h2>Открывается обычной ссылкой</h2><p>Гостю не нужно устанавливать отдельное приложение. Можно открыть ссылку в браузере и добавить её на главный экран.</p><a class="button" href="./">Открыть тестовую версию</a> <a class="button" style="background:white;color:var(--forest);margin-left:10px" href="./builder">Собрать под свой клуб</a></div></section>
+    <section id="flow">
+      <div class="lead">
+        <h2>Три шага до записи</h2>
+        <p>Понятный путь гостя без звонка администратору. Все кадры ниже сняты в актуальной версии «Хвои».</p>
+      </div>
+      <div class="flow">
+        <article class="card">
+          <img src="./assets/proof-phone.jpg" alt="Гостевая страница на телефоне">
+          <div class="cardBody">
+            <div class="tag">01 · ВЫБОР</div>
+            <h3>Живое расписание на экране</h3>
+            <p>Переключение залов, лента дат, свободные, занятые и часы уборки. Свободный час добавляется одним нажатием (+1 ч).</p>
+          </div>
+        </article>
+        <article class="card">
+          <img src="./assets/proof-receipt.jpg" alt="Расчёт тестовой записи">
+          <div class="cardBody">
+            <div class="tag">02 · РАСЧЁТ</div>
+            <h3>Честная цена и вход в 1 тап</h3>
+            <p>Учитываются дневной, вечерний и выходной тарифы, чан, допы и промокод. Запись проходит через Telegram или по телефону.</p>
+          </div>
+        </article>
+        <article class="card">
+          <img src="./assets/proof-owner.jpg" alt="Карточка тестовой записи владельца">
+          <div class="cardBody">
+            <div class="tag">03 · КОНТРОЛЬ</div>
+            <h3>Запись сразу у владельца</h3>
+            <p>Контакт гостя, время, баня, состав и итог попадают в кабинет с кнопками звонка и перехода в Telegram.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section>
+      <div class="price">
+        <div>
+          <h2>Первый запуск под ваш клуб</h2>
+          <p>Переносим приложение на ваши название, адрес, фотографии или живые видео-обложки, прайс, промокоды и правила записи.</p>
+        </div>
+        <div>
+          <strong>3 500 ₽</strong>
+          <small>стоимость первой версии</small>
+        </div>
+      </div>
+    </section>
+    <section class="owner">
+      <div>
+        <h2>Владелец видит день целиком</h2>
+        <p>В кабинете можно занести запись по телефону, закрыть время на обслуживание, перенести или отменить бронь. Между визитами автоматически закладывается уборка.</p>
+        <ul>
+          <li>Единое расписание онлайн-записей, помощника и звонков</li>
+          <li>Изменение тарифов, фото и промокодов без программиста</li>
+          <li>Готовый QR-код для стойки ресепшен и выгрузка в CSV</li>
+        </ul>
+      </div>
+      <img src="./assets/proof-schedule.jpg" alt="Расписание владельца">
+    </section>
+    <section>
+      <div class="end">
+        <h2>Работает в Telegram и по прямой ссылке</h2>
+        <p>Гостю не нужно скачивать отдельное приложение или включать VPN. Ссылка открывается мгновенно в Telegram и любом браузере.</p>
+        <div class="endActs">
+          <a class="button" href="./">Открыть тестовую версию</a>
+          <a class="button sec" href="./builder">Собрать под свой клуб</a>
+        </div>
+      </div>
+    </section>
   </main>
   <footer class="wrap">Демонстрационная версия «Хвоя». Название, фотографии, адрес и тарифы тестовые. Суммы на скриншотах показывают расчёт заявки, а не полученную оплату.</footer>
   <script type="module" src="./showcase-tma.mjs"></script>

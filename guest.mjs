@@ -357,16 +357,26 @@ function syncRoomMedia(r,minD){
   const acts=$('#roomMediaActs')
   if(acts)acts.innerHTML=`${clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}${b('details','О бане','mediaPill',`data-room="${r.id}"`)}`
 
-  // CRITICAL: Only swap <video>/<img> DOM node when media source or play mode actually changes!
+  // CRITICAL: Only swap media DOM node when room/clip/pause state actually changes!
+  // Layer exact frame-0 poster underneath and fade video in on loadeddata/playing -> 0 black flash!
   if(key!==activeMediaKey){
     activeMediaKey=key
     const slot=$('#roomMediaSlot')
     if(slot){
-      slot.innerHTML=useVid
-        ?`<video class="roomLiveVid" autoplay muted loop playsinline preload="auto" poster="${poster}" src="${clip}" aria-label="${esc(r.name)}"></video>`
-        :`<img src="${poster}" width="960" height="540" fetchpriority="high" alt="${esc(r.name)}">`
+      slot.innerHTML=`<img class="roomPoster" src="${poster}" width="960" height="540" fetchpriority="high" alt="${esc(r.name)}">`+(useVid
+        ?`<video class="roomLiveVid" autoplay muted loop playsinline preload="auto" src="${clip}" aria-label="${esc(r.name)}"></video>`
+        :'')
       const rv=$('.roomLiveVid',slot)
-      if(rv){rv.muted=true;rv.play().catch(()=>{})}
+      if(rv){
+        const reveal=()=>{rv.classList.add('isReady')}
+        if(rv.readyState>=2)reveal()
+        else{
+          rv.addEventListener('loadeddata',reveal,{once:true})
+          rv.addEventListener('playing',reveal,{once:true})
+        }
+        rv.muted=true
+        rv.play().catch(()=>{})
+      }
     }
     const dd=$('#deskDetails')
     if(dd)dd.innerHTML=`<p class="sub">${esc(r.description)}</p>
@@ -614,7 +624,29 @@ onAction(async(act,btn,event)=>{
   return book.click(act,btn,event)
 })
 
+let warmed=false
+function warmSiblingPosters(){
+  if(warmed||!data)return
+  warmed=true
+  for(const rm of data.config.rooms){
+    if(rm.enabled&&rm.id!==sel.room){
+      const im=new Image()
+      im.decoding='async'
+      im.src=img(rm.photo)
+    }
+  }
+}
+function checkHashShortcut(){
+  if(location.hash==='#mine'&&data){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+    book.mine()
+  }
+}
+window.addEventListener('hashchange',checkHashShortcut)
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e})
 setInterval(()=>{if(!document.hidden&&!dlg.open&&data)load(false).catch(()=>{})},25000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&data)load(false).catch(()=>{})})
-load(true).catch(errorPage)
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{})
+}
+load(true).then(()=>{checkHashShortcut();setTimeout(warmSiblingPosters,1200)}).catch(errorPage)

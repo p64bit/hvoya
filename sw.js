@@ -1,7 +1,7 @@
-const tag='hvoya-offline-2'
+const tag='hvoya-offline-3'
 const base=new URL('./',self.location).pathname
 const rel=p=>base+p
-const fallback=['offline.html','mark.svg','ui.css','assets/prata.woff2','assets/onest.woff2'].map(rel)
+const fallback=['offline.html','mark.svg','ui.css','guest.css','assets/prata.woff2','assets/onest.woff2','assets/app-192.png'].map(rel)
 self.addEventListener('install',event=>event.waitUntil(caches.open(tag).then(c=>c.addAll(fallback)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hvoya-offline-')&&k!==tag).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',event=>{
