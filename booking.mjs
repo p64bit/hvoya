@@ -40,8 +40,18 @@ export function createBooking(ctx){
     if(plusDay(first,5)>max)first=plusDay(max,-5)
     if(first<today)first=today
     return `<div class="dateStrip">${Array.from({length:Math.min(6,c.horizon+1)},(_,k)=>{
-      const d=plusDay(first,k)
-      return b('selectDate',`<span>${d===today?'Сег.':dateLabel(d,{weekday:'short'})}</span><b>${Number(d.slice(-2))}</b>`,s.date===d?'on':'',`data-value="${d}" aria-label="${dateLabel(d)}" ${c.closedDays.includes(weekDay(d))?'disabled':''}`)
+      const d=plusDay(first,k), closed=c.closedDays.includes(weekDay(d))
+      let st=''
+      if(!closed){
+        const rList=s.room?[roomOf(c,s.room)].filter(Boolean):c.rooms.filter(r=>r.enabled&&r.capacity>=s.people)
+        let n=0
+        for(const r of rList){
+          const dur=Math.max(s.duration||r.min,minimum(c,r,d))
+          n+=free({...s,date:d,room:r.id,duration:dur}).length
+        }
+        st=n===0?'busy':n<=4?'few':'free'
+      }
+      return b('selectDate',`<span>${d===today?'Сег.':dateLabel(d,{weekday:'short'})}</span><b>${Number(d.slice(-2))}</b>${st?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(s.date===d?'on ':'')+(st?'st-'+st:''),`data-value="${d}" aria-label="${dateLabel(d)}" ${closed?'disabled':''}`)
     }).join('')}${iconBtn('param','calendar','Весь календарь','','data-key="date"')}</div>`
   }
   function free(options){

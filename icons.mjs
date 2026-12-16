@@ -27,6 +27,8 @@ const defs={
  lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3"/>',
  refresh:'<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
  edit:'<path d="M4 16 17 3l4 4L8 20l-5 1 1-5Zm10-10 4 4"/>',
- mark:'<path d="M6 20c4-5-4-6 0-12m6 12c5-7-5-9 0-18m6 18c4-5-4-6 0-12"/>'
+ mark:'<path d="M6 20c4-5-4-6 0-12m6 12c5-7-5-9 0-18m6 18c4-5-4-6 0-12"/>',
+ moon:'<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5m0 15V22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M2 12h2.5m15 0H22M4.9 19.1l1.8-1.8m10.6-10.6 1.8-1.8"/>'
 }
 export function icon(name,sz=22){return `<svg width="${sz}" height="${sz}" class="ic ic-${name}" viewBox="0 0 ${name==='brand'?'48 48':'24 24'}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${name==='brand'?1.9:1.65}" stroke-linecap="round" stroke-linejoin="round">${defs[name]||''}</svg>`}

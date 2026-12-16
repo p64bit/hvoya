@@ -210,3 +210,22 @@ body{background:#f4f6f2}
 .contactBtns{display:flex;gap:8px;flex-wrap:wrap}
 .contactBtns .light{min-height:38px;padding:7px 13px;font-size:13.5px;border-radius:11px;background:#fff;border:1px solid var(--line)}
 @media(max-width:740px){.ownerSearch{max-width:none;width:100%;flex-basis:100%}}
+
+.exportRow{display:flex;gap:10px;flex-wrap:wrap}
+.exportRow button{min-height:42px;padding:8px 14px;font-size:14px}
+[data-theme="dark"] body{background:#0d1815}
+[data-theme="dark"] .ownerHead,[data-theme="dark"] .kpiCard,[data-theme="dark"] .roomEdit,[data-theme="dark"] .savePanel>div,[data-theme="dark"] .gridScroll,[data-theme="dark"] .timeCol,[data-theme="dark"] .gridCol h3,[data-theme="dark"] .entryList .entry,[data-theme="dark"] .emptyDay,[data-theme="dark"] .weekGrid,[data-theme="dark"] .ownerNav .round,[data-theme="dark"] .ownerSearch,[data-theme="dark"] #loginForm,[data-theme="dark"] .contactBtns .light{background:#13221e;color:var(--ink);border-color:var(--line)}
+[data-theme="dark"] .ownerHead nav,[data-theme="dark"] .modeTabs{background:#0d1916}
+[data-theme="dark"] .ownerHead nav .on,[data-theme="dark"] .modeTabs .on{background:#1d332c;color:#eaf5ef}
+[data-theme="dark"] .kpiBar{background:#1d332c}
+[data-theme="dark"] .kpiCard strong,[data-theme="dark"] .ownerHead .brand{color:#72dfa9}
+[data-theme="dark"] .nextGuest{background:#173028;color:#d6eee2}
+[data-theme="dark"] .entry{background:#1b382e;color:#e3f3eb}
+[data-theme="dark"] .entry.block{background:#342917;color:#f3d299}
+[data-theme="dark"] .entry.cancelled{background:#321d1a;color:#f1aba0}
+[data-theme="dark"] .lockedTime{background:#101d19}
+[data-theme="dark"] .cleanBar{background:repeating-linear-gradient(130deg,#12211d,#12211d 5px,#1a2f29 5px,#1a2f29 9px);color:#9bb0a5}
+[data-theme="dark"] .weekDay.isToday{background:#162923}
+[data-theme="dark"] .demo{background:#302616;color:#f1c97e}
+[data-theme="dark"] .hour,[data-theme="dark"] .blank:nth-child(odd){border-color:#20342e}
+[data-theme="dark"] .blank:nth-child(even){border-color:#192a25}

@@ -4,7 +4,7 @@ import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxPa
 import {createBooking} from './booking.mjs'
 import {createChat} from './chat.mjs'
 import {openTour} from './tour.mjs'
-import {initTma,syncBackButton,isTma} from './tma.mjs'
+import {initTma,syncBackButton,isTma,currentTheme,toggleTheme} from './tma.mjs'
 const app=$('#app')
 let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', withHot=false, pick=null, install=null
 const img=(id)=>mediaUrl(id,data?.version)
@@ -64,7 +64,7 @@ function home(){
     <div class="gallery" aria-label="Галерея бань">${pics.map(({id,alt},index)=>`<img class="slide pic-${id} ${index===0?'active':''}" ${index===0?'fetchpriority="high" src':'loading="lazy" data-src'}="${img(id)}" alt="${esc(alt)}" aria-hidden="${index!==0}">`).join('')}</div>
     <div class="wrap topBar">${brand(c)}
       <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a></nav>
-      <div class="inline topTools">${b('chat',i('chat',19)+'Помощник','helperNav')}${b('mine',i('book',19)+'Мои брони','myButton')}${iconBtn('menu','menu','Открыть меню','mobileNav')}</div>
+      <div class="inline topTools">${b('chat',i('chat',19)+'Помощник','helperNav')}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${b('mine',i('book',19)+'Мои брони','myButton')}${iconBtn('menu','menu','Открыть меню','mobileNav')}</div>
     </div>
     <div class="wrap heroMain">
       <div class="intro">
@@ -190,7 +190,7 @@ function compareRooms(){
 }
 function goTo(id){close();document.getElementById(id)?.scrollIntoView()}
 function showMenu(){
-  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${pageHref('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
+  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',18))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${pageHref('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
 }
 function openPicker(key,state=selected,done=null,back=null,limits={}){
   pick={key,copy:{...state},month:state.date,done,back,limits}
@@ -200,7 +200,19 @@ function drawPicker(){
   const {key,copy,back,limits,month}=pick,c=data.config
   const head=titleBar(labels[key],back?'pickBack':'')
   let body=''
-  if(key==='date')body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays)
+  if(key==='date'){
+    const dayStatus=d=>{
+      const targetRooms=copy.room?[roomOf(c,copy.room)].filter(Boolean):c.rooms.filter(r=>r.enabled&&r.capacity>=copy.people)
+      let total=0
+      for(const r of targetRooms){
+        const dur=Math.max(copy.duration||r.min,minimum(c,r,d))
+        const ex=copy.extras||(withHot&&r.allowsHot?{hot:1}:{})
+        try{total+=slots(c,data.busy,{date:d,room:r.id,people:Math.min(copy.people,r.capacity),duration:dur,extras:ex},data.now).length}catch{}
+      }
+      return total===0?'busy':total<=4?'few':'free'
+    }
+    body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays,dayStatus)
+  }
   if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong>${stepper('guests',copy.people,1,limits.max||maxParty(c),'число гостей')}</div><p class="sub">От 1 до ${limits.max||maxParty(c)} чел.</p>${b('pickDone','Готово','solid wide')}</div>`
   if(key==='duration'){
     const min=limits.min||Math.min(...c.rooms.filter(r=>r.enabled).map(r=>minimum(c,r,copy.date)))
@@ -233,6 +245,14 @@ function installHelp(){
 }
 onAction(async(act,btn,event)=>{
   const {value,key,room,step,id}=btn.dataset
+  if(act==='toggleTheme'){
+    const next=toggleTheme()
+    const tb=$('.themeBtn')
+    if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',21);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+    if(dlg.open&&$('.menuList',dlg))showMenu()
+    toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')
+    return
+  }
   if(act==='menu')return showMenu()
   if(act==='section')return goTo(value)
   if(act==='prevPic'||act==='nextPic')return gallery(act==='prevPic'?-1:1)

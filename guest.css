@@ -366,3 +366,20 @@ footer{background:var(--pine);color:#fff;padding:56px 0 30px}
 .photoLightbox{position:fixed;inset:0;z-index:50;background:rgba(7,18,16,.92);display:grid;place-items:center;padding:20px;cursor:zoom-out}
 .photoLightbox img{max-width:100%;max-height:90dvh;border-radius:14px;object-fit:contain;box-shadow:0 20px 70px #0008}
 .photoLightbox .lbClose{position:fixed;top:18px;right:18px;background:#fff;color:var(--ink)}
+
+.themeBtn{background:rgba(20,33,30,.24);color:#fff;border:1px solid #ffffff52;width:42px;height:42px}
+.themeBtn:hover{background:#fff;color:var(--pine)}
+.dateStrip button{gap:3px}
+[data-theme="dark"] .findBox,[data-theme="dark"] .aiStrip,[data-theme="dark"] .cmpCard{background:#13221e;border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .aiChip,[data-theme="dark"] .cmpChip,[data-theme="dark"] .filterChips button:not(.on){background:#182b25;border-color:#2c463d;color:#d6e9df}
+[data-theme="dark"] .filterChips .on{background:#237f56;border-color:#237f56;color:#fff}
+[data-theme="dark"] .badge{background:rgba(15,28,24,.9);color:#e4f2ea}
+[data-theme="dark"] .reply,[data-theme="dark"] .miniQ{background:#182a24;border-color:#284038;color:var(--ink)}
+[data-theme="dark"] .chatHistory{background:#0e1a17}
+[data-theme="dark"] .userText{background:#237f56}
+[data-theme="dark"] .slotLink{background:#183028;color:#e7f4ed}
+[data-theme="dark"] .paramGrid button{background:#182b25;color:#bfead3}
+[data-theme="dark"] .zoneTabs button.on{background:#1d3a30;border-color:#2c5a49;color:#eaf6ef}
+[data-theme="dark"] .cmpSpecs>div{border-color:var(--line)}
+[data-theme="dark"] footer{background:#091210}
+@media(max-width:740px){.themeBtn{width:38px;height:38px}}

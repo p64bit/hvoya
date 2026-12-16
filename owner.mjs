@@ -1,7 +1,8 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones} from './domain.mjs'
-import {initTma,syncBackButton} from './tma.mjs'
+import {initTma,syncBackButton,currentTheme,toggleTheme} from './tma.mjs'
+import {encodePreset} from './preset.mjs'
 initTma({onBack:()=>{
   if(!dlg.open)return
   const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
@@ -54,7 +55,7 @@ function header(){
   const c=data.config
   const head=`<header class="ownerHead"><div class="wrap">${brand(c)}
     <nav>${tabs(nav,current,'tab')}</nav>
-    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('copyGuestLink','send','Скопировать ссылку гостям')}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
+    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('copyGuestLink','send','Скопировать ссылку гостям')}<a href="${pageHref()}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
   </div></header>`
   return head
 }
@@ -413,6 +414,14 @@ function settings(){
       <div class="pair">${field('Код промокода','promo-code',c.promo?.code||'PERVY','text','maxlength="24" placeholder="PERVY"')}${num('Скидка, %','promo-percent',c.promo?.percent||10,1,50)}</div>
       ${field('Подпись для гостя','promo-label',c.promo?.label||'Скидка 10% на первый визит','text','maxlength="80"')}
       <p class="sub">Скидка применяется только к новым записям и проверяется при расчёте на сервере.</p>
+    </fieldset>
+    <fieldset class="roomEdit"><h2>Экспорт и перенос клуба</h2>
+      <p class="sub">Скачайте готовый файл настроек для установки на сервер заказчика или скопируйте персональную ссылку со всеми текущими ценами и промокодом.</p>
+      <div class="exportRow">
+        ${b('exportVenueJson',i('download',17)+'Скачать venue.json','outline')}
+        ${b('copyClubTg',i('send',17)+'TG-ссылка клуба','light')}
+        ${b('copyClubWeb',i('ext',17)+'Веб-ссылка клуба','outline')}
+      </div>
     </fieldset>`
   $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1></div>
     <form class="settingsForm"><div class="roomEdits">${editPrice?c.rooms.map(card).join('')+extraCard:mainSettings}</div>
@@ -485,6 +494,38 @@ onAction(async(act,btn)=>{
       await updateDone('Демо очищено')
     })
     return
+  }
+  if(act==='toggleTheme'){
+    const next=toggleTheme()
+    const tb=$('.themeBtn')
+    if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',21);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+    toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')
+    return
+  }
+  if(act==='exportVenueJson'){
+    const jsonStr=JSON.stringify(data.config,null,2)
+    const blob=new Blob([jsonStr],{type:'application/json;charset=utf-8'})
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob);a.download='venue.json';a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+    toast('Файл venue.json скачан')
+    return
+  }
+  if(act==='copyClubTg'||act==='copyClubWeb'){
+    const c=data.config
+    const tok=encodePreset({
+      n:c.name, h:c.headline, a:c.address, ph:c.phone, m:c.map,
+      r1:c.rooms[0]?.name, p1:c.rooms[0]?.weekday,
+      r2:c.rooms[1]?.name, p2:c.rooms[1]?.weekday,
+      r3:c.rooms[2]?.name, p3:c.rooms[2]?.weekday,
+      ht:c.extras.find(e=>e.id==='hot')?.price,
+      pc:c.promo?.enabled?c.promo.code:'', pp:c.promo?.enabled?c.promo.percent:undefined,
+      t:c.rooms[0]?.tour===false?0:1
+    })
+    const link=act==='copyClubTg'
+      ?`https://t.me/hvoya_banya_bot/app${tok?'?startapp='+tok:''}`
+      :`https://p64bit.github.io/hvoya/${tok?'?p='+tok:''}`
+    return navigator.clipboard?.writeText(link).then(()=>toast(act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована')).catch(()=>toast(link))
   }
   if(act==='copyGuestLink'){
     const link=new URL(pageHref(),location.href).href

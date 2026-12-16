@@ -1,5 +1,6 @@
-// Telegram Mini App integration. Safely no-ops in ordinary browsers.
-let initialized=false,active=false,backBound=false,tgRef=null
+// Telegram Mini App & Theme integration. Safely no-ops in ordinary browsers.
+let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false
+const THEME_KEY='hvoya-theme:v1'
 
 function detect(){
   const tg=globalThis.Telegram?.WebApp
@@ -62,11 +63,70 @@ export function syncBackButton(visible){
   }catch{}
 }
 
+function savedTheme(){
+  try{
+    const v=localStorage.getItem(THEME_KEY)
+    return v==='dark'||v==='light'?v:''
+  }catch{return ''}
+}
+
+export function currentTheme(){
+  const cur=document.documentElement?.dataset?.theme
+  if(cur==='dark'||cur==='light')return cur
+  const pref=savedTheme()
+  if(pref)return pref
+  const tgScheme=(tgRef||detect())?.colorScheme
+  if(tgScheme==='dark'||tgScheme==='light')return tgScheme
+  return 'light'
+}
+
+export function applyTheme(theme,persist=false){
+  const next=theme==='dark'?'dark':'light'
+  document.documentElement.dataset.theme=next
+  if(persist){
+    try{localStorage.setItem(THEME_KEY,next)}catch{}
+  }
+  const meta=document.querySelector('meta[name="theme-color"]')
+  if(meta)meta.setAttribute('content',next==='dark'?'#0d1815':'#183e35')
+  const tg=tgRef||detect()
+  if(tg){
+    try{
+      tg.setHeaderColor?.(next==='dark'?'#0d1815':'#183e35')
+      tg.setBackgroundColor?.(next==='dark'?'#0d1815':'#f7f8f4')
+      tg.setBottomBarColor?.(next==='dark'?'#13221e':'#ffffff')
+    }catch{}
+  }
+  return next
+}
+
+export function toggleTheme(){
+  const next=applyTheme(currentTheme()==='dark'?'light':'dark',true)
+  haptic('light')
+  return next
+}
+
+export function initTheme(){
+  applyTheme(currentTheme(),false)
+  const tg=tgRef||detect()
+  if(tg&&!themeBound){
+    themeBound=true
+    try{
+      tg.onEvent?.('themeChanged',()=>{
+        if(!savedTheme()&&(tg.colorScheme==='dark'||tg.colorScheme==='light')){
+          applyTheme(tg.colorScheme,false)
+        }
+      })
+    }catch{}
+  }
+  return currentTheme()
+}
+
 export function initTma({onBack}={}){
-  if(initialized)return active
+  if(initialized){initTheme();return active}
   initialized=true
   tgRef=detect()
   active=Boolean(tgRef)
+  initTheme()
   if(!active)return false
 
   const root=document.documentElement
@@ -84,9 +144,7 @@ export function initTma({onBack}={}){
   try{
     tgRef.ready()
     tgRef.expand()
-    tgRef.setHeaderColor?.('#183e35')
-    tgRef.setBackgroundColor?.('#f7f8f4')
-    tgRef.setBottomBarColor?.('#ffffff')
+    applyTheme(currentTheme(),false)
     syncMetrics()
     tgRef.onEvent?.('viewportChanged',syncMetrics)
     tgRef.onEvent?.('safeAreaChanged',syncMetrics)

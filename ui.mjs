@@ -81,15 +81,20 @@ export const addMonth=(date,by)=>{
   d.setUTCMonth(d.getUTCMonth()+by,1)
   return d.toISOString().slice(0,10)
 }
-export function calendar(month,selected,low,high,closed=[]){
+export function calendar(month,selected,low,high,closed=[],statusOf=null){
   const first=month.slice(0,7)+'-01',before=weekDay(first),next=addMonth(first,1)
   const days=(dayOf(next)-dayOf(first))/1440
   const prefix=Array.from({length:before},()=>'<i></i>').join('')
   const grid=Array.from({length:days},(_,n)=>{
     const date=plusDay(first,n), disabled=date<low||date>high||closed.includes(weekDay(date))
-    return button('day',n+1,date===selected?'on':date===low?'today':'',`data-value="${date}" aria-label="${dateLabel(date)}" aria-pressed="${date===selected}" ${disabled?'disabled':''}`)
+    const st=!disabled&&typeof statusOf==='function'?statusOf(date):''
+    const cls=[date===selected?'on':date===low?'today':'',st?'st-'+st:''].filter(Boolean).join(' ')
+    const dot=st?`<i class="calDot ${st}" aria-hidden="true"></i>`:''
+    const stText=st==='free'?', свободно':st==='few'?', мало окон':st==='busy'?', нет свободных окон':''
+    return button('day',`<span>${n+1}</span>${dot}`,cls,`data-value="${date}" aria-label="${dateLabel(date)}${stText}" aria-pressed="${date===selected}" ${disabled?'disabled':''}`)
   }).join('')
-  return `<div class="cal"><div class="calH">${iconBtn('month','left','Предыдущий месяц','',`data-step="-1" ${first<=low?'disabled':''}`)}<strong>${dateLabel(first,{month:'long',year:'numeric'}).replace(' г.','')}</strong>${iconBtn('month','right','Следующий месяц','',`data-step="1" ${next>high?'disabled':''}`)}</div><div class="calG">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')}${prefix}${grid}</div></div>`
+  const legend=typeof statusOf==='function'?`<div class="calLegend"><span><i class="calDot free"></i>Свободно</span><span><i class="calDot few"></i>Мало окон</span><span><i class="calDot busy"></i>Занято</span></div>`:''
+  return `<div class="cal"><div class="calH">${iconBtn('month','left','Предыдущий месяц','',`data-step="-1" ${first<=low?'disabled':''}`)}<strong>${dateLabel(first,{month:'long',year:'numeric'}).replace(' г.','')}</strong>${iconBtn('month','right','Следующий месяц','',`data-step="1" ${next>high?'disabled':''}`)}</div><div class="calG">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')}${prefix}${grid}</div>${legend}</div>`
 }
 export function receipt(x){
   return `<div class="receipt"><h3>${esc(x.roomName)}</h3><div>${icon('calendar',19)} ${stamp(x.date,x.from,x.end)}</div><div>${icon('guests',19)} ${guests(x.people)} · ${hours(x.duration)}</div></div>`
