@@ -252,7 +252,7 @@ async function handleApi(route,data){
   if(route==='health')return {app:'hvoya',ok:true}
   if(route==='session')return {staff:isStaff()}
   if(route==='state')return snapshot(false)
-  if(route==='assistant')return await answer(snapshot(false),data||{})
+  if(route==='assistant'){const {answer}=await import('./assistant.mjs');return await answer(snapshot(false),data||{})}
   if(route==='login'){
     const p=String(data?.password||'').trim()
     if(p!==DEMO_PASS&&p!=='demo')fail('Неверный пароль. Для демо введите: '+DEMO_PASS,401)
