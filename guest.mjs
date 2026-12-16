@@ -126,13 +126,27 @@ function renderCards(){
     const lead=minimum(c,r,selected.date)
     const dur=Math.max(lead,selected.duration)
     const cardExtras=withHot&&r.allowsHot?{hot:1}:{}
-    let available=[], estTotal=0
+    let available=[], estTotal=0, slotDate=selected.date
     try{
       available=slots(c,data.busy,{...selected,room:r.id,duration:dur,extras:cardExtras},data.now)
-      if(available.length)estTotal=Math.min(...available.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:cardExtras}).total))
+      if(!available.length&&r.capacity>=selected.people){
+        for(let k=1;k<=7;k++){
+          const nd=plusDay(selected.date,k)
+          if(nd>plusDay(today,c.horizon))break
+          const ndur=Math.max(minimum(c,r,nd),selected.duration)
+          const nxt=slots(c,data.busy,{...selected,date:nd,room:r.id,duration:ndur,extras:cardExtras},data.now)
+          if(nxt.length){available=nxt;slotDate=nd;break}
+        }
+      }
+      if(available.length){
+        const sdur=Math.max(minimum(c,r,slotDate),selected.duration)
+        estTotal=Math.min(...available.map(st=>quote(c,{...selected,date:slotDate,room:r.id,duration:sdur,start:st,extras:cardExtras}).total))
+      }else{
+        estTotal=quote(c,{...selected,room:r.id,duration:dur,start:c.open*60,extras:cardExtras}).total
+      }
     }catch{}
     const hasFree=available.length>0
-    const next=hasFree?(selected.date<=plusDay(today,1)?when(selected.date,today):shortDate(selected.date))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
+    const next=hasFree?(slotDate<=plusDay(today,1)?when(slotDate,today):shortDate(slotDate))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
     const estLine=estTotal?` · от ${rub(estTotal)} за ${hours(dur)}${cardExtras.hot?' (с чаном)':''}`:''
     return `<article class="card">
       <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
@@ -145,7 +159,7 @@ function renderCards(){
         <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
         <p>${esc(r.feature)} · от ${lead} ч${estLine}</p>
         ${hasFree?`<div class="quickSlots" aria-label="Ближайшие окна">${[...new Set([available[0],available[Math.floor(available.length/2)],available[available.length-1]].filter(x=>x!==undefined))].slice(0,3).map(st=>b('quickSlot',hhmm(st),'qSlot',`data-room="${r.id}" data-start="${st}" data-dur="${dur}"`)).join('')}</div>`:''}
-        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}"`)}<span class="availTag ${hasFree?'isFree':''}">${hasFree?'<i class="liveDot" aria-hidden="true"></i>':''}${esc(next)}</span></div>
+        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}" data-value="${slotDate}"`)}<span class="availTag ${hasFree?'isFree':''}">${hasFree?'<i class="liveDot" aria-hidden="true"></i>':''}${esc(next)}</span></div>
       </div>
     </article>`
   }).join('')
@@ -158,7 +172,7 @@ function compareRooms(){
     let avail=[], est=0
     try{
       avail=slots(c,data.busy,{...selected,room:r.id,duration:dur,extras:ex},data.now)
-      if(avail.length)est=Math.min(...avail.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:ex}).total))
+      est=avail.length?Math.min(...avail.map(st=>quote(c,{...selected,room:r.id,duration:dur,start:st,extras:ex}).total)):quote(c,{...selected,room:r.id,duration:dur,start:c.open*60,extras:ex}).total
     }catch{}
     return `<article class="cmpCard">
       <div class="cmpHead"><img src="${img(r.photo)}" alt="${esc(r.name)}"><div><h3>${esc(r.name)}</h3><span class="sub">${esc(r.feature)}</span></div></div>
@@ -237,7 +251,7 @@ onAction(async(act,btn,event)=>{
   if(act==='tour')return openTour(ctx,book)
   if(act==='find')return book.search({...selected},filter)
   if(act==='details')return book.detail(room)
-  if(act==='choose'){const rObj=roomOf(data.config,room);return book.start(room,withHot&&rObj?.allowsHot?{extras:{hot:1}}:{})}
+  if(act==='choose'){const rObj=roomOf(data.config,room);const opts={};if(value)opts.date=value;if(withHot&&rObj?.allowsHot)opts.extras={hot:1};return book.start(room,opts)}
   if(act==='quickSlot')return book.start(room,{date:selected.date,people:selected.people,duration:+btn.dataset.dur,start:+btn.dataset.start},'card')
   if(act==='mine')return book.mine()
   if(act==='terms')return book.terms()
