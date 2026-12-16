@@ -267,7 +267,7 @@ function viewEntry(id){
   focusEntry=id
   const isBooking=x.kind==='booking'
   const details=isBooking?`${receipt(x)}<div class="note"><strong>${esc(x.name)}</strong><br><a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a></div>
-    ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)} · № ${esc(x.id)}</p>`:
+    ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)}${x.promo?' · Промокод '+esc(x.promo):''} · № ${esc(x.id)}</p>`:
     `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
   show(titleBar(x.cancelled?'Отменено':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
     ${details}
@@ -381,6 +381,12 @@ function settings(){
       <div class="closedRow"><strong>Не принимаем гостей по дням</strong><div class="inline">${weekdays.map((w,k)=>ck(w,'day'+k,c.closedDays.includes(k))).join('')}</div></div>
       ${field('Дополнительные даты с тарифом выходного дня','specialDays',c.specialDays.join(', '),'text','placeholder="2026-12-31, 2027-01-01"')}
       <p class="sub">Суббота и воскресенье учитываются автоматически. Для будней укажите даты в формате ГГГГ-ММ-ДД через запятую.</p>
+    </fieldset>
+    <fieldset class="roomEdit"><h2>Промокод для гостей</h2>
+      ${ck('Включить скидку по промокоду','promo-enabled',Boolean(c.promo?.enabled))}
+      <div class="pair">${field('Код промокода','promo-code',c.promo?.code||'PERVY','text','maxlength="24" placeholder="PERVY"')}${num('Скидка, %','promo-percent',c.promo?.percent||10,1,50)}</div>
+      ${field('Подпись для гостя','promo-label',c.promo?.label||'Скидка 10% на первый визит','text','maxlength="80"')}
+      <p class="sub">Скидка применяется только к новым записям и проверяется при расчёте на сервере.</p>
     </fieldset>`
   $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1></div>
     <form class="settingsForm"><div class="roomEdits">${editPrice?c.rooms.map(card).join('')+extraCard:mainSettings}</div>
@@ -412,6 +418,12 @@ function settings(){
       for(const k of ['open','close','evening','lead','clean','hotLead','horizon'])draft[k]=+v[k]
       draft.specialDays=v.specialDays.split(/[,\s;]+/g).filter(Boolean)
       draft.closedDays=weekdays.map((_,k)=>k).filter(k=>!!v['day'+k])
+      draft.promo={
+        enabled:!!v['promo-enabled'],
+        code:String(v['promo-code']||'').trim().toUpperCase(),
+        percent:Math.max(1,Math.min(50,+(v['promo-percent']||10))),
+        label:String(v['promo-label']||'').trim()
+      }
     }
     await api('owner/settings',{version:data.version,config:draft})
     dirty=false;scope='all'

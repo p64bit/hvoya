@@ -130,3 +130,12 @@ textarea::placeholder,input::placeholder{color:#79847f}
 .tma .onlyWeb{display:none!important}
 .tma .footbar{padding-bottom:max(18px,env(safe-area-inset-bottom),var(--tma-bottom,0px))}
 .tma footer{padding-bottom:max(30px,env(safe-area-inset-bottom),var(--tma-bottom,0px))}
+
+.bill .discount span,.bill .discount strong{color:#217a53;font-weight:560}
+.promoBox{background:var(--linen);border:1px solid var(--line);border-radius:15px;padding:12px 14px;display:grid;gap:8px}
+.promoRow{display:flex;gap:8px;align-items:center}
+.promoRow input{flex:1;min-height:42px;text-transform:uppercase;letter-spacing:.04em;font-weight:520}
+.promoRow button{min-height:42px;padding:8px 14px;font-size:14px;border-radius:11px}
+.promoHint{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--forest);flex-wrap:wrap}
+.promoApplied{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:#1d6f4b;font-weight:540}
+.promoApplied .textLink{min-height:32px;font-size:13px}

@@ -71,7 +71,7 @@ dlg?.addEventListener('click',e=>{
 export const titleBar=(s,back='')=>`<div class="bar">${back?iconBtn(back,'back','Назад'):''}<h2 id="modal-title">${esc(s)}</h2>${iconBtn('close','close','Закрыть')}</div>`
 export const stamp=(date,from,end)=>dateLabel(date)+' · '+hhmm(from)+'–'+hhmm(end-dayOf(date))
 export function lineItems(rows,total){
-  return `<div class="bill">${rows.map(l=>`<div><span>${esc(l.name)}</span><strong>${rub(l.amount)}</strong></div>`).join('')}<div class="sum"><span>Итого</span><strong>${rub(total)}</strong></div></div>`
+  return `<div class="bill">${rows.map(l=>`<div class="${l.discount||l.amount<0?'discount':''}"><span>${esc(l.name)}</span><strong>${rub(l.amount)}</strong></div>`).join('')}<div class="sum"><span>Итого</span><strong>${rub(total)}</strong></div></div>`
 }
 export function stepper(id,n,min,max,label=''){
   return `<div class="stepper">${iconBtn('step','minus','Уменьшить '+label,'',`data-id="${id}" data-step="-1" ${n<=min?'disabled':''}`)}<span aria-live="polite">${n}</span>${iconBtn('step','plus','Увеличить '+label,'',`data-id="${id}" data-step="1" ${n>=max?'disabled':''}`)}</div>`

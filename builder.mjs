@@ -62,6 +62,17 @@ function update(){
   $('#openWeb').href=previewLink
   $('#openOwner').href=ownerLink
   $('#pitchText').textContent=makePitch(club,tgLink,webLink)
+  $('#previewTitle').textContent='Telegram Mini App · '+club
+  schedulePreview(previewLink)
+}
+let previewTimer=null, lastPreview=''
+function schedulePreview(url){
+  if(url===lastPreview)return
+  clearTimeout(previewTimer)
+  previewTimer=setTimeout(()=>{
+    const frame=$('#livePreview')
+    if(frame&&url!==lastPreview){lastPreview=url;frame.src=url}
+  },lastPreview?420:10)
 }
 
 async function copyText(text,label){

@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone} from './tma.mjs'
 
 const asset=id=>mediaUrl(id,ctx.data()?.version)
@@ -106,6 +106,7 @@ export function createBooking(ctx){
       message='Данные изменились. Проверьте дату и выберите время заново.'
     }
     if(q.extras.hot&&!r.allowsHot){delete q.extras.hot;delete q.start;message='Чан больше не доступен для этой бани. Уточните условия.'}
+    if(q.promo&&!activePromo(c,q.promo)){delete q.promo}
     if(q.duration>c.close-c.open){q.duration=c.close-c.open;delete q.start;message='Изменились часы работы. Проверьте длительность.'}
     if(q.total!==undefined&&q.start!=null&&q.total!==quote(c,q).total){
       delete q.start;message='Цена изменилась. Выберите время по новому тарифу.'
@@ -151,6 +152,11 @@ export function createBooking(ctx){
       <p class="sub">От ${min} ч · До ${r.capacity} чел.${r.included<r.capacity&&r.extraGuest?' · Сверх '+r.included+' гостей по '+rub(r.extraGuest)+' за визит':''}</p>
       <div><h4 class="sectionText">Дополнительно</h4>${ex}</div>
       ${q.extras.hot?`<p class="sub">На прогрев чана нужно ${Math.max(c.lead,c.hotLead)} мин. Расписание это учитывает.</p>`:''}
+      ${c.promo?.enabled&&c.promo.code?`<div class="promoBox">${q.promo&&activePromo(c,q.promo)
+        ?`<div class="promoApplied"><span>${i('spark',16)} Промокод <b>${esc(q.promo)}</b> (−${c.promo.percent}%) применён</span>${b('clearPromo','Убрать','textLink')}</div>`
+        :`<div class="promoRow"><input id="promoInput" type="text" maxlength="24" placeholder="Промокод" value="${esc(q.promoInput||'')}"><button type="button" class="outline" data-act="applyPromo">Применить</button></div>
+          <div class="promoHint"><span>${esc(c.promo.label||'Скидка '+c.promo.percent+'%')}</span>${b('quickPromo','Применить '+esc(c.promo.code)+' (−'+c.promo.percent+'%)','textLink',`data-value="${esc(c.promo.code)}"`)}</div>`
+      }</div>`:''}
       ${bill?lineItems(bill.lines,bill.total):summary(c,r)}
       <p class="dim">До подтверждения время остаётся доступным другим гостям.</p>
     </div><div class="footbar">
@@ -237,7 +243,7 @@ function checkout(){
         <div class="verified">${i('check',39)}</div>
         <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?'Тестовая бронь создана':'Бронь подтверждена'}</h2>
         <p class="sub">№ ${esc(x.id)}</p>
-        <div class="note stack">${receipt(x)}<p>${esc(c.address)}</p></div>
+        <div class="note stack">${receipt(x)}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
         ${lineItems(x.lines,x.total)}
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
@@ -278,11 +284,20 @@ function checkout(){
           ${list.map((x,j)=>`<div class="ticket stack">
             <div class="row"><strong class="statusTag ${x.cancelled?'cancel':''}">${x.cancelled?'Отменена':x.end<=now?'Прошла':demo?'Демо · подтверждена':'Подтверждена'}</strong><span class="dim">№ ${esc(x.id)}</span></div>
             ${receipt(x)}${lineItems(x.lines,x.total)}
-            ${!x.cancelled&&x.end>now?b('calendarFile','Скачать для календаря '+i('download',16),'textLink',`data-index="${j}"`):''}
+            <div class="row">
+              ${b('rebook',i('refresh',15)+'Повторить бронь','light',`data-index="${j}"`)}
+              ${!x.cancelled&&x.end>now?b('calendarFile','В календарь '+i('download',15),'textLink',`data-index="${j}"`):''}
+            </div>
           </div>`).join('')}
           <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${c.phone}">${prettyPhone(c.phone)}</a>`:''}</p>`}
       </div>`,'booking')
-    $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{lastBooking=entries[+btn.dataset.index];downloadCal()}})
+    $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{lastBooking=list[+btn.dataset.index];downloadCal()}})
+    $$('button[data-act=rebook]',dlg).forEach(btn=>{btn.onclick=()=>{
+      const x=list[+btn.dataset.index]
+      if(!x)return
+      haptic('light')
+      start(x.room,{people:x.people,duration:x.duration,extras:{...(x.extras||{})},promo:x.promo||''},'card').catch(e=>toast(e.message))
+    }})
   }
   function click(act,btn){
     const {id,key:keyName,value,room,step}=btn.dataset
@@ -341,6 +356,20 @@ function checkout(){
       const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}\nАдрес: ${c.address}`
       if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
       return navigator.clipboard?.writeText(text).then(()=>toast('Карточка брони скопирована')).catch(()=>toast('Номер брони: '+x.id))
+    }
+    if(act==='applyPromo'||act==='quickPromo'){
+      const code=act==='quickPromo'?value:($('#promoInput')?.value||'')
+      const matched=activePromo(ctx.data().config,code)
+      if(!matched){q.promoInput=code;toast('Промокод не найден');return}
+      q.promo=matched.code;delete q.promoInput
+      haptic('success')
+      toast('Скидка '+matched.percent+'% применена')
+      return drawForm('',true)
+    }
+    if(act==='clearPromo'){delete q.promo;haptic('light');return drawForm('',true)}
+    if(act==='copyAddr'){
+      const addr=ctx.data().config.address
+      return navigator.clipboard?.writeText(addr).then(()=>toast('Адрес скопирован')).catch(()=>toast(addr))
     }
     if(act==='toBaths')return ctx.goTo('baths')
   }

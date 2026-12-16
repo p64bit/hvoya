@@ -51,8 +51,15 @@ export function prepare(c,choice,now,{staff=false}={}){
   const lead=staff?0:Math.max(c.lead,add.hot?c.hotLead:0)
   return {r,extras:add,earliest:now+lead-dayOf(date),day:dayOf(date),minutes:duration*60}
 }
+export const normalizePromo=s=>String(s??'').trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g,'')
+export function activePromo(c,code){
+  const p=c?.promo
+  const norm=normalizePromo(code)
+  if(!p?.enabled||!norm||!integer(p.percent,1,50))return null
+  return norm===normalizePromo(p.code)?{code:normalizePromo(p.code),percent:p.percent,label:p.label||''}:null
+}
 export function quote(c,choice){
-  const {room,date,start,people,duration,extras={}}=choice, r=roomOf(c,room)
+  const {room,date,start,people,duration,extras={},promo=''}=choice, r=roomOf(c,room)
   const segments=[]
   for(let m=start;m<start+duration*60;m+=STEP){
     const value=rate(c,r,date,m), last=segments.at(-1)
@@ -62,7 +69,14 @@ export function quote(c,choice){
   const lines=segments.map(s=>({name:hhmm(s.from)+'–'+hhmm(s.until)+' · '+rub(s.price)+'/ч',amount:Math.round(s.price*(s.until-s.from)/60)}))
   if(people>r.included&&r.extraGuest)lines.push({name:'Доп. гости × '+(people-r.included),amount:r.extraGuest*(people-r.included)})
   for(const e of c.extras)if(extras[e.id])lines.push({name:e.title+(extras[e.id]>1?' × '+extras[e.id]:''),amount:e.price*extras[e.id]})
-  return {lines,total:lines.reduce((s,l)=>s+l.amount,0)}
+  const subtotal=lines.reduce((s,l)=>s+l.amount,0)
+  const applied=promo?activePromo(c,promo):null
+  if(applied){
+    const discount=Math.min(subtotal-1,Math.round(subtotal*applied.percent/100))
+    if(discount>0)lines.push({name:`Промокод ${applied.code} (−${applied.percent}%)`,amount:-discount,discount:true})
+    return {lines,total:lines.reduce((s,l)=>s+l.amount,0),promo:applied.code,discount}
+  }
+  return {lines,total:subtotal}
 }
 export function slots(c,busy,choice,now,opts={}){
   const {earliest,day,minutes}=prepare(c,choice,now,opts)
@@ -77,7 +91,9 @@ export function verify(c,busy,choice,now,opts={}){
   const p=prepare(c,choice,now,opts)
   ensure(integer(choice.start,0,DAY-1)&&choice.start%STEP===0,'Выберите время начала')
   ensure(slots(c,busy,choice,now,opts).includes(choice.start),'Это время уже занято или до начала осталось слишком мало времени. Выберите другое окно.',409)
-  const billing=quote(c,choice)
+  const rawPromo=typeof choice.promo==='string'?choice.promo.trim():''
+  if(rawPromo)ensure(Boolean(activePromo(c,rawPromo)),'Промокод не найден или отключён')
+  const billing=quote(c,{...choice,promo:rawPromo})
   const from=p.day+choice.start, end=from+p.minutes
   return {room:p.r.id,roomName:p.r.name,date:choice.date,start:choice.start,duration:choice.duration,people:choice.people,extras:p.extras,from,end,to:end+c.clean,...billing}
 }
