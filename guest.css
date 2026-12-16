@@ -165,7 +165,7 @@
   .bookShell{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 0 18px}
   .schedPane{position:static;gap:10px}
   .roomPane{gap:10px}
-  .roomVisual{aspect-ratio:16/9}
+  .roomVisual{aspect-ratio:16/8.2}
   .roomOverlay h1{font-size:21px}
   .roomOverlay p{font-size:12px}
   .paneBlock{padding:12px;border-radius:14px;gap:9px}
@@ -204,5 +204,5 @@
   .rTab{padding:7px 6px}
   .rTab strong{font-size:12.5px}
   .rTab span{font-size:10px}
-  .schedGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .schedGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

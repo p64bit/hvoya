@@ -13,16 +13,16 @@
     .bWrap{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:max(20px,var(--tma-top,0px)) 0 64px}
     .bTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
     .bTop h1{font-size:clamp(28px,4.2vw,46px);margin:4px 0 0}
-    .modeBar{display:inline-flex;background:#e6ede6;padding:4px;border-radius:14px;gap:4px;margin-bottom:18px}
+    .modeBar{display:inline-flex;background:var(--soft);padding:4px;border-radius:14px;gap:4px;margin-bottom:18px}
     .modeBar button{border:0;border-radius:10px;padding:9px 16px;font:560 14px/1.2 Onest,sans-serif;color:var(--smoke);min-height:40px}
-    .modeBar button.on{background:#fff;color:var(--forest);box-shadow:0 2px 8px #183e3514}
+    .modeBar button.on{background:#fff;color:var(--forest);box-shadow:0 2px 8px rgba(0,0,0,.08)}
     .presetBar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
     .presetBar span{font-size:13px;color:var(--smoke)}
     .presetChip{border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:520;min-height:36px}
     .presetChip:hover{background:var(--soft);border-color:var(--green)}
     .bGrid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:20px;align-items:start}
     .bGrid>*{min-width:0;max-width:100%}
-    .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 36px #183e350d;min-width:0;max-width:100%}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 36px rgba(0,0,0,.06);min-width:0;max-width:100%}
     .panel h2{font-size:21px;margin:0}
     .roomRow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:10px}
     .outBox{background:var(--linen);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
@@ -32,39 +32,61 @@
     .btnRow{display:flex;gap:8px;flex-wrap:wrap}
     .btnRow .solid,.btnRow .outline,.btnRow .light{min-height:40px;padding:8px 13px;font-size:13px;border-radius:11px}
     .warn{color:var(--error);font-size:12px;font-weight:500}
-    .phoneShell{width:min(360px,100%);margin:0 auto;border:6px solid #152b25;border-radius:30px;overflow:hidden;background:#102f28;box-shadow:0 18px 48px #102f2826}
-    .phoneTop{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;background:#152b25;color:#dce8e1;font-size:12px}
+    .phoneShell{width:min(360px,100%);margin:0 auto;border:6px solid #1c1e22;border-radius:30px;overflow:hidden;background:#0b0b0d;box-shadow:0 18px 48px #102f2826}
+    .phoneTop{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;background:#141518;color:#d6d8de;font-size:12px}
     .phoneTop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .phoneFrame{display:block;width:100%;height:560px;border:0;background:#f7f8f4}
+    .phoneFrame{display:block;width:100%;height:560px;border:0;background:#0b0b0d}
     .batchList{display:grid;gap:12px}
     .batchItem{background:var(--linen);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
     .batchHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
     .batchHead strong{font-size:16px;color:var(--forest)}
-    .okPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#dcece3;color:#183e35;font-weight:600}
+    .okPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:600}
     .badPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fbe7e3;color:#8e301d;font-weight:600}
     @media(max-width:860px){.bGrid{grid-template-columns:minmax(0,1fr)}.roomRow,.pair{grid-template-columns:minmax(0,1fr)}.panel{padding:16px;border-radius:18px}.modeBar{display:grid;grid-template-columns:1fr 1fr;width:100%}.phoneFrame{height:500px}}
 
-    [data-theme="dark"] .panel{background:#13221e;border-color:var(--line)}
-    [data-theme="dark"] .modeBar{background:#162822}
-    [data-theme="dark"] .modeBar button.on{background:#213a32;color:#eaf5ef}
-    [data-theme="dark"] .presetChip{background:#13221e;border-color:var(--line);color:#bfead3}
-    [data-theme="dark"] .presetChip:hover{background:#1c322b;border-color:var(--green)}
-    [data-theme="dark"] .outBox,[data-theme="dark"] .batchItem{background:#0f1c18;border-color:var(--line)}
-    [data-theme="dark"] .outUrl,[data-theme="dark"] .outMsg{background:#13221e;border-color:var(--line);color:var(--ink)}
-    [data-theme="dark"] .okPill{background:#1b382e;color:#8ee8ba}
+    [data-theme="dark"] .panel{background:#141518;border-color:var(--line)}
+    [data-theme="dark"] .modeBar{background:#141518}
+    [data-theme="dark"] .modeBar button.on{background:#23252a;color:#f5f5f7}
+    [data-theme="dark"] .presetChip{background:#141518;border-color:var(--line);color:#f5f5f7}
+    [data-theme="dark"] .presetChip:hover{background:#23252a;border-color:var(--green)}
+    [data-theme="dark"] .outBox,[data-theme="dark"] .batchItem{background:#0e0f12;border-color:var(--line)}
+    [data-theme="dark"] .outUrl,[data-theme="dark"] .outMsg{background:#141518;border-color:var(--line);color:var(--ink)}
+    [data-theme="dark"] .okPill{background:#1c1e22;color:#c9a97e}
     [data-theme="dark"] .badPill{background:#3a1f1b;color:#f4a89a}
-    [data-theme="dark"] .phoneShell{border-color:#264037}
+    [data-theme="dark"] .phoneShell{border-color:#26282e}
     .pvHeadRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .pvTabs{display:inline-flex;background:#e6ede6;padding:3px;border-radius:11px;gap:3px}
+    .pvTabs{display:inline-flex;background:var(--soft);padding:3px;border-radius:11px;gap:3px}
     .pvTabs button{border:0;border-radius:8px;padding:6px 12px;font:560 12.5px/1.2 Onest,sans-serif;color:var(--smoke);min-height:32px}
     .pvTabs button.on{background:#fff;color:var(--forest);box-shadow:0 2px 6px #183e3514}
-    [data-theme="dark"] .pvTabs{background:#162822}
-    [data-theme="dark"] .pvTabs button.on{background:#213a32;color:#eaf5ef}
+    [data-theme="dark"] .pvTabs{background:#141518}
+    [data-theme="dark"] .pvTabs button.on{background:#23252a;color:#f5f5f7}
 
     .dupPill{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fff0d4;color:#8a5200;font-weight:600}
     .batchItem.isDup{border-color:#e4b566;background:#fffaf0}
     [data-theme="dark"] .dupPill{background:#3a2b14;color:#f6cb78}
     [data-theme="dark"] .batchItem.isDup{border-color:#785722;background:#1e1911}
+
+    /* V2 Strict Neutral Architectural Palette */
+    .modeBar{background:var(--soft)}
+    .modeBar button.on{background:var(--white);color:var(--ink)}
+    .presetChip{background:var(--white);color:var(--ink);border-color:var(--line)}
+    .presetChip:hover{background:var(--soft);border-color:var(--smoke)}
+    .panel{background:var(--white);border-color:var(--line);box-shadow:var(--shadow)}
+    .outBox,.batchItem{background:var(--linen);border-color:var(--line)}
+    .outBox strong,.batchHead strong{color:var(--ink)}
+    .okPill{background:var(--soft);color:var(--ink)}
+    .phoneShell{border-color:#1c1e22;background:#0b0b0d}
+    .phoneTop{background:#141518;color:#d8dbe0}
+    .pvTabs button.on{background:#f5f5f7;color:#0b0b0d}
+    [data-theme="dark"] .panel{background:#141518;border-color:var(--line)}
+    [data-theme="dark"] .modeBar{background:#1c1e22}
+    [data-theme="dark"] .modeBar button.on{background:#2a2d33;color:#f5f5f7}
+    [data-theme="dark"] .presetChip{background:#141518;border-color:var(--line);color:#f5f5f7}
+    [data-theme="dark"] .presetChip:hover{background:#22242a;border-color:var(--smoke)}
+    [data-theme="dark"] .outBox,[data-theme="dark"] .batchItem{background:#0e0f12;border-color:var(--line)}
+    [data-theme="dark"] .outUrl,[data-theme="dark"] .outMsg{background:#141518;border-color:var(--line);color:var(--ink)}
+    [data-theme="dark"] .okPill{background:#23252a;color:#c9a97e}
+    [data-theme="dark"] .phoneShell{border-color:#2a2d33}
   </style>
   <script type="module" src="./builder.mjs"></script>
 </head>

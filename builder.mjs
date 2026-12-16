@@ -240,6 +240,6 @@ parseBatch()
 if($('#showBuilderQr'))$('#showBuilderQr').onclick=()=>{
   const url=$('#tgUrl').textContent
   const club=String(form.elements.namedItem('n')?.value||'клуба').trim()
-  const svg=qrSvg(url,{fg:'#102f28',bg:'#ffffff',margin:4})
+  const svg=qrSvg(url,{fg:'#141518',bg:'#ffffff',margin:4})
   show(titleBar('QR-код · '+club)+`<div class="pad flow" style="text-align:center"><div style="background:#fff;padding:14px;border-radius:18px;width:min(240px,100%);margin:0 auto">${svg}</div><p class="sub">Наведите камеру телефона · откроется персональный Telegram Mini App для «${esc(club)}».</p></div>`,'smallDialog')
 }

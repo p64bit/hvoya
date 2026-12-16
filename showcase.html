@@ -9,7 +9,7 @@
   <style>
     @font-face{font-family:Prata;src:url('./assets/prata.woff2') format('woff2');font-display:swap}
     @font-face{font-family:Onest;src:url('./assets/onest.woff2') format('woff2');font-display:swap}
-    :root{--ink:#152c27;--forest:#183e35;--mist:#e9efe9;--paper:#f8faf7;--line:#d8e2d8;--amber:#c89151}
+    :root{--ink:#121315;--forest:#141518;--mist:#efece6;--paper:#f6f5f2;--line:#e4e1da;--amber:#c89151}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Onest,sans-serif}
     .wrap{width:min(1120px,calc(100% - 40px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:24px 0}.brand{font:400 32px/1 Prata,serif;color:var(--forest);display:flex;gap:9px;align-items:center}.brand img{width:35px;height:35px}
     .top a{color:var(--forest);text-decoration:none;border:1px solid #9eb8a6;border-radius:999px;padding:10px 17px}
@@ -27,15 +27,33 @@
 
     .themeBtn{width:40px;height:40px;border-radius:999px;border:1px solid #9eb8a6;background:transparent;color:var(--forest);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px}
     .tma .top{padding-top:max(20px,var(--tma-top,0px))}
-    [data-theme="dark"]{--ink:#eaf2ed;--forest:#58c690;--mist:#162923;--paper:#0d1815;--line:#263c35}
+    [data-theme="dark"]{--ink:#f5f5f7;--forest:#f5f5f7;--mist:#1c1e22;--paper:#0b0b0d;--line:rgba(255,255,255,.09)}
     [data-theme="dark"] body{background:var(--paper);color:var(--ink)}
-    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#bfead3;border-color:#2f4c42}
-    [data-theme="dark"] .card{background:#13221e;border-color:var(--line)}
+    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#f5f5f7;border-color:rgba(255,255,255,.16)}
+    [data-theme="dark"] .card{background:#141518;border-color:var(--line)}
     [data-theme="dark"] .card p,[data-theme="dark"] .lead p,[data-theme="dark"] .owner li,[data-theme="dark"] .end p,[data-theme="dark"] footer{color:#9bb0a5}
-    [data-theme="dark"] .price{background:#14332a}
-    [data-theme="dark"] .end{background:#13241f}
-    [data-theme="dark"] .end .button{background:#237f56;color:#fff}
-    [data-theme="dark"] .end .button[href="./builder"]{background:#1c332c!important;color:#dff3e8!important;border:1px solid #2e5045}
+    [data-theme="dark"] .price{background:#18191d;border:1px solid rgba(255,255,255,.09)}
+    [data-theme="dark"] .end{background:#141518;border:1px solid rgba(255,255,255,.09)}
+    [data-theme="dark"] .end .button{background:#f5f5f7;color:#0b0b0d}
+    [data-theme="dark"] .end .button[href="./builder"]{background:#1c1e22!important;color:#f5f5f7!important;border:1px solid rgba(255,255,255,.14)}
+
+    /* V2 Strict Neutral Architectural Palette */
+    :root{--ink:#121315;--forest:#141518;--mist:#EFECE6;--paper:#F6F5F2;--line:#E4E1DA}
+    body{background:var(--paper);color:var(--ink)}
+    .top a,.themeBtn{color:var(--ink);border-color:var(--line)}
+    .price{background:#141518;color:#F5F5F7}
+    .price strong{color:#C9A97E}
+    .end{background:#EFECE6}
+    .end .button{background:#141518;color:#FFFFFF}
+    [data-theme="dark"]{--ink:#F5F5F7;--forest:#F5F5F7;--mist:#1C1E22;--paper:#0B0B0D;--line:rgba(255,255,255,.09)}
+    [data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+    [data-theme="dark"] .top a,[data-theme="dark"] .themeBtn{color:#F5F5F7;border-color:rgba(255,255,255,.14)}
+    [data-theme="dark"] .card{background:#141518;border-color:var(--line)}
+    [data-theme="dark"] .card p,[data-theme="dark"] .lead p,[data-theme="dark"] .owner li,[data-theme="dark"] .end p,[data-theme="dark"] footer{color:#8E929A}
+    [data-theme="dark"] .price{background:#141518;border:1px solid var(--line)}
+    [data-theme="dark"] .end{background:#141518;border:1px solid var(--line)}
+    [data-theme="dark"] .end .button{background:#F5F5F7;color:#0B0B0D}
+    [data-theme="dark"] .end .button[href="./builder"]{background:#1C1E22!important;color:#F5F5F7!important;border:1px solid rgba(255,255,255,.12)}
   </style>
 </head>
 <body>

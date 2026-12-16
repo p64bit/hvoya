@@ -516,7 +516,7 @@ function clubLinks(){
 function openQrModal(mode='tg'){
   const c=data.config, links=clubLinks()
   const url=mode==='web'?links.web:links.tg
-  const svg=qrSvg(url,{fg:'#102f28',bg:'#ffffff',margin:4})
+  const svg=qrSvg(url,{fg:'#141518',bg:'#ffffff',margin:4})
   show(titleBar('QR-код для гостей')+`<div class="pad flow qrModal">
     <div class="modeTabs qrModeTabs">
       <button type="button" data-qrmode="tg" class="${mode==='tg'?'on':''}">Telegram Mini App</button>
@@ -542,7 +542,7 @@ function openQrModal(mode='tg'){
     toast('QR-код сохранён в SVG')
   }
   $('#printQrTent',dlg).onclick=()=>{
-    const tent=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>QR · ${esc(c.name)}</title><style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:400 16px/1.4 system-ui,sans-serif;background:#f7f8f4;color:#152c27}.tent{width:340px;padding:32px 26px;border-radius:24px;background:#fff;border:2px solid #183e35;text-align:center}svg{width:240px;height:240px;display:block;margin:16px auto}h1{margin:0;font-size:28px;color:#183e35}p{margin:8px 0 0;color:#4f6459}@media print{body{background:#fff}.tent{box-shadow:none}}</style></head><body><div class="tent"><h1>${esc(c.name)}</h1><p>Наведите камеру, чтобы выбрать баню и свободное время</p>${svg}<p style="font-size:13px">${mode==='tg'?'Открывается прямо в Telegram':'Открывается по ссылке без установки'}</p></div><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`
+    const tent=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>QR · ${esc(c.name)}</title><style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:400 16px/1.4 system-ui,sans-serif;background:#f7f8f4;color:#152c27}.tent{width:340px;padding:32px 26px;border-radius:24px;background:#fff;border:2px solid #141518;text-align:center}svg{width:240px;height:240px;display:block;margin:16px auto}h1{margin:0;font-size:28px;color:#141518}p{margin:8px 0 0;color:#4f6459}@media print{body{background:#fff}.tent{box-shadow:none}}</style></head><body><div class="tent"><h1>${esc(c.name)}</h1><p>Наведите камеру, чтобы выбрать баню и свободное время</p>${svg}<p style="font-size:13px">${mode==='tg'?'Открывается прямо в Telegram':'Открывается по ссылке без установки'}</p></div><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`
     const blobUrl=URL.createObjectURL(new Blob([tent],{type:'text/html;charset=utf-8'}))
     window.open(blobUrl,'_blank','noopener')
     setTimeout(()=>URL.revokeObjectURL(blobUrl),15000)
