@@ -399,7 +399,7 @@ onAction(async(act,btn,event)=>{
   if(act==='setHours'&&pick){pick.copy.duration=+value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickDone'&&pick){const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickBack'&&pick){const fn=pick.back;pick=null;return fn()}
-  if(act==='details')return book.details(room)
+  if(act==='details')return book.detail(room)
   if(act==='choose'){
     const opts={}
     if(value)opts.date=value
