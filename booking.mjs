@@ -5,10 +5,11 @@ import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideM
 
 const cache='hvoya-receipts:v1'
 const PROFILE_KEY='hvoya-profile:v1'
+let memProfile=null, memReceipts=[]
 export function loadProfile(){
   const tg=tmaUser()
-  let saved=null
-  try{saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')}catch{}
+  let saved=memProfile
+  try{const raw=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');if(raw)saved=raw}catch{}
   if(saved&&typeof saved==='object'){
     return {
       mode:saved.mode==='telegram'?'telegram':'phone',
@@ -35,6 +36,7 @@ export function saveProfile(p){
     telegram:String(p.telegram||'').trim().slice(0,40),
     verified:Boolean(p.verified)
   }
+  memProfile=clean
   try{localStorage.setItem(PROFILE_KEY,JSON.stringify(clean))}catch{}
   return clean
 }
@@ -57,8 +59,17 @@ function formatPhoneLive(raw){
   if(d.length>9)out+='-'+d.slice(9,11)
   return out
 }
-const keep=key=>{try{localStorage.setItem(cache,JSON.stringify([key,...stored().filter(k=>k!==key)].slice(0,50)));return true}catch{return false}}
-const stored=()=>{try{return JSON.parse(localStorage.getItem(cache)||'[]').filter(k=>typeof k==='string'&&k.length===36)}catch{return []}}
+const stored=()=>{
+  let ls=[]
+  try{ls=JSON.parse(localStorage.getItem(cache)||'[]').filter(k=>typeof k==='string'&&k.length===36)}catch{}
+  return [...new Set([...memReceipts,...ls])].slice(0,50)
+}
+const keep=key=>{
+  const next=[key,...stored().filter(k=>k!==key)].slice(0,50)
+  memReceipts=next
+  try{localStorage.setItem(cache,JSON.stringify(next));return true}catch{return true}
+}
+export const receiptCount=()=>stored().length
 const row=(k,v)=>`<div class="row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
 const dayTitle=(d,today)=>dateLabel(d)+' · '+when(d,today)
 const summary=(c,r)=>`<div class="rates">
@@ -292,7 +303,7 @@ export function createBooking(ctx){
         if(got&&ph){ph.value=formatPhoneLive(got)||got;toast('Номер получен из Telegram')}
       }
       const lo=$('#logoutProfile',f)
-      if(lo)lo.onclick=()=>{try{localStorage.removeItem(PROFILE_KEY)}catch{};close();ctx.refresh?.();toast('Профиль очищен')}
+      if(lo)lo.onclick=()=>{memProfile=null;try{localStorage.removeItem(PROFILE_KEY)}catch{};close();ctx.refresh?.();toast('Профиль очищен')}
       f.onsubmit=ev=>{
         ev.preventDefault()
         const fd=new FormData(f), name=String(fd.get('name')||'').trim()

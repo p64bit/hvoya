@@ -1,9 +1,7 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf} from './domain.mjs'
-import {createBooking,loadProfile} from './booking.mjs'
-import {openTour} from './tour.mjs'
-import {createChat} from './chat.mjs'
+import {createBooking,loadProfile,receiptCount} from './booking.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
 
 const app=$('#app')
@@ -19,18 +17,16 @@ const ctx={
   refresh:()=>load(false),
   pick:openPicker,
   goTo,
-  tour:()=>openTour(ctx,book)
+  tour:()=>import('./tour.mjs').then(m=>m.openTour(ctx,book))
 }
 const book=createBooking(ctx)
-const chat=createChat(ctx,book)
+let chatInst=null
+const loadChat=async()=>chatInst||(chatInst=(await import('./chat.mjs')).createChat(ctx,book))
 const img=id=>mediaUrl(id,data?.version)
 const liveClip=id=>(LIVE_CLIPS.has(id)&&!globalThis.__HVOYA_PHOTO__?.(id))?urlOf('assets/'+id+'.mp4')+(data?.version?'?v='+data.version:''):''
 const labels={date:'Выберите дату',people:'Количество гостей',duration:'Длительность'}
 
-function savedBookingCount(){
-  try{const a=JSON.parse(localStorage.getItem('hvoya-receipts:v1')||'[]');return Array.isArray(a)?a.length:0}
-  catch{return 0}
-}
+const savedBookingCount=()=>receiptCount()
 function syncTabBadge(){
   const n=savedBookingCount(), el=$('#tabMineCount')
   if(!el)return
@@ -397,18 +393,26 @@ function syncRoomMedia(r,minD){
     const slot=$('#roomMediaSlot')
     if(slot){
       slot.innerHTML=`<img class="roomPoster" src="${poster}" width="960" height="540" fetchpriority="high" alt="${esc(r.name)}">`+(useVid
-        ?`<video class="roomLiveVid" autoplay muted loop playsinline preload="auto" src="${clip}" aria-label="${esc(r.name)}"></video>`
+        ?`<video class="roomLiveVid" muted loop playsinline preload="none" aria-label="${esc(r.name)}"></video>`
         :'')
       const rv=$('.roomLiveVid',slot)
       if(rv){
-        const reveal=()=>{rv.classList.add('isReady')}
-        if(rv.readyState>=2)reveal()
-        else{
+        const startVid=()=>{
+          if(!rv.isConnected||activeMediaKey!==key)return
+          const reveal=()=>{rv.classList.add('isReady')}
           rv.addEventListener('loadeddata',reveal,{once:true})
           rv.addEventListener('playing',reveal,{once:true})
+          rv.src=clip
+          rv.muted=true
+          rv.play().catch(()=>{})
         }
-        rv.muted=true
-        rv.play().catch(()=>{})
+        const pImg=$('.roomPoster',slot)
+        if(pImg&&!pImg.complete){
+          let fired=false
+          const go=()=>{if(!fired){fired=true;requestAnimationFrame(startVid)}}
+          pImg.addEventListener('load',go,{once:true})
+          setTimeout(go,220)
+        }else requestAnimationFrame(startVid)
       }
     }
     const dd=$('#deskDetails')
@@ -641,8 +645,8 @@ onAction(async(act,btn,event)=>{
   if(act==='tabBook'){haptic('light');window.scrollTo({top:0,behavior:'smooth'});return}
   if(act==='install')return installApp()
   if(act==='toggleMotion'){haptic('light');motionPaused=!motionPaused;return updateUI(false)}
-  if(act==='tour'){haptic('light');return openTour(ctx,book)}
-  if(act==='chat'){haptic('light');return chat.open()}
+  if(act==='tour'){haptic('light');return ctx.tour()}
+  if(act==='chat'){haptic('light');return (await loadChat()).open()}
   if(act==='month'&&pick){pick.month=addMonth(pick.month,+step);return drawPicker()}
   if(act==='day'&&pick){pick.copy.date=value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='step'&&pick){
@@ -662,7 +666,7 @@ onAction(async(act,btn,event)=>{
   }
   if(act==='mine'){haptic('light');return book.mine()}
   if(act==='terms')return book.terms()
-  if(act.startsWith('chat'))return chat.click(act,btn)
+  if(act.startsWith('chat'))return (await loadChat()).click(act,btn)
   return book.click(act,btn,event)
 })
 

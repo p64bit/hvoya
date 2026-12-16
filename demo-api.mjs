@@ -1,10 +1,165 @@
 import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum} from './domain.mjs'
-import {answer} from './assistant.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
 const DEMO_PASS='hvoya2026'
-let seedConfig=null, KEY='hvoya-gh-demo:v2:default', AUTH_KEY='hvoya-gh-staff:v2:default', PHOTO_KEY='hvoya-gh-photos:v2:default'
+const INLINE_VENUE={
+  "name": "Хвоя",
+  "headline": "Бани на берегу озера",
+  "address": "Карелия, берег Ладожского озера",
+  "phone": "",
+  "map": "",
+  "about": "У каждой бани своя терраса и комната отдыха. Полотенца, тапочки и травяной чай входят в стоимость.",
+  "locationNote": "Пример загородного банного клуба. Название, фотографии, адрес и цены демонстрационные.",
+  "timezone": "Europe/Moscow",
+  "lead": 90,
+  "clean": 30,
+  "hotLead": 180,
+  "horizon": 60,
+  "evening": 17,
+  "open": 9,
+  "close": 24,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "lake",
+      "name": "Панорамная",
+      "enabled": true,
+      "photo": "steam",
+      "tour": true,
+      "description": "Парная с окном во всю стену. После пара можно спуститься по ступеням прямо в озеро или остаться в тёплом чане на террасе.",
+      "feature": "Выход к озеру",
+      "features": [
+        "Русская парная",
+        "Собственный пирс",
+        "Чан за доплату",
+        "Комната отдыха"
+      ],
+      "capacity": 6,
+      "included": 4,
+      "extraGuest": 500,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 2500,
+      "eveningRate": 3000,
+      "weekend": 3500,
+      "allowsHot": true
+    },
+    {
+      "id": "forest",
+      "name": "Лесная",
+      "enabled": true,
+      "photo": "forest",
+      "tour": false,
+      "description": "Небольшой сруб в глубине соснового леса. Здесь топят печь берёзовыми дровами, а на веранде стоит купель с холодной водой.",
+      "feature": "Холодная купель",
+      "features": [
+        "Русская парная",
+        "Купель",
+        "Крытая веранда",
+        "Комната отдыха"
+      ],
+      "capacity": 4,
+      "included": 4,
+      "extraGuest": 0,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 1800,
+      "eveningRate": 2200,
+      "weekend": 2500,
+      "allowsHot": false
+    },
+    {
+      "id": "terrace",
+      "name": "Большая",
+      "enabled": true,
+      "photo": "large",
+      "tour": false,
+      "description": "Просторная сауна для компании. Рядом с парной гостиная с большим столом, а за стеклянными дверями открытая терраса с чаном.",
+      "feature": "Просторная терраса",
+      "features": [
+        "Финская сауна",
+        "Обеденная зона",
+        "Чан за доплату",
+        "Терраса"
+      ],
+      "capacity": 10,
+      "included": 6,
+      "extraGuest": 700,
+      "min": 3,
+      "weekMin": 3,
+      "weekday": 3500,
+      "eveningRate": 4000,
+      "weekend": 4500,
+      "allowsHot": true
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Горячий чан",
+      "detail": "На террасе, на всё время визита. Выберите баню с чаном и отметьте эту услугу при записи.",
+      "price": 3500,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Подготовим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    },
+    {
+      "id": "herbs",
+      "title": "Запарка из трав",
+      "detail": "Сбор с мятой и душицей для парной.",
+      "price": 600,
+      "max": 1
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": false,
+    "rating": 4.9,
+    "count": 84,
+    "source": "Яндекс Карты и 2ГИС",
+    "items": [
+      {
+        "author": "Елена К.",
+        "room": "Панорамная",
+        "rating": 5,
+        "text": "Записались за две минуты прямо в Telegram. К приезду парная и горячий чан уже были готовы, вид на озеро впечатляет."
+      },
+      {
+        "author": "Максим В.",
+        "room": "Большая",
+        "rating": 5,
+        "text": "Собирались компанией 8 человек. Итоговую цену с доп. гостями увидели сразу до бронирования — на месте никаких сюрпризов."
+      },
+      {
+        "author": "Игорь и Анна",
+        "room": "Лесная",
+        "rating": 5,
+        "text": "Тихий сруб, берёзовые дрова, холодная купель и травяной чай. Удобно, что квитанция и время сразу сохранились в календаре."
+      }
+    ]
+  }
+}
+let seedConfig=null, memState=null, memPhotos={}, memStaff=false
+let KEY='hvoya-gh-demo:v2:default', AUTH_KEY='hvoya-gh-staff:v2:default', PHOTO_KEY='hvoya-gh-photos:v2:default'
 
 function rndId(){
   const b=new Uint8Array(6)
@@ -27,19 +182,23 @@ function cleanTelegram(str){
   return '@'+s
 }
 function loadPhotos(){
-  try{return JSON.parse(localStorage.getItem(PHOTO_KEY)||'{}')||{}}catch{return {}}
+  try{const v=JSON.parse(localStorage.getItem(PHOTO_KEY)||'null');if(v&&typeof v==='object'){memPhotos=v;return v}}catch{}
+  return {...memPhotos}
 }
 function savePhotos(map){
+  memPhotos={...map}
   try{localStorage.setItem(PHOTO_KEY,JSON.stringify(map));return true}
-  catch{return false}
+  catch{return true}
 }
 function loadState(){
   try{
     const raw=JSON.parse(localStorage.getItem(KEY)||'null')
-    if(raw&&raw.config&&Array.isArray(raw.entries))return raw
+    if(raw&&raw.config&&Array.isArray(raw.entries)){memState=raw;return raw}
   }catch{}
+  if(memState&&memState.config&&Array.isArray(memState.entries))return memState
   const st={config:structuredClone(seedConfig),version:1,entries:[]}
   seedInitialDemoBusy(st)
+  memState=st
   return st
 }
 function seedInitialDemoBusy(st){
@@ -69,10 +228,11 @@ function seedInitialDemoBusy(st){
   }
 }
 function saveState(st){
+  memState=st
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
 }
-function isStaff(){try{return sessionStorage.getItem(AUTH_KEY)==='1'}catch{return false}}
-function setStaff(v){try{if(v)sessionStorage.setItem(AUTH_KEY,'1');else sessionStorage.removeItem(AUTH_KEY)}catch{}}
+function isStaff(){try{return sessionStorage.getItem(AUTH_KEY)==='1'||memStaff}catch{return memStaff}}
+function setStaff(v){memStaff=Boolean(v);try{if(v)sessionStorage.setItem(AUTH_KEY,'1');else sessionStorage.removeItem(AUTH_KEY)}catch{}}
 function snapshot(staff=false){
   const st=loadState(), c=st.config, now=localNow(c.timezone,Date.now()), today=dayOf(dateOf(now))
   const from=today-(staff?90:0)*DAY, until=today+(c.horizon+2)*DAY
@@ -199,15 +359,14 @@ async function handleApi(route,data){
     return {ok:true,added}
   }
   if(route==='owner/reset'){
-    try{localStorage.removeItem(KEY);localStorage.removeItem(PHOTO_KEY)}catch{}
+    memState=null;memPhotos={};try{localStorage.removeItem(KEY);localStorage.removeItem(PHOTO_KEY)}catch{}
     return {ok:true,version:1}
   }
   fail('Раздел не найден',404)
 }
 
-export async function initDemoApi(){
-  const res=await fetch(new URL('./venue.json',import.meta.url))
-  const rawSeed=await res.json()
+export function initDemoApi(){
+  const rawSeed=structuredClone(INLINE_VENUE)
   const {token,data:preset}=readPresetFromEnv(location.search,tmaStartParam())
   const h=presetHash(token)
   KEY='hvoya-gh-demo:v2:'+h

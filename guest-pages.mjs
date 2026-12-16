@@ -1,3 +1,3 @@
 import {initDemoApi} from './demo-api.mjs'
-await initDemoApi()
+initDemoApi()
 await import('./guest.mjs')
