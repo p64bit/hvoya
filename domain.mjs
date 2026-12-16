@@ -114,3 +114,23 @@ export function choices(c,busy,query,now,opts={}){
   }
   return found.sort((a,b)=>a.start-b.start||a.total-b.total)
 }
+
+export function buildIcs(c,x,demo=false){
+  const safe=v=>String(v??'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&')
+  const dt=t=>{
+    const m=((t%DAY)+DAY)%DAY
+    const hh=String(Math.floor(m/60)).padStart(2,'0'), mm=String(m%60).padStart(2,'0')
+    return dateOf(t).replaceAll('-','')+'T'+hh+mm+'00'
+  }
+  const stampNow=new Date().toISOString().replaceAll('-','').replaceAll(':','').replace(/\.\d{3}/,'')
+  const title=(demo?'Демо · ':'')+c.name+' · '+x.roomName
+  const desc=`Бронь № ${x.id}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}`
+  return [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hvoya//Banya//RU','CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT','UID:'+x.id+'@hvoya.local','DTSTAMP:'+stampNow,
+    'DTSTART;TZID='+c.timezone+':'+dt(x.from),'DTEND;TZID='+c.timezone+':'+dt(x.end),
+    'SUMMARY:'+safe(title),'LOCATION:'+safe(c.address),'DESCRIPTION:'+safe(desc),'STATUS:CONFIRMED',
+    'BEGIN:VALARM','TRIGGER:-PT60M','ACTION:DISPLAY','DESCRIPTION:'+safe('Напоминание: '+title),'END:VALARM',
+    'END:VEVENT','END:VCALENDAR',''
+  ].join('\r\n')
+}

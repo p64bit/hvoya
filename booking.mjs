@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton} from './tma.mjs'
 
 const cacheKey=()=>{
@@ -464,15 +464,10 @@ export function createBooking(ctx){
   }
   function downloadCal(){
     const c=ctx.data().config,x=lastBooking
-    const safe=v=>String(v).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&')
-    const dt=t=>dateOf(t).replaceAll('-','')+'T'+hhmm(t).replace(':','')+'00'
-    const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hvoya//Banya//RU','BEGIN:VEVENT','UID:'+x.id+'@hvoya.local',
-      'DTSTAMP:'+new Date().toISOString().replaceAll('-','').replaceAll(':','').replace(/\.\d{3}/,''),
-      'DTSTART;TZID='+c.timezone+':'+dt(x.from),'DTEND;TZID='+c.timezone+':'+dt(x.end),
-      'SUMMARY:'+safe((ctx.data().demo?'Демо · ':'')+c.name+' · '+x.roomName),'LOCATION:'+safe(c.address),'DESCRIPTION:Бронь '+x.id,
-      'END:VEVENT','END:VCALENDAR',''].join('\r\n')
+    if(!x)return
+    const content=buildIcs(c,x,Boolean(ctx.data().demo))
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar'}));a.download='banya-'+x.id+'.ics';a.click()
+    a.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));a.download='banya-'+x.id+'.ics';a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
   }
   function terms(back=false){

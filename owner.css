@@ -1,7 +1,7 @@
 :root{--gutter:clamp(28px,5vw,105px);--width:1420px;--hour:67px}
-body{background:#f4f6f2}
-.loginScreen{position:relative;min-height:100svh;display:grid;place-items:center;padding:24px;background:linear-gradient(90deg,rgba(8,25,24,.66),rgba(8,23,22,.20)),url('./assets/hero.webp') 66% center /cover}
-#loginForm{width:min(420px,100%);background:var(--white);border-radius:26px;padding:36px 32px 24px;box-shadow:0 12px 48px #04141135}
+body{background:var(--linen)}
+.loginScreen{position:relative;min-height:100svh;display:grid;place-items:center;padding:24px;background:linear-gradient(90deg,rgba(11,11,13,.76),rgba(11,11,13,.32)),url('./assets/hero.webp') 66% center /cover}
+#loginForm{width:min(420px,100%);background:var(--white);border-radius:26px;padding:36px 32px 24px;box-shadow:0 16px 48px rgba(0,0,0,.32)}
 #loginForm img{border-radius:17px}
 #loginForm h1{font-size:35px;line-height:1.28;margin:10px 0 -7px}
 #loginForm .field{margin-top:8px}
@@ -10,9 +10,9 @@ body{background:#f4f6f2}
 .ownerHead>.wrap{min-height:83px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
 .ownerHead .brand{justify-self:start;color:var(--forest);font-size:29px}
 .ownerHead .brand .ic{width:34px}
-.ownerHead nav,.modeTabs{border-radius:16px;background:#edf1eb;display:flex;align-items:center;padding:4px;gap:3px}
+.ownerHead nav,.modeTabs{border-radius:16px;background:var(--soft);display:flex;align-items:center;padding:4px;gap:3px}
 .ownerHead nav button,.modeTabs button{flex:auto;min-height:39px;border-radius:12px;padding:8px 18px;font-size:15px;white-space:nowrap;color:var(--smoke);text-align:center;font-weight:510}
-.ownerHead nav .on,.modeTabs .on{background:#fff;box-shadow:0 2px 6px #263e3018;color:var(--forest)}
+.ownerHead nav .on,.modeTabs .on{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.09);color:var(--forest)}
 .ownerHead .inline{justify-self:end}
 .demo{font-size:13px;font-weight:530;letter-spacing:.01em;background:#f4eddd;color:#7a5a25;border-radius:12px;padding:6px 12px;margin-right:8px}
 .board{padding:42px 0 58px}
@@ -26,7 +26,7 @@ body{background:#f4f6f2}
 .ownerNav .round{background:white;border:1px solid var(--line)}
 .ownerNav .outline{min-height:42px;padding:10px 18px;border-radius:12px;margin-right:7px}
 .ownerDate{display:inline-flex;align-items:center;gap:10px;margin-left:10px;font-size:20px;letter-spacing:-.03em;font-weight:530}
-.modeTabs{background:#e5ebe4}
+.modeTabs{background:var(--soft)}
 .modeTabs button{min-height:36px;font-size:14px}
 .filterOwner{font-size:14px;color:var(--smoke);margin:19px 0;gap:23px}
 .filterOwner .field{flex-direction:row;align-items:center;gap:11px}
@@ -34,7 +34,7 @@ body{background:#f4f6f2}
 .syncTag{display:flex;align-items:center;gap:4px;font-size:13px;margin-left:auto}
 .syncTag button{background:transparent}
 .syncTag .ic{width:18px}
-.nextGuest{display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:13px 15px;background:#e4ede3;border-radius:14px;color:#23483f;font-size:14px;width:100%}
+.nextGuest{display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:13px 15px;background:var(--soft);border-radius:14px;color:var(--ink);border:1px solid var(--line);font-size:14px;width:100%}
 .nextGuest .ic{margin-left:auto}
 .gridScroll{overflow:auto;max-height:68dvh;border:1px solid var(--line);border-radius:18px;background:white;scrollbar-width:thin}
 .agenda{display:grid;grid-template-columns:74px repeat(var(--col),minmax(188px,1fr));min-width:calc(74px + 188px * var(--col))}
@@ -42,21 +42,21 @@ body{background:#f4f6f2}
 .timeCol{border:0;position:sticky;left:0;z-index:5;background:#fff}
 .gridCol h3{display:flex;align-items:center;min-height:57px;padding:10px 19px;font:580 17px/1.26 Onest,sans-serif;letter-spacing:-.025em;position:sticky;top:0;background:#fff;z-index:4;color:var(--ink);border-bottom:1px solid var(--line)}
 .gridCol.timeCol h3{justify-content:center;color:var(--smoke)}
-.hour{height:var(--hour);font-size:13px;color:var(--smoke);padding-top:7px;text-align:center;border-top:1px solid #e6ebe4;font-variant-numeric:tabular-nums}
+.hour{height:var(--hour);font-size:13px;color:var(--smoke);padding-top:7px;text-align:center;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hourCells{position:relative}
 .blank{height:calc(var(--hour)*.5);width:100%;display:block;position:relative;font-size:13px;overflow:hidden;text-align:center}
-.blank:nth-child(odd){border-top:1px solid #e6ebe4}.blank:nth-child(even){border-top:1px dashed #edf0ea}
+.blank:nth-child(odd){border-top:1px solid var(--line)}.blank:nth-child(even){border-top:1px dashed var(--soft)}
 .blank span{opacity:0}
-.lockedTime{background:#f8f9f6}
-.entry{background:#dcece3;color:#193e33;text-align:left;border-radius:10px;display:flex;gap:4px;flex-direction:column;padding:10px 14px;min-width:0;overflow:hidden;overflow-wrap:anywhere}
+.lockedTime{background:var(--linen)}
+.entry{background:#EAE7E0;color:#141518;text-align:left;border-radius:10px;display:flex;gap:4px;flex-direction:column;padding:10px 14px;min-width:0;overflow:hidden;overflow-wrap:anywhere}
 .entry.block{background:#f3e7d0;color:#745422}
 .entry.cancelled{opacity:.7;background:#f8eeeb;color:#863b2b}
 .entry small,.entry span{font-size:13px;line-height:1.32}
 .entry small{opacity:.87}
-.scheduleEvent,.cleanBar{position:absolute;left:5px;right:5px;top:calc(var(--from)*var(--hour) + 2px);height:calc(var(--hours)*var(--hour) - 4px);border-left:4px solid #5b9077;z-index:1}
+.scheduleEvent,.cleanBar{position:absolute;left:5px;right:5px;top:calc(var(--from)*var(--hour) + 2px);height:calc(var(--hours)*var(--hour) - 4px);border-left:4px solid var(--accent);z-index:1}
 .scheduleEvent strong{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:100%;display:block;font-size:15px}
 .scheduleEvent.block{border-color:#b08b45;padding-block:5px;justify-content:center}
-.cleanBar{font-size:12px;color:#64756c;padding:4px 12px;background:repeating-linear-gradient(130deg,#f9faf8,#f9faf8 5px,#eaf0e9 5px,#eaf0e9 9px);border-left:0;border-radius:9px}
+.cleanBar{font-size:12px;color:var(--smoke);padding:4px 12px;background:repeating-linear-gradient(130deg,var(--linen),var(--linen) 5px,var(--soft) 5px,var(--soft) 9px);border-left:0;border-radius:9px}
 .nowLine{position:absolute;top:calc(var(--from)*var(--hour));left:0;right:0;height:1.5px;background:#be7550;z-index:3;pointer-events:none}
 .nowLine:before{content:'';position:absolute;left:0;top:-3px;border-radius:100%;width:7px;height:7px;background:#be7550}
 .tableNote{font-size:13px;color:var(--smoke);margin:17px 0 0}
@@ -72,7 +72,7 @@ body{background:#f4f6f2}
 .weekGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff;border-radius:18px;border:1px solid var(--line);overflow:hidden;min-height:290px}
 .weekDay+.weekDay{border-left:1px solid var(--line)}
 .weekDate{display:flex;align-items:center;justify-content:center;gap:6px;padding:17px 5px;color:var(--forest);font-size:15px;border-bottom:1px solid var(--line);width:100%}
-.weekDay.isToday{background:#ebf1e9}
+.weekDay.isToday{background:var(--soft)}
 .dayEvents{padding:10px;display:grid;gap:8px;align-content:start}
 .dayEvents p{text-align:center;padding:14px 0}
 .dayEvents .entry{padding:10px;gap:4px}
@@ -99,14 +99,14 @@ body{background:#f4f6f2}
 .savePanel>div{position:sticky;top:18px}
 @media(hover:hover){
   .entry:hover,.nextGuest:hover{box-shadow:inset 0 0 0 1px var(--green)}
-  .blank:hover,.weekDate:hover{background:#e6f0e5}
+  .blank:hover,.weekDate:hover{background:var(--soft)}
   .blank:hover span{opacity:1;color:var(--green)}
   .danger:hover{background:#ffefeb;color:#862e11}
 }
 @media(max-width:1060px){
   .settingsForm{grid-template-columns:1fr}
   .savePanel{position:sticky;bottom:0}
-  .savePanel>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;box-shadow:0 -4px 18px #122c2312}
+  .savePanel>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;box-shadow:0 -4px 18px rgba(0,0,0,.08)}
   .savePanel h3{display:none}.savePanel .solid{max-width:200px;margin-left:auto}.savePanel p{max-width:58%}
   .savePanel .error:not(:empty){order:3;max-width:none;width:100%}
   .weekDate{flex-direction:column}

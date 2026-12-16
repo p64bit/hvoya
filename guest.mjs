@@ -338,6 +338,7 @@ function mountShell(){
     ${b('mine',`${i('book',20)}<span>Брони</span><em id="tabMineCount" class="tabBadge" hidden>0</em>`,'tabBtn')}
   </nav>`
   bindRoomSwipe()
+  bindKeyboardNav()
 }
 let swipeSuppressClick=0
 function stepRoom(dir){
@@ -348,6 +349,27 @@ function stepRoom(dir){
   haptic('light')
   sel.room=next.id; sel.start=null
   updateUI(true)
+}
+function bindKeyboardNav(){
+  const rTabs=$('#roomTabs')
+  if(rTabs)rTabs.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
+    e.preventDefault()
+    stepRoom(e.key==='ArrowRight'?1:-1)
+    $('#roomTabs .rTab.on')?.focus()
+  })
+  const car=$('#dateCarousel')
+  if(car)car.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
+    const btns=$$('button:not(:disabled)',car)
+    const idx=btns.findIndex(x=>x.classList.contains('on'))
+    const next=btns[idx+(e.key==='ArrowRight'?1:-1)]
+    if(!next)return
+    e.preventDefault()
+    haptic('light'); sel.date=next.dataset.value; sel.start=null
+    updateUI(true)
+    $('#dateCarousel button.on')?.focus()
+  })
 }
 function bindRoomSwipe(){
   const vis=$('#roomVisual')
