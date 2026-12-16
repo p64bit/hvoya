@@ -1,0 +1,462 @@
+import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath} from './ui.mjs'
+import {icon as i} from './icons.mjs'
+import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones} from './domain.mjs'
+import {initTma,syncBackButton} from './tma.mjs'
+initTma({onBack:()=>{
+  if(!dlg.open)return
+  const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
+  if(backBtn)backBtn.click()
+  else close()
+}})
+setDialogHook(open=>syncBackButton(open))
+
+const app=$('#app')
+let data
+let current='calendar', selected, today, view='day', month, scope='all', active=true, requests=0
+const nav=[['calendar','Расписание'],['prices','Бани и цены'],['options','Настройки'],['photos','Фотографии']]
+const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
+const option=(v,text,check=false,disabled=false)=>`<option value="${esc(v)}" ${check?'selected':''} ${disabled?'disabled':''}>${esc(text)}</option>`
+const range=(start,end,step=1)=>Array.from({length:Math.max(0,Math.floor((end-start)/step)+1)},(_,k)=>start+k*step)
+const field=(label,name,val,kind='text',extra='')=>`<label class="field">${esc(label)}<input name="${name}" type="${kind}" value="${esc(val)}" ${extra}></label>`
+const area=(label,name,val,len)=>`<label class="field">${esc(label)}<textarea name="${name}" maxlength="${len}">${esc(val)}</textarea></label>`
+const select=(label,name,options)=>`<label class="field">${esc(label)}<select name="${name}" required>${options}</select></label>`
+const ck=(label,name,value)=>`<label class="ck"><input type="checkbox" name="${name}" ${value?'checked':''}><span>${esc(label)}</span></label>`
+const num=(label,name,val,min=0,max=1000000,step=1)=>field(label,name,val,'number',`required min="${min}" max="${max}" step="${step}" inputmode="numeric"`)
+const accessCheck=async()=>{if((await api('session')).staff)await refresh();else await login()}
+const currentTime=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:data.config.timezone})
+function login(message=''){
+  requests++;active=false;data=null;selected=null;scope='all';current='calendar';close()
+  app.innerHTML=`<div class="loginScreen"><form id="loginForm" class="flow">
+    <img alt="" src="${urlOf('mark.svg')}" width="58" height="58"><h1>Кабинет владельца</h1>
+    <p class="sub">Управляйте расписанием, ценами и услугами банного клуба.</p>
+    <label class="field">Пароль<input type="password" name="password" autocomplete="current-password" maxlength="256" placeholder="Введите пароль" required></label>
+    <p class="error" role="alert">${esc(message)}</p>
+    <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button><a class="textLink" href="${rootPath}">Вернуться к гостевой странице</a></form></div>`
+  $('#loginForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,btn=$('[type=submit]',f)
+    changeLabel(btn,'Проверяем…')
+    try{await api('login',{password:f.elements.namedItem('password').value});await refresh()}
+    catch(err){formError(f,err.message)}
+    finally{changeLabel(btn)}
+  }
+}
+function header(){
+  const c=data.config
+  const head=`<header class="ownerHead"><div class="wrap">${brand(c)}
+    <nav>${tabs(nav,current,'tab')}</nav>
+    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}<a href="${rootPath}" title="Гостевая страница" target="_blank" rel="noopener" class="round" aria-label="Гостевая страница">${i('ext',19)}</a>${iconBtn('logout','lock','Выйти')}</div>
+  </div></header>`
+  return head
+}
+function page(){
+  document.title=data.config.name+' · Кабинет'
+  app.innerHTML=header()+'<section class="wrap board" id="board"></section>'
+  if(current==='calendar')calendarPage()
+  else if(current==='photos')photos()
+  else settings()
+}
+async function refresh(silent=false){
+  const n=++requests
+  try{
+    const next=await api('owner/state')
+    if(n!==requests)return
+    if(silent&&(current!=='calendar'||dlg.open))return
+    const prev=data
+    active=true
+    data=next;today=dateOf(data.now)
+    selected=selected||today
+    if(selected>plusDay(today,data.config.horizon))selected=today
+    if(!prev||prev.version!==data.version||!silent)page()
+    else if(JSON.stringify(data.entries)!==JSON.stringify(prev.entries)||data.now!==prev.now){
+      calendarPage()
+    }else if($('#sync'))$('#sync').textContent='Обновлено в '+currentTime()
+  }catch(e){
+    if(e.status===401)return login('Войдите ещё раз')
+    if(silent&&$('#sync')){$('#sync').textContent='Нет связи. Данные могут устареть';return}
+    throw e
+  }
+}
+function entriesOn(d){
+  return data.entries.filter(x=>x.date===d&&(scope==='all'||scope===x.room))
+}
+function summary(d){
+  const list=entriesOn(d), bookings=list.filter(x=>!x.cancelled&&x.kind==='booking'), blocks=list.filter(x=>!x.cancelled&&x.kind==='block')
+  return {bookings,blocks,total:bookings.reduce((n,x)=>n+x.total,0)}
+}
+function switcher(){
+  return `<div class="ownerNav"><div class="inline">
+    ${b('today','Сегодня','outline')}${iconBtn('prevDay','left','Назад по датам','',selected<=plusDay(today,-90)?'disabled':'')}
+    ${iconBtn('nextDay','right','Вперёд по датам','',selected>=plusDay(today,data.config.horizon)?'disabled':'')}
+    ${b('calendar',i('calendar',21)+dateLabel(selected,{day:'numeric',month:'long',year:'numeric'}).replace(' г.','')+i('down',16),'ownerDate')}
+    </div><div class="modeTabs">${tabs([['day','День'],['week','Неделя'],['list','Список']],view,'view')}</div>
+  </div>`
+}
+const entryButton=(x,inner,cl='',attrs='')=>b('openEntry',inner,'entry '+x.kind+(x.cancelled?' cancelled':'')+' '+cl,`data-id="${x.id}" ${attrs}`)
+const title=x=>x.kind==='block'?x.note:x.name
+const origin=x=>({site:'С сайта',assistant:'Помощник',phone:'По телефону',owner:'Перерыв'}[x.source]||'')
+function dayGrid(c,events){
+  const d=dayOf(selected)
+  const min=Math.min(c.open*60,...events.map(x=>x.start)),max=Math.min(DAY,Math.max(c.close*60,...events.map(x=>x.to-d)))
+  const nHours=Math.ceil(max/60)-Math.floor(min/60), first=Math.floor(min/60)*60
+  const rooms=c.rooms.filter(r=>(r.enabled||events.some(x=>x.room===r.id))&&(scope==='all'||scope===r.id))
+  const columns=rooms.map(r=>{
+    const col=events.filter(x=>x.room===r.id)
+    let available=[]
+    try{available=slots(c,data.busy,{date:selected,room:r.id,people:1,duration:minimum(c,r,selected)},data.now,{staff:true})}catch{}
+    const buttons=range(first,first+60*nHours-30,30).map(t=>{
+      if(!available.includes(t))return '<div class="blank lockedTime"></div>'
+      return b('instant','<span>+ '+hhmm(t)+'</span>','blank',`aria-label="Добавить в ${esc(r.name)} ${hhmm(t)}" data-room="${r.id}" data-minute="${t}"`)
+    }).join('')
+    const boxes=col.map(x=>{
+      const top=(x.start-first)/60, h=(x.end-x.from)/60
+      const inner=`<strong>${hhmm(x.start)}–${hhmm(x.end-d)} · ${esc(title(x))}</strong>${x.kind==='booking'?`<span>${guests(x.people)} · ${rub(x.total)}</span><small>${origin(x)}${x.extras.hot?' · чан':''}</small>`:''}`
+      return entryButton(x,inner,'scheduleEvent',`style="--from:${top};--hours:${h}"`)+(x.to>x.end&&x.end-d<DAY?`<div class="cleanBar" style="--from:${top+h};--hours:${(Math.min(x.to,d+DAY)-x.end)/60}">Уборка</div>`:'')
+    }).join('')
+    const nowLine=selected===today&&data.now-d>=first&&data.now-d<max?`<div aria-hidden="true" class="nowLine" style="--from:${(data.now-d-first)/60}"></div>`:''
+    return `<div class="gridCol"><h3>${esc(r.name)}</h3><div class="hourCells">${buttons}${boxes}${nowLine}</div></div>`
+  }).join('')
+  return `<div class="gridScroll"><div class="agenda" style="--col:${rooms.length}"><div class="gridCol timeCol"><h3>${i('clock',18)}</h3>${range(0,nHours-1).map(h=>`<div class="hour">${hhmm(first+h*60)}</div>`).join('')}</div>${columns}</div></div>`
+}
+function listDay(d,all=false){
+  const items=entriesOn(d).filter(x=>all||!x.cancelled)
+  if(!items.length)return `<div class="emptyDay"><strong>На эту дату записей нет</strong><p>Брони гостей и записи по телефону появятся здесь.</p></div>`
+  return `<div class="entryList">${items.map(x=>entryButton(x,`<div><b>${hhmm(x.start)}–${hhmm(x.end-dayOf(x.date))}</b><small>${esc(x.roomName)}</small></div>
+    <div><b>${esc(title(x))}</b><small>${x.cancelled?'Отменена':origin(x)}${x.people?' · '+guests(x.people):''}</small></div>
+    <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
+}
+function weekGrid(c){
+  const first=plusDay(selected,-weekDay(selected))
+  return `<div class="weekGrid">${range(0,6).map(k=>{
+    const d=plusDay(first,k)
+    const list=entriesOn(d).filter(x=>!x.cancelled)
+    const disabled=d<plusDay(today,-90)||d>plusDay(today,c.horizon)
+    return `<div class="weekDay ${d===today?'isToday':''}">${b('openDay',`<strong>${weekdays[k]}</strong> <span>${shortDate(d)}</span>`,'weekDate',`data-value="${d}" ${disabled?'disabled':''}`)}
+      <div class="dayEvents">${list.map(x=>entryButton(x,`<b>${hhmm(x.start)}</b><span>${esc(x.roomName)}</span><small>${esc(title(x))}</small>`)).join('')||`<p class="dim">${disabled?'Вне периода':c.closedDays.includes(k)?'Выходной':'Нет записей'}</p>`}</div></div>`
+  }).join('')}</div>`
+}
+function calendarPage(){
+  const previousGrid=$('.gridScroll')
+  const sameView=previousGrid?.dataset.day===selected
+  const y=previousGrid?.scrollTop
+  const c=data.config,d=selected
+  const sc=summary(d),evts=[...sc.bookings,...sc.blocks]
+  const mobile=matchMedia('(max-width:740px)').matches
+  const next=data.entries.find(x=>!x.cancelled&&x.kind==='booking'&&x.end>data.now&&(scope==='all'||scope===x.room))
+  const marker=next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):''
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  ${switcher()}
+  <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
+    <span>${shortDate(d)} · Броней <b>${sc.bookings.length}</b> на <b>${rub(sc.total)}</b>${sc.blocks.length?' · Перерывов '+sc.blocks.length:''}</span>
+    <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
+  </div>
+  ${marker}
+  ${view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}
+  <p class="tableNote">Суммы отражают стоимость броней. Оплаты приложение не принимает. ${view==='list'?'В списке также видны отменённые записи.':'Отменённые записи доступны в списке.'}</p>`
+  const grid=$('.gridScroll')
+  if(grid){
+    grid.dataset.day=d
+    const first=Math.min(c.open*60,...evts.map(e=>e.start))
+    const relevant=evts.filter(e=>e.end>data.now).sort((a,b)=>a.start-b.start)[0]||evts[0]
+    const minute=relevant?.start??(today===d?data.now-dayOf(d):first)
+    const cell=$('.hour',grid)
+    const cellH=cell?.getBoundingClientRect().height||67
+    grid.scrollTop=sameView?y:Math.max(0,(minute/60-Math.floor(first/60)-.4)*cellH)
+  }
+  $('select[name=scope]').onchange=e=>{scope=e.target.value;calendarPage()}
+}
+function openCalendar(){
+  show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon))+ ' </div>','ownerCal')
+}
+function submitForm(f,buttonText,fn){
+  f.onsubmit=async ev=>{
+    ev.preventDefault()
+    const btn=$('[type=submit]',f)
+    if(btn.disabled)return
+    const values=Object.fromEntries(new FormData(f))
+    changeLabel(btn,buttonText)
+    try{
+      await fn(values)
+    }catch(error){
+      if(error.status===401)login('Время входа истекло')
+      else if(f.isConnected)formError(f,error.message)
+      else toast(error.message)
+    }finally{changeLabel(btn)}
+  }
+}
+function writePanel(title,content,submit,back='',attr=''){
+  return titleBar(title,back)+`<form id="actionForm" ${attr}><div class="pad flow">${content}<p role="alert" class="error"></p></div><div class="footbar"><button class="solid wide" type="submit">${submit}</button></div></form>`
+}
+const roomOptions=(id,all=false)=>data.config.rooms.filter(r=>r.enabled||all).map(r=>option(r.id,r.name,id===r.id)).join('')
+const dateField=(d=selected)=>field('Дата','date',d<today?today:d,'date',`min="${today}" max="${plusDay(today,data.config.horizon)}" required`)
+async function updateDone(text,date){
+  if(date)selected=date
+  close()
+  await refresh()
+  toast(text)
+}
+function newBlock(){
+  const c=data.config
+  show(writePanel('Закрыть время',select('Баня','room',roomOptions(scope,true))+dateField()+`<div class="pair">
+    ${select('Начало','start',range(0,1410,30).map(t=>option(t,hhmm(t),t===c.open*60)).join(''))}
+    ${select('Конец','until',range(30,1440,30).map(t=>option(t,hhmm(t),t===c.close*60)).join(''))}</div>
+    ${field('Причина','note','','text','placeholder="Например, ремонт печи" maxlength="150"')}
+    <p class="sub">Сеансы, пересекающие это время, станут недоступны. Существующие записи сохраняются.</p>`,'Закрыть время'))
+  submitForm($('#actionForm'),'Проверяем…',async x=>{
+    await api('owner/block',{...x,start:+x.start,until:+x.until})
+    await updateDone('Время закрыто',x.date)
+  })
+}
+let focusEntry
+function viewEntry(id){
+  const x=data.entries.find(r=>r.id===id)
+  if(!x){close();toast('Запись уже обновлена');return}
+  focusEntry=id
+  const isBooking=x.kind==='booking'
+  const details=isBooking?`${receipt(x)}<div class="note"><strong>${esc(x.name)}</strong><br><a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a></div>
+    ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)} · № ${esc(x.id)}</p>`:
+    `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
+  show(titleBar(x.cancelled?'Отменено':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
+    ${details}
+    ${!x.cancelled?`${isBooking?b('move','Перенести запись','solid'):''}${b('cancel',isBooking?'Отменить бронь':'Снова открыть время','outline danger')}`:''}
+  </div>`)
+}
+function cancel(){
+  const x=data.entries.find(z=>z.id===focusEntry),booking=x.kind==='booking'
+  const action=booking?'Отменить бронь':'Открыть время'
+  show(writePanel(action+'?',`<strong>${esc(x.roomName)} · ${esc(title(x))}</strong><p>${stamp(x.date,x.from,x.end)}</p>
+    <p class="sub">Запись останется в истории. ${booking?'Свяжитесь с гостем отдельно. Уведомления автоматически не отправляются.':''}</p>`,action,'entryBack'))
+  submitForm($('#actionForm'),'Сохраняем…',async()=>{
+    await api('owner/change',{id:x.id,action:'cancel',revision:x.revision})
+    await updateDone(booking?'Бронь отменена':'Время открыто',x.date)
+  })
+}
+function addVisit(id=scope,start,change=null){
+  const c=data.config
+  const room=change?.room||c.rooms.find(r=>r.id===id&&r.enabled)?.id||c.rooms.find(r=>r.enabled).id
+  const names=change?'':`<div class="pair">${field('Имя','name','','text','required maxlength="64"')}${field('Телефон','phone','','tel','required placeholder="+7" maxlength="30"')}</div>
+    ${area('Пожелания гостя','note','',300)}`
+  const extras=change?'':`<div id="visitExtras">${c.extras.map(e=>e.max===1?ck(e.title,'extra-'+e.id,false):num(e.title+' · шт.','extra-'+e.id,0,0,e.max)).join('')}</div>`
+  show(writePanel(change?'Перенести запись':'Запись по телефону',`${change?`<strong>${esc(change.name)} · ${esc(change.roomName)}</strong><p class="sub">${guests(change.people)}, ${hours(change.duration)}. При переносе пересчитаем сумму по текущему прайсу.</p>`:select('Баня','room',roomOptions(room))}
+    ${dateField(change?.date||selected)}
+    ${!change?`<div class="pair">${select('Гости','people','')}${select('Часы','duration','')}</div>`:''}
+    ${extras}${select('Начало сеанса','start','')}
+    <div id="estimate" aria-live="polite"></div>${names}`,change?'Подтвердить перенос':'Сохранить бронь',change?'entryBack':''))
+  const f=$('#actionForm'),inp=name=>f.elements.namedItem(name)
+  const key=crypto.randomUUID()
+  let rec
+  const busy=data.entries.filter(z=>!z.cancelled&&z.id!==change?.id)
+  function calc(ev){
+    const r=roomOf(c,change?.room||inp('room').value)
+    const date=inp('date').value
+    if(!date){inp('start').innerHTML='';return}
+    const min=minimum(c,r,date)
+    if(!change){
+      const dur=+inp('duration').value||min,ppl=+inp('people').value||2
+      inp('duration').innerHTML=range(min,Math.min(12,c.close-c.open)).map(h=>option(h,hours(h),h===Math.max(min,dur))).join('')
+      inp('people').innerHTML=range(1,r.capacity).map(k=>option(k,guests(k),k===Math.min(r.capacity,ppl))).join('')
+      inp('extra-hot').disabled=!r.allowsHot
+      if(!r.allowsHot)inp('extra-hot').checked=false
+    }
+    const ex=change?.extras||Object.fromEntries(c.extras.map(e=>{const el=inp('extra-'+e.id);return [e.id,e.max===1?Number(el.checked):+el.value]}))
+    rec={room:r.id,date,people:change?.people||+inp('people').value,duration:change?.duration||+inp('duration').value,extras:ex}
+    let list=[],warning=''
+    try{list=slots(c,busy,rec,data.now,{staff:true})}catch(e){warning=e.message}
+    const time=inp('start').value===''?(start??change?.start):+inp('start').value
+    inp('start').innerHTML=option('',list.length?'Выберите время':'Нет свободного времени',!list.includes(time),true)+list.map(t=>option(t,hhmm(t)+'–'+hhmm(t+rec.duration*60),t===time)).join('')
+    const canSubmit=inp('start').value!==''
+    $('[type=submit]',f).disabled=!canSubmit
+    if(canSubmit){
+      rec.start=+inp('start').value
+      const bill=quote(c,rec)
+      rec.total=bill.total
+      $('#estimate').innerHTML=lineItems(bill.lines,bill.total)
+    }else $('#estimate').innerHTML=`<p class="sub">${esc(warning||(list.length?'Уточните начало сеанса с гостем.':'Проверьте выбранные параметры или другую дату.'))}</p>`
+  }
+  f.addEventListener('change',ev=>{if(!['name','phone','note'].includes(ev.target.name))calc(ev)})
+  calc()
+  submitForm(f,'Сохраняем…',async v=>{
+    if(change)await api('owner/change',{id:change.id,action:'move',revision:change.revision,version:data.version,date:rec.date,start:rec.start,total:rec.total})
+    else await api('owner/book',{...rec,name:v.name,phone:v.phone,note:v.note,version:data.version,key})
+    await updateDone(change?'Бронь перенесена':'Бронь сохранена',rec.date)
+  })
+}
+let dirty=false
+function settings(){
+  const c=data.config,editPrice=current==='prices'
+  const card=r=>`<fieldset class="roomEdit">
+    <div class="roomHead"><img alt="" src="${urlOf('assets/'+r.photo+'.webp')}"><h2>${esc(r.name)}</h2>${ck('Принимать брони',r.id+'-enabled',r.enabled)}</div>
+    <div class="priceFields">
+      ${num('Будни, ₽/ч',r.id+'-weekday',r.weekday,1)}
+      ${num('Вечер, ₽/ч',r.id+'-eveningRate',r.eveningRate,1)}
+      ${num('Выходные, ₽/ч',r.id+'-weekend',r.weekend,1)}
+      ${num('Включено гостей',r.id+'-included',r.included,1,50)}
+      ${num('Вместимость',r.id+'-capacity',r.capacity,1,50)}
+      ${num('Доп. гость, ₽ за визит',r.id+'-extraGuest',r.extraGuest)}
+      ${num('Мин. часов в будни',r.id+'-min',r.min,1,12)}
+      ${num('Мин. в выходные, ч',r.id+'-weekMin',r.weekMin,1,12)}
+      ${ck('Можно добавить чан',r.id+'-allowsHot',r.allowsHot)}
+    </div>
+    <details class="describe"><summary>Название и описание</summary><div class="flow">
+      <div class="pair">${field('Название',r.id+'-name',r.name,'text','required maxlength="35"')}${field('Главная особенность',r.id+'-feature',r.feature,'text','required maxlength="40"')}</div>
+      ${area('Что ждёт гостей',r.id+'-description',r.description,400)}
+      ${area('Особенности, по одной на строку',r.id+'-features',r.features.join('\n'),450)}
+      ${r.id==='lake'?ck('Показывать на главной демонстрационный 3D-макет этой бани','lake-tour',r.tour):''}
+    </div></details>
+  </fieldset>`
+  const extraCard=`<fieldset class="roomEdit">
+    <h2>Дополнения</h2>${c.extras.map(e=>`<div class="extraPrice">${field('Название',e.id+'-title',e.title,'text','required maxlength="40"')}${num('Цена, ₽',e.id+'-price',e.price)}
+    ${field('Пояснение',e.id+'-detail',e.detail,'text','required maxlength="180"')}</div>`).join('')}</fieldset>`
+  const mainSettings=`<fieldset class="roomEdit">
+    <h2>Гостевая страница</h2>
+    <div class="pair">${field('Название','name',c.name,'text','required maxlength="40"')}${field('Заголовок','headline',c.headline,'text','required maxlength="65"')}</div>
+    ${field('Где находится баня','address',c.address,'text','required maxlength="150"')}
+    <div class="pair">${field('Телефон','phone',c.phone,'tel','placeholder="+7" maxlength="32"')}${field('Ссылка на карту','map',c.map,'url','placeholder="https://yandex.ru/maps/…" maxlength="550"')}</div>
+    ${area('Как добраться и другие сведения','locationNote',c.locationNote,420)}
+    ${area('Что включено в стоимость','about',c.about,450)}
+    </fieldset>
+    <fieldset class="roomEdit"><h2>Рабочее время</h2>
+      <div class="priceFields">${select('Часовой пояс','timezone',zones.map(z=>option(z,z,z===c.timezone)).join(''))}
+      ${select('Открытие','open',range(0,23).map(h=>option(h,hhmm(h*60),h===c.open)).join(''))}
+      ${select('Закрытие','close',range(1,24).map(h=>option(h,hhmm(h*60),h===c.close)).join(''))}
+      ${select('Вечерний тариф с','evening',range(0,24).map(h=>option(h,hhmm(h*60),h===c.evening)).join(''))}
+      ${num('Уборка, мин','clean',c.clean,0,240,30)}
+      ${num('Доступно дней вперёд','horizon',c.horizon,1,180)}
+      ${num('До начала, мин','lead',c.lead,0,1440,30)}
+      ${num('Прогрев чана, мин','hotLead',c.hotLead,0,1440,30)}</div>
+      <p class="sub">Срок подготовки применяется к онлайн-записи. Время уборки уже созданных броней остаётся прежним.</p>
+      <div class="closedRow"><strong>Не принимаем гостей по дням</strong><div class="inline">${weekdays.map((w,k)=>ck(w,'day'+k,c.closedDays.includes(k))).join('')}</div></div>
+      ${field('Дополнительные даты с тарифом выходного дня','specialDays',c.specialDays.join(', '),'text','placeholder="2026-12-31, 2027-01-01"')}
+      <p class="sub">Суббота и воскресенье учитываются автоматически. Для будней укажите даты в формате ГГГГ-ММ-ДД через запятую.</p>
+    </fieldset>`
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1></div>
+    <form class="settingsForm"><div class="roomEdits">${editPrice?c.rooms.map(card).join('')+extraCard:mainSettings}</div>
+    <div class="savePanel"><div><h3>${editPrice?'Изменение цен':'Настройки клуба'}</h3>
+      <p class="sub">${editPrice?'Новые тарифы применяются только к новым и переносимым записям. Цена сохранённых броней не изменится.':'После сохранения изменения появятся на гостевой странице. Чтобы их увидеть, обновите её.'}</p>
+      <p class="error" role="alert"></p><button class="solid wide" type="submit">Сохранить</button>
+    </div></div></form>`
+  const form=$('.settingsForm')
+  dirty=false
+  form.oninput=()=>dirty=true
+  form.oninvalid=e=>{const el=e.target.closest('details');if(el)el.open=true}
+  form.addEventListener('invalid',form.oninvalid,true)
+  submitForm(form,'Сохраняем…',async v=>{
+    const draft=structuredClone(c)
+    if(editPrice){
+      for(const r of draft.rooms){
+        for(const k of ['name','feature','description'])r[k]=v[r.id+'-'+k]
+        r.features=v[r.id+'-features'].split('\n').map(s=>s.trim()).filter(Boolean)
+        for(const k of ['min','weekMin','weekday','eveningRate','weekend','capacity','included','extraGuest'])r[k]=+v[r.id+'-'+k]
+        for(const k of ['enabled','allowsHot'])r[k]=!!v[r.id+'-'+k]
+        if(r.id==='lake')r.tour=!!v['lake-tour']
+      }
+      for(const e of draft.extras){
+        e.price=+v[e.id+'-price']
+        e.title=v[e.id+'-title'];e.detail=v[e.id+'-detail']
+      }
+    }else{
+      for(const k of ['name','headline','address','map','phone','about','locationNote','timezone'])draft[k]=v[k]
+      for(const k of ['open','close','evening','lead','clean','hotLead','horizon'])draft[k]=+v[k]
+      draft.specialDays=v.specialDays.split(/[,\s;]+/g).filter(Boolean)
+      draft.closedDays=weekdays.map((_,k)=>k).filter(k=>!!v['day'+k])
+    }
+    await api('owner/settings',{version:data.version,config:draft})
+    dirty=false;scope='all'
+    await refresh()
+    toast(editPrice?'Изменения сохранены. Старые брони сохранили свои цены.':'Настройки сохранены')
+  })
+}
+function switchTab(name){
+  if(name===current)return
+  if(dirty){
+    show(titleBar('Выйти без сохранения?')+`<div class="pad flow"><p>Вы изменили настройки. Можно вернуться и сохранить их.</p>
+      ${b('discard','Выйти без сохранения','outline danger',`data-value="${name}"`)}${b('close','Вернуться к изменениям','solid')}</div>`)
+    return
+  }
+  current=name
+  window.scrollTo({top:0,behavior:'instant'})
+  page()
+  if(name==='calendar')refresh(true)
+}
+onAction(async(act,btn)=>{
+  const {value,id,room,minute,step}=btn.dataset
+  if(act==='logout'){await api('logout',{});dirty=false;return login()}
+  if(act==='tab')return switchTab(value)
+  if(act==='discard'){dirty=false;close();return switchTab(value)}
+  if(act==='sync')return refresh()
+  if(act==='view'){view=value;return calendarPage()}
+  if(act==='calendar'){month=selected;return openCalendar()}
+  if(act==='month'){month=addMonth(month,+step);return openCalendar()}
+  if(['day','today','prevDay','nextDay','openDay'].includes(act)){
+    let d=value||today
+    if(act==='nextDay'||act==='prevDay')d=plusDay(selected,(act==='nextDay'?1:-1)*(view==='week'?7:1))
+    selected=d<plusDay(today,-90)?plusDay(today,-90):d>plusDay(today,data.config.horizon)?plusDay(today,data.config.horizon):d
+    if(act==='openDay')view='day'
+    close();return calendarPage()
+  }
+  if(act==='newBlock')return newBlock()
+  if(act==='new')return addVisit()
+  if(act==='instant')return addVisit(room,+minute)
+  if(act==='openEntry')return viewEntry(id)
+  if(act==='entryBack')return viewEntry(focusEntry)
+  if(act==='cancel')return cancel()
+  if(act==='move')return addVisit(undefined,undefined,data.entries.find(x=>x.id===focusEntry))
+})
+setInterval(()=>{if(!document.hidden&&active&&current==='calendar'&&!dlg.open)refresh(true)},12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active&&current==='calendar'&&!dlg.open)refresh(true)})
+matchMedia('(max-width:740px)').addEventListener('change',()=>{if(active&&current==='calendar'&&data&&!dlg.open)calendarPage()})
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}})
+accessCheck().catch(errorPage)
+function photos(){
+  const target=[['hero','Главная фотография','Широкий кадр. Основной объект лучше расположить правее центра.'],...data.config.rooms.map(r=>[r.photo,r.name,'Горизонтальный кадр с пропорцией 3 к 2.'])]
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Фотографии</h1></div>
+    <div class="photoAdmin">${target.map(([slot,title,hint])=>`<section class="roomEdit" data-slot="${slot}">
+      <h2>${esc(title)}</h2><img src="${urlOf('assets/'+slot+'.webp')}?v=${data.version}" alt="${esc(title)}">
+      <p class="sub">${hint}</p>
+      <div class="photoPick"><label class="solid">Заменить<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Заменить · ${esc(title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
+      <p class="error" role="alert"></p>
+    </section>`).join('')}</div>
+    <p class="tableNote">Поддерживаются JPG, PNG и WebP до 15 МБ. Сохранённые изображения и исходные обложки хранятся отдельно. Образец 3D можно отключить в описании первой бани.</p>`
+  for(const section of $$('.photoAdmin section')){
+    const slot=section.dataset.slot
+    const input=$('input',section)
+    const preview=(pic,reset)=>{
+      show(writePanel(reset?'Вернуть исходное фото?':'Использовать это фото?',`<img class="previewShot" src="${pic}" alt="Предпросмотр"><p class="sub">Изменение увидят гости после обновления страницы.</p>`,'Сохранить фотографию'))
+      submitForm($('#actionForm'),'Сохраняем…',async()=>{
+        await api('owner/photo',{slot,reset,version:data.version,photo:reset?undefined:pic})
+        await updateDone('Фотография изменена')
+      })
+    }
+    $('[data-act=original]',section).onclick=()=>preview(urlOf('assets/'+slot+'.webp')+'?original=1',true)
+    $('[data-act=choosePhoto]',section).onclick=()=>{
+      const labels=['Баня у озера','Парная с окном','Сруб в лесу','Сауна с чаном']
+      show(titleBar('Выберите образец')+`<div class="pad photoSamples">${target.map(([name],idx)=>`<button type="button" data-sample="${name}"><img src="${urlOf('assets/'+name+'.webp')}?original=1" alt=""><span>${labels[idx]}</span></button>`).join('')}</div>`)
+      for(const sample of $$('[data-sample]',dlg)){
+        sample.onclick=async()=>{
+          try{
+            const r=await fetch(urlOf('assets/'+sample.dataset.sample+'.webp')+'?original=1')
+            if(!r.ok)throw new Error('Не удалось получить фото')
+            await useImage(await r.blob())
+          }catch(e){close();formError(section,e.message)}
+        }
+      }
+    }
+    input.onchange=()=>{
+      const file=input.files[0];input.value='';if(file)useImage(file)
+    }
+    async function useImage(f){
+      try{
+        if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>15*1024*1024)throw new Error('Выберите JPG, PNG или WebP до 15 МБ')
+        const bitmap=await createImageBitmap(f)
+        const scale=Math.min(1,(slot==='hero'?2048:1440)/bitmap.width,1440/bitmap.height)
+        const canvas=document.createElement('canvas')
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+        canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+        canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
+        const dataUrl=canvas.toDataURL('image/webp',.86)
+        if(!dataUrl.startsWith('data:image/webp'))throw new Error('Для загрузки фото откройте кабинет в Chrome или Edge')
+        preview(dataUrl,false)
+      }catch(e){if(dlg.open)close();formError(section,e.message||'Не удалось открыть фото')}
+    }
+  }
+}

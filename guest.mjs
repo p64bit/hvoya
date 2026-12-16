@@ -1,0 +1,203 @@
+import { $, $$,esc,button as b,iconBtn,brand,api,toast,dlg,show,close,setDialogHook,titleBar,stepper,calendar,addMonth,onAction,errorPage,when,shortDate,prettyPhone,urlOf,rootPath } from './ui.mjs'
+import {icon as i} from './icons.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots} from './domain.mjs'
+import {createBooking} from './booking.mjs'
+import {createChat} from './chat.mjs'
+import {openTour} from './tour.mjs'
+import {initTma,syncBackButton,isTma} from './tma.mjs'
+const app=$('#app')
+let data, version, today, selected={date:'',people:2,duration:3}, slide=0, filter='all', pick=null, install=null
+const img=(id)=>urlOf('assets/'+id+'.webp')
+initTma({onBack:()=>{
+  if(!dlg.open)return
+  const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
+  if(backBtn)backBtn.click()
+  else close()
+}})
+setDialogHook(open=>syncBackButton(open))
+const ctx={data:()=>data, refresh, defaults:()=>({...selected}), openPicker, goTo, renderCards}
+const book=createBooking(ctx)
+const chat=createChat(ctx,book)
+const labels={date:'Дата визита',people:'Гости',duration:'Длительность'}
+const firstDay=(d)=>{
+  for(let k=0;k<=data.config.horizon;k++){
+    const date=plusDay(d,k)
+    if(data.config.rooms.some(r=>{
+      if(!r.enabled)return false
+      try{return slots(data.config,data.busy,{date,people:Math.min(selected.people,r.capacity),room:r.id,duration:Math.min(data.config.close-data.config.open,Math.max(selected.duration,minimum(data.config,r,date)))},data.now).length>0}catch{return false}
+    }))return date
+  }
+  return d
+}
+async function refresh(){
+  const url=await api('state')
+  const oldVersion=version
+  data=url;today=dateOf(data.now)
+  version=data.version
+  const c=data.config
+  if(!selected.date||selected.date<today||selected.date>plusDay(today,c.horizon))selected.date=firstDay(today)
+  selected.people=Math.min(maxParty(c),selected.people)
+  selected.duration=Math.min(c.close-c.open,selected.duration)
+  if(oldVersion!==version)home()
+  else if($('#rooms')){
+    $('#finder').innerHTML=pickerRow()
+    renderCards()
+  }
+  return data
+}
+function pickerRow(){
+  const item=(key,ico,value)=>b('pick',`${i(ico,25)}<span><small>${labels[key]}</small><b>${value}</b></span>${i('down',17)}`,'findItem '+key,`data-key="${key}" aria-haspopup="dialog"`)
+  return item('date','calendar',dateLabel(selected.date)+', '+dateLabel(selected.date,{weekday:'short'}))+
+    item('people','guests',guests(selected.people))+item('duration','clock',hours(selected.duration))+
+    b('find',i('search',21)+'Найти время','solid findBtn')
+}
+function home(){
+  const c=data.config,showTour=roomOf(c,'lake')?.enabled&&roomOf(c,'lake')?.tour
+  document.title=c.name+' · '+c.headline
+  const pics=[
+    {id:'hero',alt:c.headline},
+    ...c.rooms.filter(r=>r.enabled).map(r=>({id:r.photo,alt:r.name}))
+  ]
+  slide=0
+  app.innerHTML=`<section class="hero" id="home">
+    <div class="gallery" aria-label="Галерея бань">${pics.map(({id,alt},index)=>`<img class="slide pic-${id} ${index===0?'active':''}" ${index===0?'fetchpriority="high" src':'loading="lazy" data-src'}="${img(id)}" alt="${esc(alt)}" aria-hidden="${index!==0}">`).join('')}</div>
+    <div class="wrap topBar">${brand(c)}
+      <nav class="pageNav"><a href="#baths">Бани и цены</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a></nav>
+      <div class="inline topTools">${b('chat',i('chat',19)+'Помощник','helperNav')}${b('mine',i('book',19)+'Мои брони','myButton')}${iconBtn('menu','menu','Открыть меню','mobileNav')}</div>
+    </div>
+    <div class="wrap heroMain">
+      <div class="intro">
+        <a class="place" href="#contacts">${i('pin',18)}<span>${esc(c.address)}</span></a>
+        <h1>${c.headline==='Бани на берегу озера'?'Бани на<br>берегу озера':esc(c.headline)}</h1>
+        ${showTour?b('tour',i('cube',21)+'Баня в 3D','view3d'):'<a class="view3d" href="#baths">Выбрать баню</a>'}
+      </div>
+      <div class="galTools">${iconBtn('prevPic','left','Предыдущее фото','galBtn')}<span id="counter" aria-live="polite">01 <em>/</em> 0${pics.length}</span>${iconBtn('nextPic','right','Следующее фото','galBtn')}</div>
+    </div>
+    <div class="wrap findBox" id="finder">${pickerRow()}</div>
+  </section>
+  <section class="wrap selection" id="baths">
+    <div class="headRow"><div class="selectionTitle"><h2>Выберите баню</h2>${b('chat',i('chat',22),'mobileAssistant','aria-label="Помощник по записи"')}</div><div class="filterChips" role="group" aria-label="Фильтр бань"></div></div>
+    <div id="rooms"></div>
+  </section>
+  <section class="wrap services" id="services">
+    <div class="forYou">
+      <h2>К вашему визиту</h2><p>${esc(c.about)}</p>
+      <div class="addList">${c.extras.filter(e=>e.id!=='hot'||c.rooms.some(r=>r.enabled&&r.allowsHot)).map(e=>`<details><summary>${i(e.id,23)}<strong>${esc(e.title)}</strong><span>${rub(e.price)}</span>${i('plus',18)}</summary><p>${esc(e.detail)}${e.id==='hot'?' На подготовку нужно '+Math.max(c.lead,c.hotLead)+' мин.':''}</p></details>`).join('')}</div>
+    </div>
+    <img alt="Банный клуб" src="${img(c.rooms.find(r=>r.enabled).photo)}" loading="lazy" width="1536" height="1024">
+  </section>
+  <footer id="contacts">
+    <div class="wrap">
+      <div class="contactGrid">
+        <div>${brand(c)}<p>${esc(c.address)}</p>
+          ${c.map?`<a class="mapLink" href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть карту ${i('ext',17)}</a>`:''}</div>
+        <div><h3>Часы работы</h3><p>${hhmm(c.open*60)}–${hhmm(c.close*60)} ${c.closedDays.length?' · выходные '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', '):'ежедневно'}</p><p>Время местное</p></div>
+        <div><h3>Связаться</h3>${c.phone?`<a class="mapLink" href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}${b('chat','Помощник по записи '+i('chat',19),'mapLink')}</div>
+      </div>
+      ${c.locationNote?`<p class="guide">${esc(c.locationNote)}</p>`:''}
+      <div class="footNav">${b('install','На главный экран '+i('download',16),'onlyWeb')}${b('terms','Условия записи')}<a href="${urlOf('owner')}">${i('lock',15)} Вход для владельца</a></div>
+    </div>
+  </footer>
+  `
+  renderCards()
+}
+function renderCards(){
+  const c=data.config
+  const filters=[['all','Все'],['hot','С чаном'],['small','До 4 гостей']].filter(([key])=>key==='all'||c.rooms.some(r=>r.enabled&&(key==='hot'?r.allowsHot:r.capacity<=4)))
+  if(!filters.some(([k])=>k===filter))filter='all'
+  $('.filterChips').innerHTML=filters.map(([k,label])=>b('filter',label,k===filter?'on':'',`data-value="${k}" aria-pressed="${k===filter}"`)).join('')
+  const rooms=c.rooms.filter(r=>r.enabled&&(filter==='all'||(filter==='hot'?r.allowsHot:r.capacity<=4)))
+  $('#rooms').dataset.size=String(rooms.length)
+  $('#rooms').innerHTML=rooms.map(r=>{
+    const lead=minimum(c,r,selected.date)
+    let available=[]
+    try{available=slots(c,data.busy,{...selected,room:r.id,duration:Math.max(lead,selected.duration)},data.now)}catch{}
+    const next=available.length?(selected.date<=plusDay(today,1)?when(selected.date,today):shortDate(selected.date))+' с '+hhmm(available[0]):r.capacity<selected.people?'До '+r.capacity+' чел.':'Выбрать другую дату'
+    return `<article class="card">
+      <button class="photo" data-act="details" data-room="${r.id}" aria-label="Подробнее · ${esc(r.name)}">
+        <img src="${img(r.photo)}" width="1536" height="1024" alt="${esc(r.name)}">
+        <span class="badge">${i('guests',16)} До ${r.capacity} чел.</span>
+        <span class="openPhoto">${i('ext',19)}</span>
+      </button>
+      <div class="cardText">
+        <div class="cardTop"><h3>${b('details',esc(r.name),'titleBtn',`data-room="${r.id}"`)}</h3><span class="price">от ${rub(least(r))}<small>/ч</small></span></div>
+        <p>${esc(r.feature)} · от ${lead} ч</p>
+        <div class="pickRow">${b('choose','Выбрать время '+i('arrow',18),'outline',`data-room="${r.id}"`)}<span>${esc(next)}</span></div>
+      </div>
+    </article>`
+  }).join('')
+}
+function goTo(id){close();document.getElementById(id)?.scrollIntoView()}
+function showMenu(){
+  show(titleBar('Меню')+`<div class="menuList pad">${[['baths','Бани и цены'],['services','Услуги'],['contacts','Контакты']].map(([key,title])=>b('section',title+i('right',18),'',`data-value="${key}"`)).join('')}${b('mine','Мои брони '+i('book',19))}${b('chat','Помощник по записи '+i('chat',19))}${b('install','На главный экран '+i('download',18),'onlyWeb')}<a href="${urlOf('owner')}">Владелец ${i('lock',18)}</a></div>`,'smallDialog')
+}
+function openPicker(key,state=selected,done=null,back=null,limits={}){
+  pick={key,copy:{...state},month:state.date,done,back,limits}
+  drawPicker()
+}
+function drawPicker(){
+  const {key,copy,back,limits,month}=pick,c=data.config
+  const head=titleBar(labels[key],back?'pickBack':'')
+  let body=''
+  if(key==='date')body=calendar(month,copy.date,today,plusDay(today,c.horizon),c.closedDays)
+  if(key==='people')body=`<div class="flow"><div class="row"><strong>Сколько вас будет?</strong>${stepper('guests',copy.people,1,limits.max||maxParty(c),'число гостей')}</div><p class="sub">От 1 до ${limits.max||maxParty(c)} чел.</p>${b('pickDone','Готово','solid wide')}</div>`
+  if(key==='duration'){
+    const min=limits.min||Math.min(...c.rooms.filter(r=>r.enabled).map(r=>minimum(c,r,copy.date)))
+    body=`<div class="chips">${Array.from({length:Math.min(12,c.close-c.open)-min+1},(_,x)=>b('hours',hours(min+x),copy.duration===min+x?'on':'',`data-value="${x+min}"`)).join('')}</div>`
+  }
+  show(head+`<div class="pad">${body}</div>`,'smallDialog')
+}
+function applyPick(){
+  const {copy,done}=pick;pick=null
+  if(done)return done(copy)
+  selected=copy;$('#finder').innerHTML=pickerRow();renderCards();close()
+}
+function gallery(n){
+  const imgs=$$('.slide')
+  const previous=slide
+  slide=(slide+n+imgs.length)%imgs.length
+  const el=imgs[slide]
+  if(el.dataset.src){el.src=el.dataset.src;el.removeAttribute('data-src')}
+  const reveal=()=>{
+    if(el!==imgs[slide])return
+    imgs.forEach(x=>{x.classList.toggle('active',x===el);x.setAttribute('aria-hidden',String(x!==el))})
+    $('#counter').innerHTML='0'+(slide+1)+' <em>/</em> 0'+imgs.length
+  }
+  if(el.complete&&el.naturalWidth)reveal()
+  else {el.onload=reveal;el.onerror=()=>{slide=previous;toast('Не удалось загрузить фото')}}
+}
+function installHelp(){
+  if(install){install.prompt();install=null;return}
+  show(titleBar('На главный экран')+`<div class="pad flow"><p>Сохраните приложение, чтобы быстро вернуться к своим броням.</p><strong>iPhone или iPad</strong><p>Откройте ссылку в Safari. Нажмите «Поделиться», затем «На экран Домой».</p><strong>Android</strong><p>Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».</p><p class="sub">Для проверки времени и записи нужен интернет. Если открыли ссылку в мессенджере, перейдите во внешний браузер.</p></div>`,'smallDialog')
+}
+onAction(async(act,btn,event)=>{
+  const {value,key,room,step,id}=btn.dataset
+  if(act==='menu')return showMenu()
+  if(act==='section')return goTo(value)
+  if(act==='prevPic'||act==='nextPic')return gallery(act==='prevPic'?-1:1)
+  if(act==='filter'){filter=value;renderCards();return}
+  if(act==='pick')return openPicker(key)
+  if(act==='month'){pick.month=addMonth(pick.month,Number(step));drawPicker();return}
+  if(act==='day'||act==='hours'){if(act==='day')pick.copy.date=value;else pick.copy.duration=Number(value);return applyPick()}
+  if(act==='step'&&id==='guests'&&pick&&dlg.classList.contains('smallDialog')){pick.copy.people+=Number(step);return drawPicker()}
+  if(act==='pickDone')return applyPick()
+  if(act==='pickBack'){const back=pick.back;pick=null;return back()}
+  if(act==='install')return installHelp()
+  if(act==='chat')return chat.open()
+  if(act==='tour')return openTour(ctx,book)
+  if(act==='find')return book.search({...selected},filter)
+  if(act==='details')return book.detail(room)
+  if(act==='choose')return book.start(room)
+  if(act==='mine')return book.mine()
+  if(act==='terms')return book.terms()
+  if(act.startsWith('chat'))return chat.click(act,btn)
+  return book.click(act,btn,event)
+})
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e})
+let swipe
+document.addEventListener('touchstart',e=>{swipe=e.target.closest('.heroMain,.gallery')?e.touches[0]:null},{passive:true})
+document.addEventListener('touchend',e=>{if(!swipe)return;const d=e.changedTouches[0];if(Math.abs(swipe.clientX-d.clientX)>65&&Math.abs(swipe.clientY-d.clientY)<40)gallery(swipe.clientX>d.clientX?1:-1);swipe=null},{passive:true})
+if('serviceWorker' in navigator&&!isTma())navigator.serviceWorker.register(urlOf('sw.js'),{scope:rootPath}).catch(()=>{})
+refresh().then(()=>{if(location.hash==='#mine')book.mine();else if(location.hash)goTo(location.hash.slice(1))}).catch(errorPage)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open)refresh().catch(()=>toast('Расписание пока не обновилось'))})
+window.addEventListener('online',()=>{if(!dlg.open)refresh().catch(errorPage)})

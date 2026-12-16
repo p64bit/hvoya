@@ -1,0 +1,25 @@
+{
+  "name": "Хвоя", "headline": "Бани на берегу озера",
+  "address": "Карелия, берег Ладожского озера", "phone": "", "map": "",
+  "about": "У каждой бани своя терраса и комната отдыха. Полотенца, тапочки и травяной чай входят в стоимость.",
+  "locationNote": "Пример загородного банного клуба. Название, фотографии, адрес и цены демонстрационные.",
+  "timezone": "Europe/Moscow", "lead": 90, "clean": 30, "hotLead": 180, "horizon": 60,
+  "evening": 17, "open": 9, "close": 24, "closedDays": [], "specialDays": [],
+  "rooms": [
+     {"id":"lake","name":"Панорамная","enabled":true,"photo":"steam","tour":true,
+       "description":"Парная с окном во всю стену. После пара можно спуститься по ступеням прямо в озеро или остаться в тёплом чане на террасе.",
+       "feature":"Выход к озеру", "features":["Русская парная","Собственный пирс","Чан за доплату","Комната отдыха"],"capacity":6,"included":4,"extraGuest":500,"min":2,"weekMin":3,"weekday":2500,"eveningRate":3000,"weekend":3500,"allowsHot":true},
+     {"id":"forest","name":"Лесная","enabled":true,"photo":"forest","tour":false,
+       "description":"Небольшой сруб в глубине соснового леса. Здесь топят печь берёзовыми дровами, а на веранде стоит купель с холодной водой.",
+       "feature":"Холодная купель","features":["Русская парная","Купель","Крытая веранда","Комната отдыха"],"capacity":4,"included":4,"extraGuest":0,"min":2,"weekMin":2,"weekday":1800,"eveningRate":2200,"weekend":2500,"allowsHot":false},
+     {"id":"terrace","name":"Большая","enabled":true,"photo":"large","tour":false,
+       "description":"Просторная сауна для компании. Рядом с парной гостиная с большим столом, а за стеклянными дверями открытая терраса с чаном.",
+       "feature":"Просторная терраса","features":["Финская сауна","Обеденная зона","Чан за доплату","Терраса"],"capacity":10,"included":6,"extraGuest":700,"min":3,"weekMin":3,"weekday":3500,"eveningRate":4000,"weekend":4500,"allowsHot":true}
+  ],
+  "extras": [
+    {"id":"hot","title":"Горячий чан","detail":"На террасе, на всё время визита. Выберите баню с чаном и отметьте эту услугу при записи.","price":3500,"max":1},
+    {"id":"broom","title":"Дубовый веник","detail":"Подготовим к началу сеанса.","price":450,"max":10},
+    {"id":"robe","title":"Махровый халат","detail":"Аренда на время визита.","price":350,"max":10},
+    {"id":"herbs","title":"Запарка из трав","detail":"Сбор с мятой и душицей для парной.","price":600,"max":1}
+  ]
+}
