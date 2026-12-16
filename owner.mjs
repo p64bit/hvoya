@@ -81,10 +81,10 @@ async function refresh(silent=false){
     const next=await api('owner/state')
     if(n!==requests)return
     if(silent&&(current!=='calendar'||dlg.open))return
-    const prev=data
+    const prev=data, prevToday=today
     active=true
     data=next;today=dateOf(data.now)
-    selected=selected||today
+    if(!selected||(prev&&prev.config.timezone!==data.config.timezone&&selected===prevToday))selected=today
     if(selected>plusDay(today,data.config.horizon))selected=today
     if(!prev||prev.version!==data.version||!silent)page()
     else if(JSON.stringify(data.entries)!==JSON.stringify(prev.entries)||data.now!==prev.now){
