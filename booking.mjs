@@ -453,7 +453,7 @@ export function createBooking(ctx){
     show(`<div class="success pad flow">
         <div class="verified">${i('check',39)}</div>
         <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?'Тестовая бронь создана':'Бронь подтверждена'}</h2>
-        <p class="sub">№ ${esc(x.id)}</p>
+        <p class="sub">${b('copyId','№ '+esc(x.id),'idCopyBtn',`data-value="${esc(x.id)}" title="Нажмите, чтобы скопировать номер"`)}</p>
         <div class="note stack">${receipt(x)}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
         ${lineItems(x.lines,x.total)}
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
@@ -482,24 +482,37 @@ export function createBooking(ctx){
       ${b(back?'backToCheckout':'close','Понятно','solid')}
     </div>`)
   }
+  function shareBooking(x){
+    if(!x)return
+    const c=ctx.data().config
+    const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}${c.address?'\nАдрес: '+c.address:''}`
+    haptic('light')
+    if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
+    return navigator.clipboard?.writeText(text).then(()=>toast('Карточка брони скопирована')).catch(()=>toast('Номер брони: '+x.id))
+  }
   async function mine(){
     hideMainButton()
     const keys=stored(),{config:c,now,demo}=ctx.data()
     const {entries}=keys.length?await api('my',{keys}):{entries:[]}
     const list=entries.sort((a,b)=>b.from-a.from)
     show(titleBar('Мои брони')+`<div class="pad flow">
-        ${!list.length?`<div class="empty">${i('book',42)}<h3>Здесь появятся брони</h3><p class="sub">После записи вы сможете проверить время и стоимость в этом браузере.</p>${b('toBaths','Выбрать баню','solid')}</div>`:`<p class="sub">Записи из этого браузера${demo?' · демо':''}</p>
-          ${list.map((x,j)=>`<div class="ticket stack">
-            <div class="row"><strong class="statusTag ${x.cancelled?'cancel':''}">${x.cancelled?'Отменена':x.end<=now?'Прошла':demo?'Демо · подтверждена':'Подтверждена'}</strong><span class="dim">№ ${esc(x.id)}</span></div>
+        ${!list.length?`<div class="empty">${i('book',40)}<h3>Здесь появятся брони</h3><p class="sub">После записи вы сможете проверить время, скопировать номер и добавить визит в календарь.</p>${b('toBaths','Выбрать баню','solid')}</div>`:`<p class="sub">Записи из этого браузера${demo?' · демо':''}</p>
+          ${list.map((x,j)=>{
+            const stCls=x.cancelled?'cancel':x.end<=now?'past':''
+            const stLbl=x.cancelled?'Отменена':x.end<=now?'Прошла':demo?'Демо · подтверждена':'Подтверждена'
+            return `<div class="ticket stack">
+            <div class="row"><strong class="statusTag ${stCls}">${stLbl}</strong>${b('copyId','№ '+esc(x.id),'idCopyBtn',`data-value="${esc(x.id)}" title="Скопировать номер брони"`)}</div>
             ${receipt(x)}${lineItems(x.lines,x.total)}
-            <div class="row">
-              ${b('rebook',i('refresh',15)+'Повторить бронь','light',`data-index="${j}"`)}
-              ${!x.cancelled&&x.end>now?b('calendarFile','В календарь '+i('download',15),'textLink',`data-index="${j}"`):''}
+            <div class="ticketActs">
+              ${b('rebook',i('refresh',15)+'Повторить','light',`data-index="${j}"`)}
+              ${!x.cancelled?b('shareMine',i('send',15)+'Поделиться','outline',`data-index="${j}"`):''}
+              ${!x.cancelled&&x.end>now?b('calendarFile',i('calendar',15)+'В календарь','outline',`data-index="${j}"`):''}
             </div>
-          </div>`).join('')}
+          </div>`}).join('')}
           <p class="sub">Чтобы перенести или отменить бронь, свяжитесь с администратором. ${c.phone?`<a href="tel:${c.phone}">${prettyPhone(c.phone)}</a>`:''}</p>`}
       </div>`,'booking')
     $$('button[data-act=calendarFile]',dlg).forEach(btn=>{btn.onclick=()=>{lastBooking=list[+btn.dataset.index];downloadCal()}})
+    $$('button[data-act=shareMine]',dlg).forEach(btn=>{btn.onclick=()=>{shareBooking(list[+btn.dataset.index])}})
     $$('button[data-act=rebook]',dlg).forEach(btn=>{btn.onclick=()=>{
       const x=list[+btn.dataset.index]
       if(!x)return
@@ -569,11 +582,10 @@ export function createBooking(ctx){
         }else toast('Введите номер вручную')
       })
     }
-    if(act==='shareTicket'&&lastBooking){
-      const c=ctx.data().config, x=lastBooking
-      const text=`🪵 Бронь № ${x.id} · ${c.name}\nБаня: ${x.roomName}\nВремя: ${stamp(x.date,x.from,x.end)}\nГости: ${guests(x.people)} · ${hours(x.duration)}\nИтого: ${rub(x.total)}\nАдрес: ${c.address}`
-      if(navigator.share)return navigator.share({title:`Бронь ${c.name}`,text}).catch(()=>{})
-      return navigator.clipboard?.writeText(text).then(()=>toast('Карточка брони скопирована')).catch(()=>toast('Номер брони: '+x.id))
+    if(act==='shareTicket'&&lastBooking)return shareBooking(lastBooking)
+    if(act==='copyId'&&value){
+      haptic('light')
+      return navigator.clipboard?.writeText(value).then(()=>toast('Номер брони скопирован: '+value)).catch(()=>toast('Номер брони: '+value))
     }
     if(act==='applyPromo'||act==='quickPromo'){
       const code=act==='quickPromo'?value:($('#promoInput')?.value||'')
