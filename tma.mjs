@@ -2,6 +2,8 @@
 let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
 let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false
 const THEME_KEY='hvoya-theme:v1'
+const themeListeners=new Set()
+export function onThemeChange(fn){if(typeof fn==='function')themeListeners.add(fn);return ()=>themeListeners.delete(fn)}
 const TG_SDK_URL='https://telegram.org/js/telegram-web-app.js'
 
 function parseHashCtx(){
@@ -180,6 +182,7 @@ export function applyTheme(theme,persist=false){
       tg.setBottomBarColor?.(next==='dark'?'#141518':'#ffffff')
     }catch{}
   }
+  for(const fn of themeListeners){try{fn(next)}catch{}}
   return next
 }
 
@@ -198,6 +201,14 @@ export function initTheme(){
       if(!savedTheme()){
         const sc=parseHashCtx()?.colorScheme
         if(sc==='dark'||sc==='light')applyTheme(sc,false)
+      }
+    })
+    window.addEventListener('storage',e=>{
+      if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newValue==='light')&&e.newValue!==currentTheme())applyTheme(e.newValue,false)
+    })
+    window.addEventListener('message',e=>{
+      if(e.origin===location.origin&&e.data?.type==='hvoya-theme'&&(e.data.theme==='dark'||e.data.theme==='light')&&e.data.theme!==currentTheme()){
+        applyTheme(e.data.theme,false)
       }
     })
   }

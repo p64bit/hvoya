@@ -113,9 +113,10 @@ textarea::placeholder,input::placeholder{color:var(--smoke)}
 .bill .sum{border-top:1px solid var(--line);padding-top:10px;margin-top:3px;font-size:16px}
 .bill .discount span,.bill .discount strong{color:var(--accent);font-weight:560}
 .rates{background:var(--linen);border:1px solid var(--line);border-radius:13px;padding:12px 14px;display:grid;gap:7px;font-size:13.5px}
-.receipt{padding:12px 14px;border-radius:13px;background:var(--linen);border:1px solid var(--line);display:grid;gap:3px}
-.receipt strong{font-size:16px}
-.receipt span{font-size:13.5px;color:var(--smoke)}
+.receipt{padding:13px 15px;border-radius:13px;background:var(--linen);border:1px solid var(--line);display:grid;gap:6px}
+.receipt h3{font:600 16px/1.2 Onest,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.receipt>div{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--smoke);line-height:1.3}
+.receipt>div .ic{color:var(--accent);flex-shrink:0}
 .promoBox{background:var(--linen);border:1px solid var(--line);border-radius:13px;padding:10px 12px;display:grid;gap:7px}
 .promoRow{display:flex;gap:8px;align-items:center}
 .promoRow input{flex:1;min-height:40px;text-transform:uppercase;letter-spacing:.04em;font-weight:520}

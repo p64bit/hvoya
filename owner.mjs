@@ -1,9 +1,13 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo} from './domain.mjs'
-import {initTma,syncBackButton,currentTheme,toggleTheme} from './tma.mjs'
+import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
+onThemeChange(next=>{
+  const tb=$('.themeBtn')
+  if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',21);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+})
 initTma({onBack:()=>{
   if(!dlg.open)return
   const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)

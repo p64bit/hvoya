@@ -1,7 +1,7 @@
 import {$,$$,esc,toast,show,titleBar,dlg} from './ui.mjs'
 import {qrSvg} from './qr.mjs'
 import {encodePreset} from './preset.mjs'
-import {initTma,haptic,currentTheme,toggleTheme} from './tma.mjs'
+import {initTma,haptic,currentTheme,toggleTheme,onThemeChange} from './tma.mjs'
 import {icon} from './icons.mjs'
 
 initTma()
@@ -12,9 +12,14 @@ function syncThemeBtn(){
   tBtn.innerHTML=icon(dark?'sun':'moon',20)
   tBtn.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема')
 }
+function syncPreviewTheme(theme=currentTheme()){
+  try{$('#livePreview')?.contentWindow?.postMessage({type:'hvoya-theme',theme},location.origin)}catch{}
+}
+onThemeChange(next=>{syncThemeBtn();syncPreviewTheme(next)})
+$('#livePreview')?.addEventListener('load',()=>syncPreviewTheme())
 if(tBtn){
   syncThemeBtn()
-  tBtn.onclick=()=>{const next=toggleTheme();syncThemeBtn();toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')}
+  tBtn.onclick=()=>{const next=toggleTheme();toast(next==='dark'?'Включена тёмная тема':'Включена светлая тема')}
 }
 
 const form=$('#builderForm')

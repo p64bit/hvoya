@@ -2,7 +2,7 @@ import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,close,set
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
-import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic} from './tma.mjs'
+import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange} from './tma.mjs'
 
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
@@ -42,6 +42,10 @@ function syncTabBadge(){
   el.hidden=n===0
 }
 
+onThemeChange(next=>{
+  const tb=$('.themeBtn')
+  if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',20);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+})
 initTma({onBack:()=>{
   if(!dlg.open)return
   const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
