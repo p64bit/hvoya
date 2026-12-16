@@ -61,8 +61,8 @@ export function close(){
   dialogHook?.(false)
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true})
 }
-dlg.addEventListener('cancel',e=>{e.preventDefault();close()})
-dlg.addEventListener('click',e=>{
+dlg?.addEventListener('cancel',e=>{e.preventDefault();close()})
+dlg?.addEventListener('click',e=>{
   if(e.target.closest('[data-act="close"]')){close();return}
   if(e.target!==dlg)return
   const b=dlg.getBoundingClientRect()
