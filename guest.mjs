@@ -7,7 +7,7 @@ import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,hap
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
-let activeMediaKey='', lastCarKey='', lastRoomsKey='', prevTotal=null, brushMode=false, activePosterReady=true
+let activeMediaKey='', lastCarKey='', lastRoomsKey='', prevTotal=null, brushMode=false, activePosterReady=true, lastDayDir=0, gridDragArmed=false
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
@@ -388,6 +388,27 @@ function renderSelectedPlanHTML(){
   </div>`
 }
 
+function findStepDate(dir){
+  if(!data||!sel.date)return null
+  const c=data.config, maxD=plusDay(today,c.horizon)
+  let cur=sel.date
+  for(let k=0;k<=c.horizon+2;k++){
+    cur=plusDay(cur,dir>0?1:-1)
+    if(cur<today||cur>maxD)return null
+    if(!c.closedDays.includes(weekDay(cur)))return cur
+  }
+  return null
+}
+function stepScheduleDay(dir){
+  const target=findStepDate(dir)
+  if(!target){haptic('warning');return false}
+  haptic('light')
+  lastDayDir=dir>0?1:-1
+  sel.date=target
+  updateUI(!sel.blocks.length&&!sel.cleared)
+  return true
+}
+
 function renderCinemaScheduleHTML(r,avail){
   const c=data.config
   const isWknd=weekend(c,sel.date), evMin=c.evening*60, minD=minimum(c,r,sel.date)
@@ -469,7 +490,22 @@ function renderCinemaScheduleHTML(r,avail){
   const isFull24=(c.close-c.open)===24&&allDay.length===1&&allDay[0].duration===24
   const allDayLbl=allDayOn?'Снять день':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
 
-  return `<div class="schedHead">
+  const prevDay=findStepDate(-1), nextDay=findStepDate(1)
+  const rawDayLbl=sel.date===today
+    ?`Сегодня, ${shortDate(sel.date)}`
+    :sel.date===plusDay(today,1)
+      ?`Завтра, ${shortDate(sel.date)}`
+      :`${dateLabel(sel.date,{weekday:'short'}).replace(/\.$/,'')}, ${shortDate(sel.date)}`
+  const dayNavLbl=rawDayLbl?rawDayLbl[0].toUpperCase()+rawDayLbl.slice(1):shortDate(sel.date)
+  const slideCls=lastDayDir>0?' slideNext':lastDayDir<0?' slidePrev':''
+  lastDayDir=0
+
+  return `<div class="schedDayBar" role="group" aria-label="Переключение дня">
+    <button type="button" class="schedDayBtn" data-act="stepDay" data-dir="-1" ${prevDay?'':'disabled'} aria-label="Предыдущий день" title="Предыдущий день">${i('left',15)}</button>
+    <button type="button" class="schedDayCur" data-act="openCal" aria-label="Выбрать дату в календаре" title="Открыть календарь">${esc(dayNavLbl)}</button>
+    <button type="button" class="schedDayBtn" data-act="stepDay" data-dir="1" ${nextDay?'':'disabled'} aria-label="Следующий день" title="Следующий день">${i('right',15)}</button>
+  </div>
+  <div class="schedHead">
     <div class="rateRow">${ratePills}</div>
     <div class="schedHeadActs">
       ${b('toggleBrush',brushMode?'Готово':'Выбрать',brushMode?'brushBtn on':'brushBtn',`aria-pressed="${brushMode}" title="${brushMode?'Завершить выделение проведением':'Режим выделения нескольких часов проведением пальца'}"`)}
@@ -477,7 +513,7 @@ function renderCinemaScheduleHTML(r,avail){
     </div>
   </div>
   ${brushMode?'<p class="brushBanner">Проведите пальцем по часам, чтобы выбрать или снять · затем нажмите «Готово»</p>':''}
-  <div class="schedGrid ${brushMode?'isBrushMode':''}" role="group" aria-label="Выбор часов">${cells}</div>
+  <div class="schedGrid ${brushMode?'isBrushMode':''}${slideCls}" role="group" aria-label="Выбор часов">${cells}</div>
   ${renderSelectedPlanHTML()}
   ${bottomBox}`
 }
@@ -690,6 +726,7 @@ function mountShell(){
   bindRoomSwipe()
   bindKeyboardNav()
   bindGridDrag()
+  bindSchedSwipe()
 }
 let dragSuppressClick=0
 function bindGridDrag(){
@@ -783,6 +820,7 @@ function bindGridDrag(){
     if(!drag||(e&&e.pointerId!==drag.pointerId))return
     const state=drag
     drag=null
+    gridDragArmed=false
     clearHold(state)
     window.removeEventListener('pointermove',onMove)
     window.removeEventListener('pointerup',onUp)
@@ -815,6 +853,7 @@ function bindGridDrag(){
     const curDay=blocksForDate(sel.date)
     const alreadyOn=curDay.some(b=>startM>=b.start&&startM<b.start+b.duration*60)
     const immediate=(e.pointerType==='mouse')||brushMode
+    gridDragArmed=immediate
     drag={
       pointerId:e.pointerId,
       startM,
@@ -832,6 +871,7 @@ function bindGridDrag(){
       drag.holdTimer=setTimeout(()=>{
         if(!drag)return
         drag.armed=true
+        gridDragArmed=true
         drag.holdTimer=null
         haptic('medium')
         const grid=$('.schedGrid',host)
@@ -843,6 +883,33 @@ function bindGridDrag(){
     window.addEventListener('pointercancel',onCancel)
     window.addEventListener('touchmove',onTouchMoveGuard,{passive:false})
   })
+}
+
+function bindSchedSwipe(){
+  const host=$('#schedBody')
+  if(!host)return
+  let sx=0, sy=0, t0=0, tracking=false
+  host.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||brushMode||gridDragArmed){tracking=false;return}
+    if(e.target?.closest?.('.planChips')){tracking=false;return}
+    sx=e.touches[0].clientX
+    sy=e.touches[0].clientY
+    t0=Date.now()
+    tracking=true
+  },{passive:true})
+  host.addEventListener('touchend',e=>{
+    if(!tracking){return}
+    tracking=false
+    if(brushMode||gridDragArmed||!e.changedTouches.length)return
+    const dx=e.changedTouches[0].clientX-sx
+    const dy=e.changedTouches[0].clientY-sy
+    const dt=Date.now()-t0
+    if(dt<650&&Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.35){
+      dragSuppressClick=Date.now()+360
+      stepScheduleDay(dx<0?1:-1)
+    }
+  },{passive:true})
+  host.addEventListener('touchcancel',()=>{tracking=false},{passive:true})
 }
 
 let swipeSuppressClick=0
@@ -1358,6 +1425,7 @@ onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
   if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
   if(act==='photoStep'){swipeSuppressClick=Date.now()+280;return stepPhoto(Number(dir||1))}
+  if(act==='stepDay')return stepScheduleDay(Number(dir||1))
   if(act==='pickDay'){
     haptic('light')
     sel.date=value
