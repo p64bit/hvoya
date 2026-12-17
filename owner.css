@@ -361,3 +361,113 @@ body{background:var(--linen)}
 }
 
 .roomHeadActs{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* === V19: Visual Owner Month Calendar & Paused Room State === */
+.roomHeadTitle{display:flex;flex-direction:column;gap:3px;min-width:0}
+.roomPausedTag{display:inline-flex;align-self:flex-start;padding:2px 8px;border-radius:7px;font-size:11.5px;font-weight:600;background:rgba(180,60,47,.14);color:var(--error);border:1px solid rgba(180,60,47,.3)}
+.roomCardEdit.isRoomPaused{border-style:dashed;opacity:.76}
+.roomCardEdit.isRoomPaused .roomHead img{filter:grayscale(.65)}
+
+.monthBoard{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(300px,.86fr);gap:18px;align-items:start}
+.monthCalCard,.monthDetail{background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+[data-theme="dark"] .monthCalCard,[data-theme="dark"] .monthDetail{background:#141518}
+.monthCalHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.monthCalMeta{display:flex;flex-direction:column;gap:2px}
+.monthCalMeta strong{font:600 17px/1.2 Onest,sans-serif;text-transform:capitalize;color:var(--ink)}
+.monthCalMeta span{font-size:12.5px;color:var(--smoke)}
+.monthCalMeta em{font-style:normal;color:var(--accent);font-weight:620}
+.monthLegend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--smoke)}
+.monthLegend span{display:inline-flex;align-items:center;gap:5px}
+.monthLegend i{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.mWeekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--linen)}
+[data-theme="dark"] .mWeekdays{background:#101114}
+.mWeekdays span{padding:8px 4px;text-align:center;font-size:11.5px;font-weight:600;color:var(--smoke);text-transform:uppercase;letter-spacing:.04em}
+.mGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mCell{
+  min-height:98px;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+  text-align:left;background:transparent;color:var(--ink);position:relative;
+  transition:background .15s,box-shadow .15s;
+}
+.mCell:nth-child(7n){border-right:0}
+.mCell.isBlank{background:var(--linen);opacity:.45;pointer-events:none}
+[data-theme="dark"] .mCell.isBlank{background:#0E0F12}
+.mCell.isOut{opacity:.42}
+.mCell.isClosed{background:repeating-linear-gradient(135deg,transparent,transparent 6px,rgba(142,146,154,.07) 6px,rgba(142,146,154,.07) 10px)}
+.mCell:hover:not(.isBlank){background:var(--soft)}
+[data-theme="dark"] .mCell:hover:not(.isBlank){background:#1B1D22}
+.mCell.isSelected{background:rgba(169,132,86,.11)!important;box-shadow:inset 0 0 0 2px var(--accent)}
+[data-theme="dark"] .mCell.isSelected{background:#211C15!important;box-shadow:inset 0 0 0 2px #C9A97E}
+.mCellTop{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.mDayNum{font:600 13px/1 Onest,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);padding:3px 5px;border-radius:7px}
+.mCell.isToday .mDayNum{background:var(--cta-bg);color:var(--cta-ink)}
+.mCntTag,.mPendTag,.mBlkTag{
+  min-width:18px;height:18px;padding:0 5px;border-radius:999px;font:650 10.5px/18px Onest,sans-serif;
+  text-align:center;font-variant-numeric:tabular-nums;
+}
+.mCntTag{background:var(--soft);color:var(--ink)}
+[data-theme="dark"] .mCntTag{background:#26282F;color:#F5F5F7}
+.mPendTag{background:rgba(200,125,75,.22);color:#9A5222;border:1px solid rgba(200,125,75,.45)}
+[data-theme="dark"] .mPendTag{background:#332314;color:#F3C28E;border-color:rgba(240,184,134,.45)}
+.mBlkTag{background:rgba(142,146,154,.2);color:var(--smoke)}
+.mCellPills{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mPill{
+  display:flex;align-items:center;gap:4px;padding:2px 5px;border-radius:5px;
+  background:var(--linen);border-left:2.5px solid var(--rc,var(--accent));
+  font-size:10.5px;line-height:1.2;color:var(--ink);min-width:0;overflow:hidden;
+}
+[data-theme="dark"] .mPill{background:#1C1E23}
+.mPill.isBlock{opacity:.7;border-left-color:var(--smoke)}
+.mPill.isPending i{width:5px;height:5px;border-radius:50%;background:#E09A58;flex-shrink:0}
+.mPill:not(.isPending) i{display:none}
+.mPill b{font-weight:620;font-variant-numeric:tabular-nums;flex-shrink:0}
+.mPill u{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--smoke)}
+.mMore{font-size:10px;color:var(--accent);font-weight:600;padding-left:4px}
+.mCellDots{display:none;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:auto}
+.mRoomDot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.mRoomDot.isBlk{background:var(--smoke);opacity:.5}
+
+.monthDetail{position:sticky;top:16px;display:flex;flex-direction:column}
+.mDetailHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.mDetailHead h3{font:600 16px/1.2 Onest,sans-serif;text-transform:capitalize;color:var(--ink)}
+.mDetailActs{display:flex;gap:6px;flex-wrap:wrap}
+.mHeadBtn{min-height:34px;padding:6px 10px;font-size:12.5px;border-radius:9px}
+.mDetailList{padding:12px 14px 16px;display:grid;gap:10px;max-height:580px;overflow-y:auto}
+.mDayEmpty{padding:22px 12px;text-align:center;display:grid;gap:8px;justify-items:center}
+.mDayCard{
+  border:1px solid var(--line);border-left:3.5px solid var(--rc,var(--accent));
+  border-radius:13px;background:var(--linen);overflow:hidden;display:flex;flex-direction:column;
+}
+[data-theme="dark"] .mDayCard{background:#101114}
+.mDayCard.isPending{border-color:rgba(201,169,126,.45);border-left-color:#E09A58}
+.mDayCardMain{padding:10px 12px;display:grid;gap:6px;text-align:left;width:100%}
+.mDayCardHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.mDayCardHead b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.mDayRoom{display:inline-flex;align-items:center;gap:5px;color:var(--smoke);font-weight:540}
+.mDayRoom i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.mDayStatus{margin-left:auto;padding:2px 7px;border-radius:7px;font-size:11px;font-weight:620}
+.mDayStatus.isPending{background:rgba(200,125,75,.18);color:#9A5222}
+[data-theme="dark"] .mDayStatus.isPending{background:#2F2013;color:#F3C28E}
+.mDayStatus.isConfirmed{background:rgba(169,132,86,.16);color:#866032}
+[data-theme="dark"] .mDayStatus.isConfirmed{background:#2B2318;color:#E7C48B}
+.mDayStatus.isBlock{background:var(--soft);color:var(--smoke)}
+.mDayCardBody strong{display:block;font-size:14.5px;color:var(--ink)}
+.mDayCardBody small{display:block;font-size:12.5px;color:var(--smoke);margin-top:1px}
+.mDayCardFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12.5px;color:var(--smoke)}
+.mDayCardFoot strong{font-size:14.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.mDayCardActs{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.mActBtn{min-height:32px;padding:5px 10px;font-size:12.5px;border-radius:9px;flex:1 1 auto}
+
+@media(max-width:980px){
+  .monthBoard{grid-template-columns:1fr}
+  .monthDetail{position:static}
+  .mDetailList{max-height:none}
+}
+@media(max-width:740px){
+  .mCell{min-height:58px;padding:5px 4px;gap:3px}
+  .mCellPills{display:none}
+  .mCellDots{display:flex}
+  .mDayNum{font-size:12.5px;padding:2px 4px}
+  .mCntTag,.mPendTag,.mBlkTag{min-width:16px;height:16px;font-size:10px;line-height:16px;padding:0 4px}
+  .monthCalHead{padding:12px}
+}

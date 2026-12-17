@@ -18,7 +18,7 @@ setDialogHook(open=>syncBackButton(open))
 
 const app=$('#app')
 let data
-let current='calendar', selected, today, view='day', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
+let current='calendar', selected, today, view='calendar', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
 const nav=[['calendar','Расписание'],['prices','Бани и цены'],['assistant','Помощник'],['options','Настройки'],['photos','Фотографии']]
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
@@ -149,11 +149,14 @@ function exportCsv(){
   toast('Таблица выгружена в CSV ('+rows.length+' записей)')
 }
 function switcher(){
+  const lbl=view==='calendar'
+    ?dateLabel(selected.slice(0,7)+'-01',{month:'long',year:'numeric'}).replace(' г.','')
+    :dateLabel(selected,{day:'numeric',month:'long',year:'numeric'}).replace(' г.','')
   return `<div class="ownerNav"><div class="inline">
-    ${b('today','Сегодня','outline')}${iconBtn('prevDay','left','Назад по датам','',selected<=plusDay(today,-90)?'disabled':'')}
-    ${iconBtn('nextDay','right','Вперёд по датам','',selected>=plusDay(today,data.config.horizon)?'disabled':'')}
-    ${b('calendar',i('calendar',21)+dateLabel(selected,{day:'numeric',month:'long',year:'numeric'}).replace(' г.','')+i('down',16),'ownerDate')}
-    </div><div class="modeTabs">${tabs([['day','День'],['week','Неделя'],['list','Список']],view,'view')}</div>
+    ${b('today','Сегодня','outline')}${iconBtn('prevDay','left',view==='calendar'?'Предыдущий месяц':'Назад по датам','',selected<=plusDay(today,-90)?'disabled':'')}
+    ${iconBtn('nextDay','right',view==='calendar'?'Следующий месяц':'Вперёд по датам','',selected>=plusDay(today,data.config.horizon)?'disabled':'')}
+    ${b('calendar',i('calendar',21)+lbl+i('down',16),'ownerDate')}
+    </div><div class="modeTabs">${tabs([['calendar','Календарь'],['day','День'],['week','Неделя'],['list','Список']],view,'view')}</div>
   </div>`
 }
 const entryButton=(x,inner,cl='',attrs='')=>b('openEntry',inner,'entry '+x.kind+(x.cancelled?' cancelled':'')+(x.status==='pending'&&!x.cancelled?' isPending':'')+' '+cl,`data-id="${x.id}" ${attrs}`)
@@ -199,6 +202,120 @@ function weekGrid(c){
       <div class="dayEvents">${list.map(x=>entryButton(x,`<b>${hhmm(x.start)}</b><span>${esc(x.roomName)}</span><small>${esc(title(x))}</small>`)).join('')||`<p class="dim">${disabled?'Вне периода':c.closedDays.includes(k)?'Выходной':'Нет записей'}</p>`}</div></div>`
   }).join('')}</div>`
 }
+const ROOM_PALETTE=['#C9A97E','#7FA3C9','#C88A65','#9E8EC9','#8FA394','#D194A4']
+function roomColor(c,roomId){
+  const idx=Math.max(0,(c.rooms||[]).findIndex(r=>r.id===roomId))
+  return ROOM_PALETTE[idx%ROOM_PALETTE.length]
+}
+function monthBoard(c){
+  const ym=selected.slice(0,7), first=ym+'-01', nextM=addMonth(first,1)
+  const low=plusDay(today,-90), high=plusDay(today,c.horizon)
+  const nDays=Math.round((dayOf(nextM)-dayOf(first))/DAY)
+  const pad=weekDay(first)
+  const byDate=new Map()
+  let monthBookings=0, monthTotal=0, monthPending=0
+  for(const x of data.entries){
+    if(x.cancelled||!x.date||!x.date.startsWith(ym))continue
+    if(scope!=='all'&&x.room!==scope)continue
+    if(!matchChannel(x))continue
+    let arr=byDate.get(x.date)
+    if(!arr){arr=[];byDate.set(x.date,arr)}
+    arr.push(x)
+    if(x.kind==='booking'){
+      monthBookings++
+      monthTotal+=x.total||0
+      if(x.status==='pending')monthPending++
+    }
+  }
+  for(const arr of byDate.values())arr.sort((a,b)=>a.start-b.start)
+
+  const blanks=Array.from({length:pad},()=>'<div class="mCell isBlank" aria-hidden="true"></div>').join('')
+  const cells=Array.from({length:nDays},(_,k)=>{
+    const d=ym+'-'+String(k+1).padStart(2,'0')
+    const out=d<low||d>high
+    const isClosed=c.closedDays.includes(weekDay(d))
+    const list=byDate.get(d)||[]
+    const books=list.filter(x=>x.kind==='booking')
+    const blocks=list.filter(x=>x.kind==='block')
+    const pend=books.filter(x=>x.status==='pending').length
+    const isSel=d===selected, isTod=d===today
+    const cls=['mCell',isSel?'isSelected':'',isTod?'isToday':'',out?'isOut':'',isClosed?'isClosed':'',books.length?'hasBookings':'',pend?'hasPending':''].filter(Boolean).join(' ')
+    const previewPills=list.slice(0,3).map(x=>{
+      const col=roomColor(c,x.room)
+      const shortWho=x.kind==='block'?(x.note||'Закрыто'):(String(x.name||'Гость').split(/\s+/)[0])
+      return `<span class="mPill ${x.kind==='block'?'isBlock':''} ${x.status==='pending'?'isPending':''}" style="--rc:${col}"><i></i><b>${hhmm(x.start)}</b><u>${esc(shortWho)}</u></span>`
+    }).join('')
+    const moreTag=list.length>3?`<span class="mMore">+ ещё ${list.length-3}</span>`:''
+    const dotsHtml=[...new Set(books.map(x=>x.room))].slice(0,4).map(rid=>`<i class="mRoomDot" style="background:${roomColor(c,rid)}"></i>`).join('')
+    return `<button type="button" class="${cls}" data-act="pickCalDay" data-value="${d}" aria-pressed="${isSel}" aria-label="${dateLabel(d)}${books.length?`, ${plural(books.length,'бронь','брони','броней')}`:''}">
+      <div class="mCellTop"><span class="mDayNum">${k+1}</span>${pend?`<span class="mPendTag" title="Ждут звонка">${pend}</span>`:books.length?`<span class="mCntTag">${books.length}</span>`:blocks.length?'<span class="mBlkTag">×</span>':''}</div>
+      <div class="mCellPills">${previewPills}${moreTag}</div>
+      <div class="mCellDots">${dotsHtml}${blocks.length&&!books.length?'<i class="mRoomDot isBlk"></i>':''}</div>
+    </button>`
+  }).join('')
+
+  const selItems=(byDate.get(selected)||[])
+  const selBooks=selItems.filter(x=>x.kind==='booking')
+  const selTotal=selBooks.reduce((s,x)=>s+(x.total||0),0)
+  const roomLegend=c.rooms.filter(r=>r.enabled||scope===r.id).map(r=>`<span><i style="background:${roomColor(c,r.id)}"></i>${esc(r.name)}</span>`).join('')
+  const detailCards=selItems.length?selItems.map(x=>{
+    const isB=x.kind==='booking', isP=isB&&x.status==='pending'
+    const col=roomColor(c,x.room)
+    const isTgOnly=x.phone&&(String(x.phone).startsWith('@')||String(x.phone).startsWith('tg:'))
+    const dayStart=dayOf(x.date)
+    const timeSpan=`${hhmm(x.from-dayStart)}–${hhmm(x.end-dayStart)}`
+    return `<article class="mDayCard ${isP?'isPending':''} ${!isB?'isBlock':''}" style="--rc:${col}">
+      <button type="button" class="mDayCardMain" data-act="openEntry" data-id="${x.id}">
+        <div class="mDayCardHead">
+          <b>${timeSpan}</b>
+          <span class="mDayRoom"><i style="background:${col}"></i>${esc(x.roomName)}</span>
+          ${isB?`<span class="mDayStatus ${isP?'isPending':'isConfirmed'}">${isP?'Ждёт звонка':'Подтверждена'}</span>`:'<span class="mDayStatus isBlock">Перерыв</span>'}
+        </div>
+        <div class="mDayCardBody">
+          <strong>${esc(title(x))}</strong>
+          <small>${isB?`${guests(x.people)} · ${isTgOnly?esc(x.phone):prettyPhone(x.phone)||'без телефона'}${x.extras?.hot?' · чан':''}`:esc(x.note||'Время закрыто')}</small>
+        </div>
+        ${isB?`<div class="mDayCardFoot"><span>${origin(x)}${x.promo?' · '+esc(x.promo):''}</span><strong>${rub(x.total)}</strong></div>`:''}
+      </button>
+      ${isB?`<div class="mDayCardActs">
+        ${isP?b('quickConfirm',i('check',14)+'Подтвердить','solid mActBtn',`data-id="${x.id}"`):''}
+        ${!isTgOnly&&x.phone?`<a class="outline mActBtn" href="tel:${esc(x.phone)}">${i('phone',14)}Позвонить</a>`:''}
+        ${b('openEntry','Детали','light mActBtn',`data-id="${x.id}"`)}
+      </div>`:''}
+    </article>`
+  }).join(''):`<div class="mDayEmpty">
+    <strong>На ${shortDate(selected)} записей нет</strong>
+    <p class="dim">Нажмите «+ Запись», чтобы внести бронь по телефону, или откройте другой день в календаре.</p>
+    ${globalThis.__HVOYA_API__&&monthBookings===0?b('seedDemo',i('spark',15)+'Заполнить пример месяца','light'):''}
+  </div>`
+
+  return `<div class="monthBoard">
+    <div class="monthCalCard">
+      <div class="monthCalHead">
+        <div class="monthCalMeta">
+          <strong>${dateLabel(first,{month:'long',year:'numeric'}).replace(' г.','')}</strong>
+          <span>${plural(monthBookings,'бронь','брони','броней')} · ${rub(monthTotal)}${monthPending?` · <em>${monthPending} ждут звонка</em>`:''}</span>
+        </div>
+        <div class="monthLegend">${roomLegend}</div>
+      </div>
+      <div class="mWeekdays">${weekdays.map(w=>`<span>${w}</span>`).join('')}</div>
+      <div class="mGrid">${blanks}${cells}</div>
+    </div>
+    <aside class="monthDetail" aria-label="Записи на выбранный день">
+      <div class="mDetailHead">
+        <div>
+          <h3>${dateLabel(selected,{day:'numeric',month:'long'})} · ${weekdays[weekDay(selected)]}</h3>
+          <span class="dim">${plural(selBooks.length,'бронь','брони','броней')}${selTotal?' · '+rub(selTotal):''}</span>
+        </div>
+        <div class="mDetailActs">
+          ${b('new',i('plus',15)+'Запись','solid mHeadBtn')}
+          ${b('openDay','По часам '+i('right',14),'outline mHeadBtn',`data-value="${selected}"`)}
+        </div>
+      </div>
+      <div class="mDetailList">${detailCards}</div>
+    </aside>
+  </div>`
+}
 function calendarPage(){
   const previousGrid=$('.gridScroll')
   const sameView=previousGrid?.dataset.day===selected
@@ -234,7 +351,7 @@ function calendarPage(){
     <div class="ownerSearch">${i('search',16)}<input type="search" id="ownerSearch" placeholder="Имя, телефон, @tg или № брони" value="${esc(searchQuery)}" aria-label="Поиск записей"></div>
     <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
   </div>
-  ${qStr?searchBody:`${marker}${view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}`}
+  ${qStr?searchBody:`${marker}${view==='calendar'?monthBoard(c):view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}`}
   <p class="tableNote">Суммы отражают стоимость броней. Оплаты приложение не принимает. ${view==='list'?'В списке также видны отменённые записи.':'Отменённые записи доступны в списке.'}</p>`
   const grid=$('.gridScroll')
   if(grid){
@@ -260,7 +377,14 @@ function calendarPage(){
   }
 }
 function openCalendar(){
-  show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon))+ ' </div>','ownerCal')
+  const counts=new Map()
+  for(const x of data.entries){
+    if(x.cancelled||x.kind!=='booking')continue
+    if(scope!=='all'&&x.room!==scope)continue
+    if(!matchChannel(x))continue
+    counts.set(x.date,(counts.get(x.date)||0)+1)
+  }
+  show(titleBar('Дата расписания')+'<div class="pad">'+calendar(month,selected,plusDay(today,-90),plusDay(today,data.config.horizon),data.config.closedDays,null,d=>counts.get(d)||0)+'</div>','ownerCal')
 }
 function submitForm(f,buttonText,fn){
   let busy=false
@@ -388,8 +512,8 @@ let dirty=false
 function settings(){
   const c=data.config,editPrice=current==='prices'
   const photoChoices=[['steam','Парная у озера'],['forest','Сруб в лесу'],['large','Большая с чаном'],['steam-2','Уютная парная'],['hero','Вид на озеро'],['services','Комната отдыха']]
-  const card=(r,openDesc=false)=>`<fieldset class="roomEdit roomCardEdit" data-roomid="${esc(r.id)}">
-    <div class="roomHead"><img alt="" src="${mediaUrl((Array.isArray(r.gallery)&&r.gallery[0])||r.photo,data.version)}"><h2>${esc(r.name||'Новая баня')}</h2><div class="roomHeadActs">${ck('Принимать брони',r.id+'-enabled',r.enabled)}<button type="button" class="textLink danger" data-remove-room="${esc(r.id)}">Удалить</button></div></div>
+  const card=(r,openDesc=false)=>`<fieldset class="roomEdit roomCardEdit ${r.enabled?'':'isRoomPaused'}" data-roomid="${esc(r.id)}">
+    <div class="roomHead"><img alt="" src="${mediaUrl((Array.isArray(r.gallery)&&r.gallery[0])||r.photo,data.version)}"><div class="roomHeadTitle"><h2>${esc(r.name||'Новая баня')}</h2><span class="roomPausedTag" ${r.enabled?'hidden':''}>Приём броней выключен</span></div><div class="roomHeadActs">${ck('Принимать брони',r.id+'-enabled',r.enabled)}<button type="button" class="textLink danger" data-remove-room="${esc(r.id)}">Удалить</button></div></div>
     <div class="priceFields">
       ${num('Будни, ₽/ч',r.id+'-weekday',r.weekday,1)}
       ${num('Вечер, ₽/ч',r.id+'-eveningRate',r.eveningRate,1)}
@@ -508,6 +632,17 @@ function settings(){
       el?.scrollIntoView({behavior:'smooth',block:'start'})
       el?.querySelector(`input[name="${id}-name"]`)?.focus({preventScroll:true})
     }
+    if(roomsList)roomsList.addEventListener('change',e=>{
+      const cb=e.target
+      if(cb?.type==='checkbox'&&cb.name?.endsWith('-enabled')){
+        const fs=cb.closest('.roomCardEdit')
+        if(fs){
+          fs.classList.toggle('isRoomPaused',!cb.checked)
+          const tag=$('.roomPausedTag',fs)
+          if(tag)tag.hidden=cb.checked
+        }
+      }
+    })
     if(roomsList)roomsList.addEventListener('click',e=>{
       const rm=e.target.closest('[data-remove-room]')
       if(!rm)return
@@ -937,9 +1072,26 @@ onAction(async(act,btn)=>{
   if(act==='view'){view=value;return calendarPage()}
   if(act==='calendar'){month=selected;return openCalendar()}
   if(act==='month'){month=addMonth(month,+step);return openCalendar()}
+  if(act==='pickCalDay'&&value){
+    selected=value
+    return calendarPage()
+  }
+  if(act==='quickConfirm'&&id){
+    const x=data.entries.find(r=>r.id===id)
+    if(!x||actionBusy)return
+    actionBusy=true;changeLabel(btn,'…')
+    try{
+      await api('owner/change',{id:x.id,action:'confirm',revision:x.revision})
+      await updateDone('Бронь подтверждена',x.date)
+    }finally{actionBusy=false;if(btn?.isConnected)changeLabel(btn)}
+    return
+  }
   if(['day','today','prevDay','nextDay','openDay'].includes(act)){
     let d=value||today
-    if(act==='nextDay'||act==='prevDay')d=plusDay(selected,(act==='nextDay'?1:-1)*(view==='week'?7:1))
+    if(act==='nextDay'||act==='prevDay'){
+      const dir=act==='nextDay'?1:-1
+      d=view==='calendar'?addMonth(selected,dir):plusDay(selected,dir*(view==='week'?7:1))
+    }
     selected=d<plusDay(today,-90)?plusDay(today,-90):d>plusDay(today,data.config.horizon)?plusDay(today,data.config.horizon):d
     if(act==='openDay')view='day'
     close();return calendarPage()
