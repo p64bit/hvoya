@@ -246,7 +246,8 @@ function dayStatusForRoom(d,r){
   if(hit)return hit
   const dur=Math.max(minimum(c,r,d),sel.duration)
   const n=validStartsFor(r,d,dur).length
-  const st=n===0?'busy':n<=4?'few':'free'
+  const maxSlots=Math.max(1,(c.close-c.open-dur)*2+1)
+  const st=n===0?'busy':(n<=8||n/maxSlots<=0.48)?'few':'free'
   dayStatusCache.set(d,st)
   return st
 }

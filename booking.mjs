@@ -199,7 +199,7 @@ export function createBooking(ctx){
           const dur=Math.max(s.duration||r.min,minimum(c,r,d))
           n+=free({...s,date:d,room:r.id,duration:dur}).length
         }
-        st=n===0?'busy':n<=4?'few':'free'
+        st=n===0?'busy':n<=Math.max(8,rList.length*6)?'few':'free'
       }
       return b('selectDate',`<span>${d===today?'Сег.':dateLabel(d,{weekday:'short'})}</span><b>${Number(d.slice(-2))}</b>${st?`<i class="stripDot ${st}" aria-hidden="true"></i>`:''}`,(s.date===d?'on ':'')+(st?'st-'+st:''),`data-value="${d}" aria-label="${dateLabel(d)}" ${closed?'disabled':''}`)
     }).join('')}${iconBtn('param','calendar','Весь календарь','','data-key="date"')}</div>`

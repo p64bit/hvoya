@@ -94,7 +94,7 @@ export function calendar(month,selected,low,high,closed=[],statusOf=null,markedO
     const stText=(markH?`, выбрано ${hours(markH)}`:'')+(st==='free'?', свободно':st==='few'?', мало окон':st==='busy'?', нет свободных окон':'')
     return button('day',`<span>${n+1}</span>${dot}`,cls,`data-value="${date}" aria-label="${dateLabel(date)}${stText}" aria-pressed="${date===selected}" ${disabled?'disabled':''}`)
   }).join('')
-  const legend=typeof statusOf==='function'?`<div class="calLegend"><span><i class="calDot free"></i>Свободно</span><span><i class="calDot few"></i>Мало окон</span><span><i class="calDot busy"></i>Занято</span></div>`:''
+  const legend=typeof statusOf==='function'?`<div class="calLegend" aria-label="Обозначения доступности"><span class="calLegendItem"><i class="calSample st-free" aria-hidden="true"><b>12</b><em class="calDot free"></em></i><span>Свободно</span></span><span class="calLegendItem"><i class="calSample st-few" aria-hidden="true"><b>18</b><em class="calDot few"></em></i><span>Мало окон</span></span><span class="calLegendItem"><i class="calSample st-busy" aria-hidden="true"><b>19</b><em class="calDot busy"></em></i><span>Занято</span></span></div>`:''
   return `<div class="cal"><div class="calH">${iconBtn('month','left','Предыдущий месяц','',`data-step="-1" ${first<=low?'disabled':''}`)}<strong>${dateLabel(first,{month:'long',year:'numeric'}).replace(' г.','')}</strong>${iconBtn('month','right','Следующий месяц','',`data-step="1" ${next>high?'disabled':''}`)}</div><div class="calG">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')}${prefix}${grid}</div>${legend}</div>`
 }
 export function receipt(x){

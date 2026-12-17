@@ -776,3 +776,15 @@ html.menuOpen body{overflow:hidden}
 }
 .schedDayCur:hover{background:var(--soft);color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.schedGrid.slideNext,.schedGrid.slidePrev{animation:none!important}}
+
+/* === V26: Distinct Date Carousel Status Colors (Free / Few / Busy) === */
+.dateCarousel button.st-free:not(.on):not(:disabled){border-color:rgba(22,163,74,.36);background:rgba(22,163,74,.06)}
+.dateCarousel button.st-few:not(.on):not(:disabled){border-color:rgba(234,88,12,.54);background:rgba(234,88,12,.11)}
+.dateCarousel button.st-few:not(.on):not(:disabled) b{color:#9A3412}
+.dateCarousel button.st-busy:not(.on):not(:disabled){border-color:rgba(220,38,38,.36);background:repeating-linear-gradient(135deg,rgba(220,38,38,.05),rgba(220,38,38,.05) 4px,rgba(220,38,38,.11) 4px,rgba(220,38,38,.11) 8px)}
+.dateCarousel button.st-busy:not(.on):not(:disabled) b{text-decoration:line-through;opacity:.68}
+[data-theme="dark"] .dateCarousel button.st-free:not(.on):not(:disabled){border-color:rgba(34,197,94,.36);background:rgba(34,197,94,.09)}
+[data-theme="dark"] .dateCarousel button.st-few:not(.on):not(:disabled){border-color:rgba(245,158,11,.56);background:rgba(245,158,11,.15)}
+[data-theme="dark"] .dateCarousel button.st-few:not(.on):not(:disabled) b{color:#FDE68A}
+[data-theme="dark"] .dateCarousel button.st-busy:not(.on):not(:disabled){border-color:rgba(239,68,68,.38);background:repeating-linear-gradient(135deg,rgba(239,68,68,.06),rgba(239,68,68,.06) 4px,rgba(239,68,68,.15) 4px,rgba(239,68,68,.15) 8px)}
+.dateCarousel button.on .stripDot{box-shadow:0 0 0 1.5px var(--cta-bg)}
