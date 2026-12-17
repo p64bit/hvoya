@@ -650,7 +650,7 @@ async function handleApi(route,data){
 export async function initDemoApi(){
   const rawSeed=structuredClone(INLINE_VENUE)
   const sp=new URLSearchParams(location.search)
-  const tgSp=String(tmaStartParam()||'')
+  const tgSp=String(sp.get('tgWebAppStartParam')||tmaStartParam()||'')
   const rawSlug=sp.get('c')||(tgSp.startsWith('c_')?tgSp.slice(2):'')
   const slug=/^[a-z0-9_-]{2,40}$/i.test(rawSlug)?rawSlug.toLowerCase():''
   if(slug){

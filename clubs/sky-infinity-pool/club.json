@@ -1,0 +1,205 @@
+{
+  "name": "Sky Infinity Pool",
+  "headline": "Бани на дровах · Екатеринбург",
+  "logo": "./clubs/sky-infinity-pool/logo.webp",
+  "clubPhoto": "./clubs/sky-infinity-pool/photo-06.webp",
+  "address": "Свердловская область, Екатеринбург, улица Малышева, 51",
+  "phone": "+73432884152",
+  "vk": "https://vk.ru/skyinfinitypool",
+  "map": "https://yandex.ru/maps/org/49752647960/",
+  "coords": [
+    56.836247,
+    60.614517
+  ],
+  "about": "Комната отдыха, Русская парная, Чайная зона, Полотенца и тапочки. Режим работы: пн-чт 10:00–22:00; пт,сб 10:00–23:00; вс 10:00–22:00. Оплата: наличными, оплата картой.",
+  "locationNote": "Свердловская область, Екатеринбург, улица Малышева, 51 · рейтинг 5.0 (961 оценок на Яндекс Картах).",
+  "timezone": "Asia/Yekaterinburg",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 10,
+  "close": 22,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/sky-infinity-pool/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Sky Infinity Pool»: комната отдыха, русская парная, чайная зона, полотенца и тапочки. Гости отмечают чистоту, мягкий пар и комфортный отдых.",
+      "feature": "Комната отдыха и русская парная",
+      "features": [
+        "Комната отдыха",
+        "Русская парная",
+        "Чайная зона",
+        "Полотенца и тапочки"
+      ],
+      "capacity": 6,
+      "included": 4,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 2000,
+      "eveningRate": 2500,
+      "weekend": 3000,
+      "allowsHot": false,
+      "gallery": [
+        "./clubs/sky-infinity-pool/photo-01.webp",
+        "./clubs/sky-infinity-pool/photo-02.webp",
+        "./clubs/sky-infinity-pool/photo-03.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал · компания",
+      "enabled": true,
+      "photo": "./clubs/sky-infinity-pool/photo-04.webp",
+      "tour": false,
+      "description": "Просторный зал «Sky Infinity Pool» для компании до 10 гостей: комната отдыха, русская парная, чайная зона, полотенца и тапочки.",
+      "feature": "До 10 гостей",
+      "features": [
+        "Комната отдыха",
+        "Русская парная",
+        "Чайная зона",
+        "Полотенца и тапочки"
+      ],
+      "capacity": 10,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 2500,
+      "eveningRate": 3000,
+      "weekend": 3000,
+      "allowsHot": false,
+      "gallery": [
+        "./clubs/sky-infinity-pool/photo-04.webp",
+        "./clubs/sky-infinity-pool/photo-05.webp",
+        "./clubs/sky-infinity-pool/photo-06.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    },
+    {
+      "id": "herbs",
+      "title": "Аромазапарка для парной",
+      "detail": "Травяной сбор для мягкого пара.",
+      "price": 500,
+      "max": 1
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 5.0,
+    "count": 961,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Гость",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Лучшее место для обзора города) не понимаю, как можно между обзорной площадкой (которая ниже в этом же здании) и бассейном выбрать площадку 😄. Не ждите слишком много от бань/саун, они обычные, но не плохие! А вот бассейн и сервис на высоте "
+      },
+      {
+        "author": "лариса о.",
+        "room": "Основной зал",
+        "rating": 4,
+        "text": "Обязательно рекомендую посетить. Место шикарное. Особенно виды из открытого бассейна. Также парения в аромасауне оставили приятные воспоминания. Девочки на ресепшене очень вежливые и терпеливые,все показали,объяснили. Мальчик (21.10 были),ч"
+      },
+      {
+        "author": "Наталья Ш.",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Поход в это место стоит каждого потраченного рубля! Бассейн и сауна на высоте почти 200 метров, шикарный вид, что днем, что ночью, в баре можно выпить как алко напитки, так и разные чаи, кофе, цены в баре честно порадовали, мы думали будет "
+      }
+    ]
+  },
+  "loyalty": {
+    "enabled": true,
+    "percent": 5,
+    "maxRedeemPercent": 30,
+    "minOrder": 0,
+    "welcomeBonus": 300,
+    "earnOnExtras": true,
+    "earnOnPromo": false,
+    "earnOnWeekend": true
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Sky Infinity Pool». Помогу выбрать зал, свободные часы и посчитать стоимость. Когда планируете визит?",
+    "managerTelegram": "",
+    "managerPhone": "+73432884152",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?",
+      "Есть ли парковка?"
+    ],
+    "blocks": [
+      {
+        "id": "kb_parking",
+        "category": "Парковка",
+        "triggers": [
+          "парковка",
+          "машина",
+          "авто",
+          "стоянка"
+        ],
+        "reply": "Подскажем удобную парковку при подтверждении записи.",
+        "action": "contacts",
+        "enabled": true
+      },
+      {
+        "id": "kb_pay",
+        "category": "Оплата",
+        "triggers": [
+          "оплата",
+          "карт",
+          "сбп",
+          "наличн",
+          "предоплат"
+        ],
+        "reply": "Способы оплаты в «Sky Infinity Pool»: наличными, оплата картой. Итоговую сумму вы видите сразу при записи.",
+        "action": "none",
+        "enabled": true
+      },
+      {
+        "id": "kb_pets",
+        "category": "С животными",
+        "triggers": [
+          "собак",
+          "животн",
+          "питом",
+          "кот",
+          "кошк"
+        ],
+        "reply": "Посещение с небольшими питомцами возможно по согласованию с администратором.",
+        "action": "manager",
+        "enabled": true
+      }
+    ]
+  }
+}
