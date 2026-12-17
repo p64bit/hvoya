@@ -329,17 +329,19 @@ function seedInitialDemoBusy(st){
   const c=st.config, now=localNow(c.timezone,Date.now())
   const d0=dateOf(now), d1=plusDay(d0,1), d2=plusDay(d0,2)
   const rooms=c.rooms.filter(r=>r.enabled)
+  const op=Math.max(0,Number(c.open??9)), cl=Math.min(24,Number(c.close??24))
+  const clampStart=(h,d)=>Math.max(op,Math.min(cl-d,h))*60
   const sample=[
-    {date:d0,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Алексей М.',phone:'+79162014411',source:'site'},
-    {date:d0,room:rooms[0]?.id,start:19*60,duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant',status:'pending',note:'Позвоните для подтверждения'},
-    {date:d1,room:rooms[0]?.id,start:9*60,duration:3,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
-    {date:d1,room:rooms[0]?.id,start:13*60,duration:3,people:4,name:'Анна Л.',phone:'+79164445566',source:'site'},
-    {date:d1,room:rooms[0]?.id,start:17*60,duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant',status:'pending',note:'Ждём подтверждения по звонку'},
-    {date:d1,room:rooms[1]?.id,start:14*60,duration:2,people:2,name:'Игорь С.',phone:'+79265551100',source:'phone'},
-    {date:d1,room:rooms[2]?.id,start:15*60,duration:3,people:8,name:'Компания друзей',phone:'+79037774422',source:'site'},
-    {date:d2,room:rooms[0]?.id,start:9*60,duration:4,people:4,name:'Дмитрий Р.',phone:'@dmitry_r',source:'site'},
-    {date:d2,room:rooms[0]?.id,start:14*60,duration:4,people:6,name:'Корпоратив',phone:'+79168889900',source:'phone'},
-    {date:d2,room:rooms[0]?.id,start:19*60,duration:5,people:6,name:'Вечерняя бронь',phone:'+79167770011',source:'site'}
+    {date:d0,room:rooms[0]?.id,start:clampStart(12,2),duration:2,people:4,name:'Алексей М.',phone:'+79162014411',source:'site'},
+    {date:d0,room:rooms[0]?.id,start:clampStart(19,3),duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant',status:'pending',note:'Позвоните для подтверждения'},
+    {date:d1,room:rooms[0]?.id,start:clampStart(op,3),duration:3,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
+    {date:d1,room:rooms[0]?.id,start:clampStart(op+4,3),duration:3,people:4,name:'Анна Л.',phone:'+79164445566',source:'site'},
+    {date:d1,room:rooms[0]?.id,start:clampStart(Math.max(op+8,cl-4),3),duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant',status:'pending',note:'Ждём подтверждения по звонку'},
+    {date:d1,room:rooms[1]?.id,start:clampStart(14,2),duration:2,people:2,name:'Игорь С.',phone:'+79265551100',source:'phone'},
+    {date:d1,room:rooms[2]?.id,start:clampStart(15,3),duration:3,people:6,name:'Компания друзей',phone:'+79037774422',source:'site'},
+    {date:d2,room:rooms[0]?.id,start:clampStart(op,4),duration:4,people:4,name:'Дмитрий Р.',phone:'@dmitry_r',source:'site'},
+    {date:d2,room:rooms[0]?.id,start:clampStart(op+5,4),duration:4,people:6,name:'Корпоратив',phone:'+79168889900',source:'phone'},
+    {date:d2,room:rooms[0]?.id,start:clampStart(Math.max(op+10,cl-5),Math.min(5,cl-op)),duration:Math.min(5,cl-op),people:6,name:'Вечерняя бронь',phone:'+79167770011',source:'site'}
   ]
   for(const it of sample){
     if(!it.room)continue
@@ -640,13 +642,44 @@ async function handleApi(route,data){
   fail('Раздел не найден',404)
 }
 
-export function initDemoApi(){
+export async function initDemoApi(){
   const rawSeed=structuredClone(INLINE_VENUE)
-  const {token,data:preset}=readPresetFromEnv(location.search,tmaStartParam())
+  const sp=new URLSearchParams(location.search)
+  const tgSp=String(tmaStartParam()||'')
+  const rawSlug=sp.get('c')||(tgSp.startsWith('c_')?tgSp.slice(2):'')
+  const slug=/^[a-z0-9_-]{2,40}$/i.test(rawSlug)?rawSlug.toLowerCase():''
+  if(slug){
+    try{
+      const r=await fetch('./clubs/'+encodeURIComponent(slug)+'/club.json',{cache:'no-cache'})
+      if(r.ok){
+        const club=await r.json()
+        if(club&&Array.isArray(club.rooms)&&club.rooms.length){
+          const h='c-'+slug
+          KEY='hvoya-gh-demo:v2:'+h
+          AUTH_KEY='hvoya-gh-staff:v2:'+h
+          PHOTO_KEY='hvoya-gh-photos:v2:'+h
+          globalThis.__HVOYA_CLUB_SLUG__=slug
+          globalThis.__HVOYA_PRESET_TOKEN__=''
+          globalThis.__HVOYA_PRESET_HASH__=h
+          seedConfig={
+            ...rawSeed,
+            ...club,
+            loyalty:normalizeLoyalty(club.loyalty||rawSeed.loyalty),
+            assistant:normalizeAssistant(club.assistant||rawSeed.assistant)
+          }
+          globalThis.__HVOYA_PHOTO__=(slot)=>loadPhotos()[slot]||null
+          globalThis.__HVOYA_API__=handleApi
+          return
+        }
+      }
+    }catch{}
+  }
+  const {token,data:preset}=readPresetFromEnv(location.search,tgSp)
   const h=presetHash(token)
   KEY='hvoya-gh-demo:v2:'+h
   AUTH_KEY='hvoya-gh-staff:v2:'+h
   PHOTO_KEY='hvoya-gh-photos:v2:'+h
+  globalThis.__HVOYA_CLUB_SLUG__=''
   globalThis.__HVOYA_PRESET_TOKEN__=token
   globalThis.__HVOYA_PRESET_HASH__=h
   seedConfig=applyPreset(rawSeed,preset)

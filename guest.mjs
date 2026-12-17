@@ -1047,7 +1047,7 @@ function syncRoomMedia(r,minD){
     if(dd)dd.innerHTML=`<p class="sub">${esc(r.description)}</p>
       <div class="specTags">${r.features.map(f=>`<span>${esc(f)}</span>`).join('')}</div>
       <div class="clubCard">
-        <img src="${img('services')}" width="1350" height="900" loading="lazy" alt="К вашему визиту">
+        <img src="${img(c.clubPhoto||(roomGallery(r)[1]||roomGallery(r)[0]||'services'))}" width="1350" height="900" loading="lazy" alt="К вашему визиту">
         <div>
           <strong>К вашему визиту</strong>${ratingLine(c)}
           <p class="dim">${esc(c.about)}</p>
@@ -1098,6 +1098,7 @@ function updateUI(autoPickSlot=false){
   const prof=loadProfile()
   const authLabel=prof.verified?(prof.name.split(' ')[0]||prof.telegram||'Профиль'):'Войти'
   document.title=c.name+' · Онлайн-запись'
+  if(c.logo){const fav=document.querySelector('link[rel="icon"]');if(fav&&fav.dataset.club!==c.logo){fav.href=mediaUrl(c.logo);fav.dataset.club=c.logo}}
 
   // 1. Auth pill + badge
   const aSlot=$('#authSlot')
@@ -1280,7 +1281,7 @@ function renderMenuPanel(){
           <strong>${esc(c.address)}</strong>
           <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
           ${ratingLine(c)}
-          ${(c.phone||c.map)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}</div>`:''}
+          ${(()=>{const tgH=c.assistant?.managerTelegram&&!c.assistant.managerTelegram.includes('hvoya_manager')?c.assistant.managerTelegram:'';const tgU=tgH?(tgH.startsWith('http')?tgH:'https://t.me/'+encodeURIComponent(tgH.replace(/^@+/,''))):'';return (c.phone||c.map||c.vk||tgU)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${tgU?`<a href="${esc(tgU)}" target="_blank" rel="noopener noreferrer">Telegram ${i('ext',13)}</a>`:''}${c.vk?`<a href="${esc(c.vk)}" target="_blank" rel="noopener noreferrer">VK ${i('ext',13)}</a>`:''}${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}</div>`:''})()}
         </div>
         <div class="smBottomLinks">
           <button type="button" class="smQuietLink" data-act="terms">Условия записи</button>
@@ -1352,7 +1353,8 @@ async function maybeShowHomeHint(immediate=false){
   if(!el)return
   const isIos=plat==='ios'
   const title='Установить как приложение'
-  const sub=isIos?'Отдельная иконка «Хвоя Бани» без Telegram':'Отдельное приложение «Хвоя Бани» на экран'
+  const appLbl=data?.config?.name==='Хвоя'?'Хвоя Бани':(data?.config?.name||'Хвоя Бани')
+  const sub=isIos?`Отдельная иконка «${appLbl}» без Telegram`:`Отдельное приложение «${appLbl}» на экран`
   el.innerHTML=`<div class="wrap homeHintIn">
       <button type="button" class="homeHintBody" data-act="homeHintTap">
         <span class="homeHintIc">${i('download',14)}</span>
@@ -1381,15 +1383,15 @@ async function installApp(){
       ?`<ol class="installSteps">
           <li>Нажмите кнопку ниже · откроется <b>Safari</b></li>
           <li>Внизу Safari нажмите <b>«Поделиться»</b> → <b>«На экран „Домой“»</b></li>
-          <li>Появится отдельная иконка <b>«Хвоя Бани»</b> с логотипом, открывается сразу без Telegram</li>
+          <li>Появится отдельная иконка <b>«${esc(data.config.name==='Хвоя'?'Хвоя Бани':data.config.name)}»</b> с логотипом, открывается сразу без Telegram</li>
         </ol>`
       :`<ol class="installSteps">
           <li>Нажмите кнопку ниже · откроется <b>Chrome</b></li>
           <li>Нажмите <b>«Установить приложение»</b> (или <b>⋮ → Добавить на главный экран</b>)</li>
-          <li>Появится отдельное приложение <b>«Хвоя Бани»</b> без привязки к Telegram</li>
+          <li>Появится отдельное приложение <b>«${esc(data.config.name==='Хвоя'?'Хвоя Бани':data.config.name)}»</b> без привязки к Telegram</li>
         </ol>`
     show(titleBar('Установить как приложение')+`<div class="pad flow">
-      <p>Чтобы «Хвоя Бани» открывалась как самостоятельное приложение (без возврата в Telegram), установите её через ${isIos?'Safari':'Chrome'}:</p>
+      <p>Чтобы «${esc(data.config.name==='Хвоя'?'Хвоя Бани':data.config.name)}» открывалась как самостоятельное приложение (без возврата в Telegram), установите её через ${isIos?'Safari':'Chrome'}:</p>
       <div class="note">${stepsHtml}</div>
       ${b('openStandaloneInstall',i('download',17)+'Открыть в '+(isIos?'Safari':'Chrome')+' и установить','solid wide',`data-value="${esc(standaloneUrl.href)}"`)}
       ${canAddToHomeScreen()?b('tgQuickShortcut','Или быстрый ярлык через Telegram','textLink'):''}

@@ -1206,6 +1206,14 @@ function switchTab(name){
 
 function clubLinks(){
   const c=data.config
+  const slug=globalThis.__HVOYA_CLUB_SLUG__
+  if(slug){
+    return {
+      tg:`https://t.me/hvoya_banya_bot/app?startapp=c_${encodeURIComponent(slug)}`,
+      web:`https://p64bit.github.io/hvoya/?c=${encodeURIComponent(slug)}`,
+      tok:'c_'+slug
+    }
+  }
   const tok=encodePreset({
     n:c.name, h:c.headline, a:c.address, ph:c.phone, m:c.map,
     r1:c.rooms[0]?.name, p1:c.rooms[0]?.weekday,

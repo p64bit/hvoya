@@ -4,23 +4,32 @@ export const rootPath=new URL('./',import.meta.url).pathname
 export const urlOf=p=>rootPath+String(p).replace(/^\/+/,'')
 export function pageHref(p=''){
   const base=p?urlOf(p):rootPath
-  const tok=globalThis.__HVOYA_PRESET_TOKEN__||new URLSearchParams(globalThis.location?.search||'').get('p')||''
+  const sp=new URLSearchParams(globalThis.location?.search||'')
+  const slug=globalThis.__HVOYA_CLUB_SLUG__||sp.get('c')||''
+  if(slug)return base+'?c='+encodeURIComponent(slug)
+  const tok=globalThis.__HVOYA_PRESET_TOKEN__||sp.get('p')||''
   return tok?base+'?p='+encodeURIComponent(tok):base
 }
 export function mediaUrl(slot,ver,original=false){
+  const s=String(slot||'')
   if(!original&&globalThis.__HVOYA_PHOTO__){
-    const custom=globalThis.__HVOYA_PHOTO__(slot)
+    const custom=globalThis.__HVOYA_PHOTO__(s)
     if(custom)return custom
   }
+  if(/^(?:data:|https?:\/\/|\/)/i.test(s))return s
+  if(s.startsWith('./')){
+    const q=ver&&!s.includes('?')?'?v='+ver:''
+    return urlOf(s.slice(2))+q
+  }
   const q=original?'?original=1':(ver?'?v='+ver:'')
-  return urlOf('assets/'+slot+'.webp')+q
+  return urlOf('assets/'+s+'.webp')+q
 }
 export const $=(s,el=document)=>el.querySelector(s)
 export const $$=(s,el=document)=>[...el.querySelectorAll(s)]
 export function esc(s){return String(s??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 export const button=(act,html,css='',attr='')=>`<button type="button" class="${css}" data-act="${act}" ${attr}>${html}</button>`
 export const iconBtn=(act,name,title,css='',attr='')=>button(act,icon(name,21),'round '+css,`aria-label="${esc(title)}" title="${esc(title)}" ${attr}`)
-export function brand(c,{act='',href=pageHref(),label=''}={}){const aria=esc(label||`${c.name} · На главную`),inner=`${icon('brand',40)}<span>${esc(c.name)}</span>`;return act?`<button type="button" class="brand" data-act="${esc(act)}" aria-label="${aria}">${inner}</button>`:`<a class="brand" href="${href}" aria-label="${aria}">${inner}</a>`}
+export function brand(c,{act='',href=pageHref(),label=''}={}){const aria=esc(label||`${c.name} · На главную`),mark=c?.logo?`<img class="brandLogo" src="${esc(mediaUrl(c.logo))}" width="32" height="32" alt="">`:icon('brand',40),inner=`${mark}<span>${esc(c.name)}</span>`;return act?`<button type="button" class="brand" data-act="${esc(act)}" aria-label="${aria}">${inner}</button>`:`<a class="brand" href="${href}" aria-label="${aria}">${inner}</a>`}
 export const money=n=>rub(n)
 export const when=(date,today)=>date===today?'Сегодня':date===plusDay(today,1)?'Завтра':dateLabel(date,{weekday:'short'})
 export const shortDate=d=>dateLabel(d,{day:'numeric',month:'short'}).replace(/\.$/,'')
