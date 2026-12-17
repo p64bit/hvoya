@@ -665,3 +665,5 @@ body{background:var(--linen)}
 .mPendInfo small{color:#EF4444;font-weight:600}
 [data-theme="dark"] .mPendInfo small{color:#FCA5A5}
 @media(prefers-reduced-motion:reduce){.gameDot,.navBadge,.bellBadge,.mPendTag{animation:none!important}}
+
+.ohMatRow.isNightStart{border-top:2px dashed var(--line)}

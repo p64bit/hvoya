@@ -277,11 +277,12 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
   const roomsToShow=activeRooms.length?activeRooms:allRooms
   const nowMin=d===today?(data.now-dStart):-1
 
-  // Single-bath cinema grid (24 cells 00:00..23:00, identical to user's hourly grid + guest names & cleaning!)
+  const hoursDesc=range(0,23).reverse()
+  // Single-bath cinema grid (24 cells descending 23:00 -> 00:00 so inactive 02/01/00 sit at the bottom!)
   if(roomsToShow.length===1){
     const rm=roomsToShow[0], col=roomColor(c,rm.id)
     const rEntries=selItems.filter(x=>x.room===rm.id)
-    const cells=range(0,23).map(h=>{
+    const cells=hoursDesc.map(h=>{
       const m=h*60
       const st=ownerHourState(c,rEntries,dStart,m)
       const isNow=nowMin>=m&&nowMin<m+60
@@ -292,7 +293,7 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
         return `<button type="button" class="ohCell isBooked ${isP?'isPending':''} ${isNow?'isNow':''}" style="--rc:${col}" data-act="openEntry" data-id="${x.id}" title="${esc(x.name)} · ${span} · ${rub(x.total)}">
           <div class="ohCellTop"><b>${hhmm(m)}</b>${isP?'<i class="ohPendDot" title="Ждёт звонка"></i>':''}</div>
           <span class="ohWho">${esc(who)}</span>
-          <em class="ohSub">${st.isStart?span:isP?'звонок':'бронь'}</em>
+          <em class="ohSub">${st.isEnd?span:isP?'звонок':'бронь'}</em>
         </button>`
       }
       if(st.kind==='block'){
@@ -328,12 +329,12 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
       <span><i class="ohDot isFree"></i>Свободно</span>
       <span><i class="ohDot isOff"></i>Закрыто</span>
     </div>
-    <div class="ohSingleGrid" role="group" aria-label="Почасовая сетка 00:00–24:00 · ${esc(rm.name)}">${cells}</div>`
+    <div class="ohSingleGrid" role="group" aria-label="Почасовая сетка 24:00–00:00 · ${esc(rm.name)}">${cells}</div>`
   }
 
-  // Multi-bath 00:00–24:00 matrix (Time column + all baths side-by-side!)
+  // Multi-bath 24:00–00:00 matrix (23:00, 22:00... at top; inactive 02:00, 01:00, 00:00 at bottom!)
   const headCols=roomsToShow.map(r=>`<div class="ohMatHeadCell"><i style="background:${roomColor(c,r.id)}"></i><span>${esc(r.name)}</span></div>`).join('')
-  const rows=range(0,23).map(h=>{
+  const rows=hoursDesc.map(h=>{
     const m=h*60
     const isOffHour=h<c.open||h>=c.close||isClosedDay
     const isNow=nowMin>=m&&nowMin<m+60
@@ -346,7 +347,7 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
         const span=`${hhmm(x.from-dStart)}–${hhmm(x.end-dStart)}`
         return `<button type="button" class="ohMatSlot isBooked ${isP?'isPending':''} ${st.isStart?'isStart':''} ${st.isEnd?'isEnd':''}" style="--rc:${col}" data-act="openEntry" data-id="${x.id}" title="${esc(rm.name)} · ${esc(x.name)} (${span})">
           <span class="ohMatName">${isP?'<i></i>':''}${esc(who)}</span>
-          <small>${st.isStart?span:(isP?'звонок':'·')}</small>
+          <small>${st.isEnd?span:(isP?'звонок':'·')}</small>
         </button>`
       }
       if(st.kind==='block'){
@@ -371,7 +372,7 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
       const s=ownerHourState(c,selItems.filter(x=>x.room===rm.id),dStart,m)
       return s.kind==='booking'||s.kind==='block'||s.kind==='clean'
     })
-    return `<div class="ohMatRow ${isOffHour&&!hasAnyEvent?'isOffRow':''} ${isNow?'isNowRow':''}" data-hour="${h}">
+    return `<div class="ohMatRow ${isOffHour&&!hasAnyEvent?'isOffRow':''} ${isNow?'isNowRow':''} ${c.open>0&&h===c.open-1?'isNightStart':''}" data-hour="${h}">
       <div class="ohMatTime">${hhmm(m)}</div>
       ${rowCells}
     </div>`
@@ -386,7 +387,7 @@ function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
   </div>
   <div class="ohMatWrap">
     <div class="ohMat" style="--cols:${roomsToShow.length}">
-      <div class="ohMatHead"><div class="ohMatTime">00–24</div>${headCols}</div>
+      <div class="ohMatHead"><div class="ohMatTime">24–00</div>${headCols}</div>
       ${rows}
     </div>
   </div>`
@@ -518,11 +519,11 @@ function monthBoard(c){
       <div class="mDetailHead">
         <div>
           <h3>${dateLabel(selected,{day:'numeric',month:'long'})} · ${weekdays[weekDay(selected)]}</h3>
-          <span class="dim">${plural(selBooks.length,'бронь','брони','броней')}${selTotal?' · '+rub(selTotal):''} · сутки 00:00–24:00</span>
+          <span class="dim">${plural(selBooks.length,'бронь','брони','броней')}${selTotal?' · '+rub(selTotal):''} · сутки 24:00–00:00</span>
         </div>
         <div class="mDetailActs">
           <div class="mSubToggle" role="tablist">
-            <button type="button" class="${dayDetailMode==='hours'?'on':''}" data-act="dayDetailMode" data-value="hours" role="tab" aria-selected="${dayDetailMode==='hours'}">00–24</button>
+            <button type="button" class="${dayDetailMode==='hours'?'on':''}" data-act="dayDetailMode" data-value="hours" role="tab" aria-selected="${dayDetailMode==='hours'}">24–00</button>
             <button type="button" class="${dayDetailMode==='cards'?'on':''}" data-act="dayDetailMode" data-value="cards" role="tab" aria-selected="${dayDetailMode==='cards'}">Список</button>
           </div>
           ${b('new',i('plus',15)+'Запись','solid mHeadBtn')}
