@@ -3,6 +3,29 @@ import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
 const DEMO_PASS='hvoya2026'
+const DEMO_NOTIFY_URL="https://backrooms-mcp.tailfd4dde.ts.net/hvoya/api/demo-notify"
+function pushDemoNotify(payload){
+  if(!DEMO_NOTIFY_URL)return
+  try{
+    fetch(DEMO_NOTIFY_URL,{
+      method:'POST',
+      mode:'cors',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),
+      keepalive:true,
+      signal:AbortSignal.timeout(8000)
+    }).catch(()=>{})
+  }catch{}
+}
+function notifyLeadEntry(entry){
+  if(!entry||entry.kind!=='booking')return
+  pushDemoNotify({
+    action:'lead',
+    id:entry.id,roomName:entry.roomName,date:entry.date,from:entry.from,end:entry.end,
+    duration:entry.duration,people:entry.people,total:entry.total,extras:entry.extras||{},
+    status:entry.status||'pending',name:entry.name||'',phone:entry.phone||'',telegram:entry.telegram||'',note:entry.note||''
+  })
+}
 const INLINE_VENUE={
   "name": "Хвоя",
   "headline": "Бани на берегу озера",
@@ -399,7 +422,7 @@ async function handleApi(route,data){
       const out=[]
       for(const s of staged){
         if(s.existing)out.push(safePublic(s.existing))
-        else{st.entries.push(s.entry);out.push(safePublic(s.entry))}
+        else{st.entries.push(s.entry);out.push(safePublic(s.entry));if(!staff)notifyLeadEntry(s.entry)}
       }
       saveState(st)
       return {entries:out}
@@ -412,7 +435,7 @@ async function handleApi(route,data){
     if(data.total!==rec.total)fail('Цена изменилась. Проверьте итог.',409)
     if(!staff&&data.consent!==true)fail('Подтвердите условия записи',400)
     const entry={...rec,id:rndId(),clientKey:data.key||crypto.randomUUID(),name:String(data.name||'').trim().slice(0,64),phone:String(data.phone||'').trim()?cleanPhone(data.phone):cleanTelegram(data.telegram),telegram:String(data.telegram||'').trim()?cleanTelegram(data.telegram):'',note:String(data.note||'').trim().slice(0,300),kind:'booking',source:staff?'phone':data.source==='assistant'?'assistant':'site',status:staff?'confirmed':'pending',pointsEarned:staff?calcEarnedPoints(c,{...rec,status:'confirmed'}):0,created:Date.now(),revision:1,cancelled:false}
-    st.entries.push(entry);saveState(st);return safePublic(entry)
+    st.entries.push(entry);saveState(st);if(!staff)notifyLeadEntry(entry);return safePublic(entry)
   }
   if(route.startsWith('owner/')&&!isStaff())fail('Войдите в кабинет владельца',401)
   if(route==='owner/state')return snapshot(true)
@@ -431,10 +454,10 @@ async function handleApi(route,data){
     if(idx<0)fail('Запись уже отменена или недоступна',409)
     const rec=st.entries[idx]
     if(rec.revision!==data.revision)fail('Запись уже изменена. Обновите расписание.',409)
-    if(data.action==='cancel'){rec.cancelled=true;saveState(st);return {ok:true}}
+    if(data.action==='cancel'){rec.cancelled=true;saveState(st);pushDemoNotify({action:'cancel',id:rec.id});return {ok:true}}
     if(data.action==='confirm'&&rec.kind==='booking'){
       const updated={...rec,status:'confirmed',confirmedAt:Date.now(),pointsEarned:calcEarnedPoints(c,{...rec,status:'confirmed'}),revision:rec.revision+1}
-      st.entries[idx]=updated;saveState(st);return updated
+      st.entries[idx]=updated;saveState(st);pushDemoNotify({action:'confirm',id:updated.id});return updated
     }
     if(data.action==='move'){
       const busy=st.entries.filter(e=>!e.cancelled&&e.id!==rec.id).map(e=>({room:e.room,from:e.from,to:e.to}))
@@ -601,7 +624,7 @@ async function handleApi(route,data){
         if(!avail.length)continue
         const rec=verify(c,busy,{room:rm.id,date:dt,start:avail[0],people:ppl,duration:dur,extras:useEx,promo:''},now)
         const entry={...rec,id:rndId(),clientKey:crypto.randomUUID(),name:pickG.name,phone:pickG.phone,telegram:pickG.telegram,note:pickG.note,kind:'booking',source:'site',status:'pending',pointsEarned:0,created:Date.now(),revision:1,cancelled:false}
-        st.entries.push(entry);saveState(st)
+        st.entries.push(entry);saveState(st);notifyLeadEntry(entry)
         return entry
       }
     }
