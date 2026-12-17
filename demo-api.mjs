@@ -416,6 +416,15 @@ async function handleApi(route,data){
       if(String(data.slot||'').startsWith('g-')){delete map[data.slot];savePhotos(map)}
       st.version+=1;saveState(st);return {ok:true,version:st.version,gallery:next}
     }
+    if(data.action==='makeFirst'){
+      const r=roomOf(c,data.room)
+      ensure(r,'Баня не найдена')
+      const cur=Array.isArray(r.gallery)&&r.gallery.length?[...r.gallery]:[r.photo]
+      ensure(cur.includes(data.slot),'Фото не найдено в галерее')
+      const next=[data.slot,...cur.filter(s=>s!==data.slot)]
+      r.gallery=next
+      st.version+=1;saveState(st);return {ok:true,version:st.version,gallery:next}
+    }
     if(!['hero','forest','large','steam'].includes(data.slot))fail('Выберите обложку',400)
     if(data.reset===true)delete map[data.slot]
     else{

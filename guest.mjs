@@ -202,12 +202,20 @@ function clampSelection(autoPickSlot=true){
   return avail
 }
 
+let dayStatusCacheKey='', dayStatusCache=new Map()
 function dayStatusForRoom(d,r){
   const c=data.config
   if(c.closedDays.includes(weekDay(d)))return 'closed'
+  const exSig=Object.keys(sel.extras).sort().join(',')
+  const cKey=`${data.version}|${data.now}|${r.id}|${sel.people}|${sel.duration}|${exSig}`
+  if(cKey!==dayStatusCacheKey){dayStatusCacheKey=cKey;dayStatusCache=new Map()}
+  const hit=dayStatusCache.get(d)
+  if(hit)return hit
   const dur=Math.max(minimum(c,r,d),sel.duration)
   const n=validStartsFor(r,d,dur).length
-  return n===0?'busy':n<=4?'few':'free'
+  const st=n===0?'busy':n<=4?'few':'free'
+  dayStatusCache.set(d,st)
+  return st
 }
 
 function renderDateCarouselHTML(r){
@@ -260,14 +268,15 @@ function canExtendHour(r,m){
   return false
 }
 
-function findNewBlockForHour(r,m,dayOthers=blocksForDate(sel.date)){
+function findNewBlockForHour(r,m,dayOthers=blocksForDate(sel.date),precomp=null){
   const c=data.config, minD=minimum(c,r,sel.date)
-  const availMin=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,dayOthers))
+  const extra=precomp?null:busyFromBlocks(r,sel.date,dayOthers)
+  const availMin=precomp?precomp.availMin:validStartsFor(r,sel.date,minD,extra)
   if(availMin.includes(m))return {date:sel.date,start:m,duration:minD}
   const covering=availMin.filter(s=>s%60===0&&m>=s&&m<s+minD*60)
   if(covering.length)return {date:sel.date,start:covering[covering.length-1],duration:minD}
   // Check if ending right at 24:00 (midnight stitchable) makes it valid
-  const availEnd=validStartsFor(r,sel.date,minD,busyFromBlocks(r,sel.date,dayOthers),{noCleanAfter:true})
+  const availEnd=precomp?precomp.availEnd:validStartsFor(r,sel.date,minD,extra,{noCleanAfter:true})
   if(availEnd.includes(m)&&(m+minD*60)===DAY)return {date:sel.date,start:m,duration:minD}
   const covEnd=availEnd.filter(s=>s%60===0&&(s+minD*60)===DAY&&m>=s&&m<DAY)
   if(covEnd.length)return {date:sel.date,start:covEnd[covEnd.length-1],duration:minD}
@@ -360,6 +369,11 @@ function renderCinemaScheduleHTML(r,avail){
       :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`
 
   const dayBlocks=blocksForDate(sel.date)
+  const dayExtraBusy=busyFromBlocks(r,sel.date,dayBlocks)
+  const preNewBlock={
+    availMin:validStartsFor(r,sel.date,minD,dayExtraBusy),
+    availEnd:validStartsFor(r,sel.date,minD,dayExtraBusy,{noCleanAfter:true})
+  }
   const cells=hoursList.map(m=>{
     const blk=hourBlockKind(r,sel.date,m)
     const occupied=Boolean(blk)
@@ -368,7 +382,7 @@ function renderCinemaScheduleHTML(r,avail){
     const isFirst=inSel&&m===ownerBlk.start
     const isLast=inSel&&m===ownerBlk.start+(ownerBlk.duration-1)*60
     const isExt=!inSel&&!occupied&&canExtendHour(r,m)
-    const canAddNew=!inSel&&!occupied&&!isExt&&Boolean(findNewBlockForHour(r,m))
+    const canAddNew=!inSel&&!occupied&&!isExt&&Boolean(findNewBlockForHour(r,m,dayBlocks,preNewBlock))
     const canPick=inSel||isExt||canAddNew
 
     const cls=[

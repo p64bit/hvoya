@@ -702,12 +702,12 @@ function photos(){
   ]
   $('#board').innerHTML=`<div class="ownerTitle"><h1>Фотографии</h1></div>
     <div class="photoAdmin">${target.map(t=>`<section class="roomEdit" data-slot="${t.slot}" ${t.roomId?`data-room="${t.roomId}"`:''}>
-      <h2>${esc(t.title)}</h2><img src="${mediaUrl(t.slot,data.version)}" alt="${esc(t.title)}">
+      <h2>${esc(t.title)}</h2><img src="${mediaUrl(t.gallery[0]||t.slot,data.version)}" alt="${esc(t.title)}">
       <p class="sub">${t.hint}</p>
       <div class="photoPick"><label class="solid">Заменить обложку<input type="file" data-kind="cover" accept="image/jpeg,image/png,image/webp" aria-label="Заменить обложку · ${esc(t.title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
       ${t.roomId?`<div class="roomGalAdmin">
         <div class="row"><strong>Фото в карточке бани (${t.gallery.length}/8)</strong><label class="outline addGalBtn">${i('plus',15)} Добавить фото<input type="file" data-kind="gallery" multiple accept="image/jpeg,image/png,image/webp" aria-label="Добавить фото в ${esc(t.title)}"></label></div>
-        <div class="galThumbStrip">${t.gallery.map((sl,idx)=>`<div class="galThumb"><img src="${mediaUrl(sl,data.version)}" alt="Фото ${idx+1}">${t.gallery.length>1?`<button type="button" class="galDelBtn" data-del-photo="${esc(sl)}" aria-label="Удалить фото ${idx+1}" title="Удалить фото">${i('close',13)}</button>`:''}</div>`).join('')}</div>
+        <div class="galThumbStrip">${t.gallery.map((sl,idx)=>`<div class="galThumb ${idx===0?'isMain':''}"><img src="${mediaUrl(sl,data.version)}" alt="Фото ${idx+1}">${idx===0?'<span class="galMainTag">Главное</span>':`<button type="button" class="galFirstBtn" data-first-photo="${esc(sl)}" aria-label="Сделать фото ${idx+1} главным" title="Сделать главным">★</button>`}${t.gallery.length>1?`<button type="button" class="galDelBtn" data-del-photo="${esc(sl)}" aria-label="Удалить фото ${idx+1}" title="Удалить фото">${i('close',13)}</button>`:''}</div>`).join('')}</div>
       </div>`:''}
       <p class="error" role="alert"></p>
     </section>`).join('')}</div>
@@ -779,6 +779,19 @@ function photos(){
           await updateDone(urls.length===1?'Фото добавлено в галерею':`Добавлено фото: ${urls.length}`)
         })
       }catch(e){formError(section,e.message||'Не удалось открыть фото')}
+    }
+    for(const firstBtn of $$('[data-first-photo]',section)){
+      firstBtn.onclick=async()=>{
+        if(firstBtn.disabled)return
+        firstBtn.disabled=true
+        try{
+          await api('owner/photo',{action:'makeFirst',room:roomId,slot:firstBtn.dataset.firstPhoto,version:data.version})
+          await updateDone('Главное фото обновлено')
+        }catch(e){
+          firstBtn.disabled=false
+          formError(section,e.message)
+        }
+      }
     }
     for(const delBtn of $$('[data-del-photo]',section)){
       delBtn.onclick=()=>{
