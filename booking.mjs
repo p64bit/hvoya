@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural,androidCalendarIntent,encodeCalPayload} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural,androidCalendarIntent,encodeCalPayload,normalizeLoyalty,calcEarnedPoints,calcLoyaltyBalance,maxRedeemablePoints} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton,isTma,openExternalUrl} from './tma.mjs'
 
 const cacheKey=()=>{
@@ -86,16 +86,17 @@ ${r.extraGuest&&r.capacity>r.included?row('Сверх '+r.included+' госте�
 export function createBooking(ctx){
   const asset=id=>mediaUrl(id,ctx.data()?.version)
   let q, ticket, view, draft=initial(), key, lastBooking, lastBookings=[], fromChat=false, origin, previousSearch=null,requestInProgress=false,searchFilter='all'
+  let detailSwipeLock=0
   function details(room,photoIdx=0){
     hideMainButton()
     const c=ctx.data().config,r=roomOf(c,room)
     const gal=(Array.isArray(r.gallery)&&r.gallery.length?r.gallery:[r.photo])
-    const idx=Math.max(0,Math.min(photoIdx,gal.length-1))
+    const idx=((photoIdx%gal.length)+gal.length)%gal.length
     const image=gal[idx]
-    const hasClip=idx===0&&['steam','forest','large'].includes(image)&&c.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(image)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+    const hasClip=idx===0&&['steam','forest','large'].includes(image)&&c.rooms?.[0]?.tour!==false&&!globalThis.__HVOYA_PHOTO__?.(image)&&!ctx.data()?.customCovers?.includes(image)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
     const clipSrc=hasClip?urlOf('assets/'+image+'.mp4')+(ctx.data()?.version?'?v='+ctx.data().version:''):''
     const hotEx=c.extras.find(e=>e.id==='hot')
-    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}">${hasClip?`<video autoplay muted loop playsinline poster="${asset(image)}" src="${clipSrc}"></video>`:`<img src="${asset(image)}" alt="${esc(r.name)}">`}<span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${gal.length>1?`<span class="detailCount">${idx+1} / ${gal.length}</span>`:''}</div>
+    show(`<div class="detailHero"><button type="button" class="heroZoomBtn" data-act="zoomPhoto" data-value="${esc(asset(image))}" aria-label="Увеличить фото ${esc(r.name)}">${hasClip?`<video autoplay muted loop playsinline poster="${asset(image)}" src="${clipSrc}"></video>`:`<img src="${asset(image)}" alt="${esc(r.name)}">`}<span class="zoomBadge">${i('expand',16)}</span></button>${iconBtn('close','close','Закрыть')}${gal.length>1?`<button type="button" class="detailNav prev" data-act="detailPhoto" data-room="${esc(r.id)}" data-idx="${(idx-1+gal.length)%gal.length}" aria-label="Предыдущее фото">${i('left',16)}</button><button type="button" class="detailNav next" data-act="detailPhoto" data-room="${esc(r.id)}" data-idx="${(idx+1)%gal.length}" aria-label="Следующее фото">${i('right',16)}</button><span class="detailCount">${idx+1} / ${gal.length}</span>`:''}</div>
     ${gal.length>1?`<div class="detailThumbs" role="tablist" aria-label="Фотографии бани">${gal.map((sl,k)=>`<button type="button" class="${k===idx?'on':''}" data-act="detailPhoto" data-room="${esc(r.id)}" data-idx="${k}" aria-label="Фото ${k+1}" aria-selected="${k===idx}"><img src="${asset(sl)}" alt=""></button>`).join('')}</div>`:''}
     <div class="pad flow"><h2 id="modal-title">${esc(r.name)}</h2>
       <p>${esc(r.description)}</p><p class="sub">До ${r.capacity} чел. · В будни от ${r.min} ч, в выходные от ${r.weekMin} ч</p>
@@ -104,6 +105,27 @@ export function createBooking(ctx){
       ${r.allowsHot&&hotEx?`<p class="sub">${esc(hotEx.title)} можно добавить при записи за ${rub(hotEx.price)} на весь сеанс.</p>`:''}
     </div>
     <div class="footbar">${b('inDetail','Выбрать время '+i('arrow',19),'solid wide',`data-room="${r.id}"`)}</div>`,'details')
+    if(gal.length>1){
+      const hero=$('.detailHero',dlg)
+      if(hero){
+        let sx=0, sy=0, tr=false
+        const st=(x,y)=>{sx=x;sy=y;tr=true}
+        const fn=(x,y)=>{
+          if(!tr)return
+          tr=false
+          const dx=x-sx, dy=y-sy
+          if(Math.abs(dx)>=38&&Math.abs(dx)>Math.abs(dy)*1.2){
+            detailSwipeLock=Date.now()+420
+            haptic('light')
+            details(r.id,idx+(dx<0?1:-1))
+          }
+        }
+        hero.addEventListener('touchstart',e=>{if(e.touches.length===1)st(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
+        hero.addEventListener('touchend',e=>{if(e.changedTouches.length)fn(e.changedTouches[0].clientX,e.changedTouches[0].clientY)},{passive:true})
+        hero.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)st(e.clientX,e.clientY)})
+        hero.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')fn(e.clientX,e.clientY)})
+      }
+    }
   }
   function params(s){
     const t=dateOf(ctx.data().now)
@@ -175,7 +197,12 @@ export function createBooking(ctx){
   const city=zone=>({'Europe/Moscow':'Москва','Europe/Kaliningrad':'Калининград','Europe/Samara':'Самара','Asia/Yekaterinburg':'Екатеринбург','Asia/Omsk':'Омск','Asia/Novosibirsk':'Новосибирск','Asia/Krasnoyarsk':'Красноярск','Asia/Irkutsk':'Иркутск','Asia/Yakutsk':'Якутск','Asia/Vladivostok':'Владивосток','Asia/Magadan':'Магадан','Asia/Kamchatka':'Камчатка'}[zone]||zone)
   function timeRow(list,room,s){
     const c=ctx.data().config, r=roomOf(c,room), isWknd=weekend(c,s.date), evMin=c.evening*60
-    const renderBtn=start=>b('time',hhmm(start),view==='form'&&start===s.start?'on':'',`data-value="${start}" data-room="${room}" aria-pressed="${view==='form'&&start===s.start}" title="${rub(quote(c,{...s,start}).total)}"`)
+    const renderBtn=start=>{
+      const isStart=view==='form'&&s.start!=null&&start===s.start
+      const inRange=view==='form'&&s.start!=null&&start>s.start&&start<s.start+s.duration*60
+      const cls=isStart?'on':inRange?'inRange':''
+      return b('time',hhmm(start),cls,`data-value="${start}" data-room="${room}" aria-pressed="${isStart||inRange}" title="${rub(quote(c,{...s,start}).total)}"`)
+    }
     const groups=[
       {key:'morning',label:'Утро',rate:isWknd?r.weekend:r.weekday,items:list.filter(m=>m<720&&m<evMin)},
       {key:'day',label:'День',rate:isWknd?r.weekend:r.weekday,items:list.filter(m=>m>=720&&m<evMin)},
@@ -273,36 +300,83 @@ export function createBooking(ctx){
       onClick:()=>{if(bill)checkout()}
     })
   }
-  function openAuth(defaultMode){
+  let cachedMyEntries=null
+  async function loadMyEntries(){
+    const keys=stored()
+    if(!keys.length){cachedMyEntries=[];return []}
+    try{const {entries}=await api('my',{keys});cachedMyEntries=entries||[];return cachedMyEntries}
+    catch{return cachedMyEntries||[]}
+  }
+  function statusMeta(x,now,demo){
+    if(x.cancelled)return {cls:'cancel',lbl:'Отменена'}
+    if(x.end<=now)return {cls:'past',lbl:'Прошла'}
+    if(x.status==='pending')return {cls:'pending',lbl:'Ожидает звонка'}
+    return {cls:'confirmed',lbl:demo?'Подтверждена (демо)':'Подтверждена'}
+  }
+  async function openAuth(defaultMode){
     hideMainButton()
-    const prof=loadProfile(), tg=tmaUser(), demo=ctx.data()?.demo
+    const prof=loadProfile(), tg=tmaUser(), {config:c,now,demo}=ctx.data()
     let mode=defaultMode||prof.mode||(tg.id?'telegram':'phone')
     let codeSent=false
+    const myList=(await loadMyEntries()).slice().sort((a,b)=>b.from-a.from)
+    const loy=calcLoyaltyBalance(c,myList,prof.verified)
     const draw=()=>{
       const hasTgSession=Boolean(tg.id||tg.username)
       const tgVal=prof.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'')
-      show(titleBar('Профиль и вход')+`<form id="authForm" class="pad flow" novalidate>
-        <div class="authTabs" role="tablist" aria-label="Способ входа">
-          <button type="button" data-authmode="telegram" class="${mode==='telegram'?'on':''}" role="tab" aria-selected="${mode==='telegram'}">Через Telegram</button>
-          <button type="button" data-authmode="phone" class="${mode==='phone'?'on':''}" role="tab" aria-selected="${mode==='phone'}">По телефону</button>
+      const r=loy.rules
+      const rulesParts=[
+        `${r.percent}% с визита`,
+        `списание до ${r.maxRedeemPercent}%`,
+        r.earnOnExtras?'с допами':'только за баню',
+        r.earnOnPromo?'с промокодом':'без промокода',
+        r.earnOnWeekend?'вкл. выходные':'только будни'
+      ]
+      if(r.minOrder>0)rulesParts.push(`от ${rub(r.minOrder)}`)
+      const loyHtml=loy.enabled?`<section class="loyaltyCard" aria-label="Бонусные баллы">
+        <div class="loyTop">
+          <div><span class="dim">Ваши баллы · 1 балл = 1 ₽</span><strong class="loyBal">${loy.balance.toLocaleString('ru-RU')} ${plural(loy.balance,'балл','балла','баллов')}</strong></div>
+          ${loy.pendingEarn?`<span class="loyPend">+${loy.pendingEarn} после подтверждения</span>`:''}
         </div>
-        ${mode==='telegram'?`
-          <div class="note">${hasTgSession?`<strong>Telegram подключён</strong><br>${esc(tg.name||'Пользователь')} ${tg.username?'(@'+esc(tg.username)+')':tg.id?'(ID '+tg.id+')':''}`:'Укажите имя и ваш @username в Telegram для подтверждения записи и уведомлений.'}</div>
-          <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||tg.name||'')}"></label>
-          <label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgVal)}"></label>
-          <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" value="${esc(prof.phone)}">${canRequestPhone()?b('tgPhoneAuth',i('phone',15)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
-          <p class="error" role="alert"></p>
-          <button type="submit" class="solid wide">Сохранить профиль Telegram</button>
-        `:`
-          <p class="sub">Сохраните имя и номер телефона, чтобы записываться в 1 касание без повторного ввода.</p>
-          <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||'')}"></label>
-          <label class="field">Номер телефона<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" required value="${esc(prof.phone)}"></label>
-          ${codeSent?`<label class="field">Код подтверждения <em>${demo?'Демо-код: 4821':'Из SMS'}</em><input name="smsCode" inputmode="numeric" maxlength="6" placeholder="4821" value="${demo?'4821':''}"></label>`:''}
-          <p class="error" role="alert"></p>
-          <button type="submit" class="solid wide">${codeSent?'Подтвердить и сохранить':'Получить код и войти'}</button>
-        `}
-        ${prof.verified?`<button type="button" id="logoutProfile" class="textLink">Выйти из профиля</button>`:''}
-      </form>`,'smallDialog')
+        <div class="loyaltyRules">${rulesParts.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+      </section>`:''
+      const histHtml=myList.length?`<section class="profHistory">
+        <div class="row"><strong>История записей (${myList.length})</strong>${b('mine','Все детали','textLink')}</div>
+        <div class="profHistList">${myList.slice(0,5).map(x=>{
+          const st=statusMeta(x,now,demo)
+          const ptsAdd=x.cancelled?0:(x.status==='pending'?calcEarnedPoints(c,x,{ignoreStatus:true}):(Number.isFinite(x.pointsEarned)?x.pointsEarned:calcEarnedPoints(c,x)))
+          const ptsTag=x.cancelled?'':(x.pointsUsed?`−${x.pointsUsed} б.`:ptsAdd?`+${ptsAdd} б.${x.status==='pending'?'*':''}`:'')
+          return `<div class="profHistRow">
+            <div><b>${esc(x.roomName)}</b><small>${shortDate(x.date)} · ${hhmm(x.from-dayOf(x.date))}–${hhmm(x.end-dayOf(x.date))}</small></div>
+            <div class="profHistRight"><span class="statusTag sm ${st.cls}">${st.lbl}</span><small>${rub(x.total)}${ptsTag?' · <em>'+ptsTag+'</em>':''}</small></div>
+          </div>`
+        }).join('')}</div>
+      </section>`:`<p class="dim">После первой записи здесь появятся ваши прошлые брони и начисленные баллы.</p>`
+      show(titleBar('Профиль')+`<div class="pad flow">
+        ${loyHtml}
+        ${histHtml}
+        <form id="authForm" class="flow profAuthBox" novalidate>
+          <div class="authTabs" role="tablist" aria-label="Способ входа">
+            <button type="button" data-authmode="telegram" class="${mode==='telegram'?'on':''}" role="tab" aria-selected="${mode==='telegram'}">Через Telegram</button>
+            <button type="button" data-authmode="phone" class="${mode==='phone'?'on':''}" role="tab" aria-selected="${mode==='phone'}">По телефону</button>
+          </div>
+          ${mode==='telegram'?`
+            <div class="note">${hasTgSession?`<strong>Telegram подключён</strong><br>${esc(tg.name||'Пользователь')} ${tg.username?'(@'+esc(tg.username)+')':tg.id?'(ID '+tg.id+')':''}`:'Укажите имя и ваш @username в Telegram для подтверждения записи и уведомлений.'}</div>
+            <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||tg.name||'')}"></label>
+            <label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgVal)}"></label>
+            <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" value="${esc(prof.phone)}">${canRequestPhone()?b('tgPhoneAuth',i('phone',15)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
+            <p class="error" role="alert"></p>
+            <button type="submit" class="solid wide">Сохранить профиль Telegram</button>
+          `:`
+            <p class="sub">Сохраните имя и номер телефона, чтобы записываться в 1 касание и копить баллы.</p>
+            <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||'')}"></label>
+            <label class="field">Номер телефона<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" required value="${esc(prof.phone)}"></label>
+            ${codeSent?`<label class="field">Код подтверждения <em>${demo?'Демо-код: 4821':'Из SMS'}</em><input name="smsCode" inputmode="numeric" maxlength="6" placeholder="4821" value="${demo?'4821':''}"></label>`:''}
+            <p class="error" role="alert"></p>
+            <button type="submit" class="solid wide">${codeSent?'Подтвердить и сохранить':'Получить код и войти'}</button>
+          `}
+          ${prof.verified?`<button type="button" id="logoutProfile" class="textLink">Выйти из профиля</button>`:''}
+        </form>
+      </div>`,'smallDialog')
       const f=$('#authForm',dlg)
       for(const tb of $$('[data-authmode]',f))tb.onclick=()=>{haptic('light');mode=tb.dataset.authmode;codeSent=false;draw()}
       const ph=f.elements.namedItem('phone')
@@ -349,16 +423,22 @@ export function createBooking(ctx){
 
   function checkout(){
     const {config:c,demo}=ctx.data(),r=roomOf(c,q.room)
+    const prof=loadProfile()
+    const loyState=calcLoyaltyBalance(c,cachedMyEntries||[],prof.verified)
     const rawList=Array.isArray(q.blocks)&&q.blocks.length?q.blocks:[{date:q.date,start:q.start,duration:q.duration}]
     const blockList=rawList.map(blk=>({...blk,date:blk.date||q.date})).sort((a,b)=>(dayOf(a.date)+a.start)-(dayOf(b.date)+b.start))
     const multi=blockList.length>1
     const uniqueDays=new Set(blockList.map(b=>b.date)).size
+    const firstBaseBill=quote(c,{...q,date:blockList[0].date,start:blockList[0].start,duration:blockList[0].duration,pointsUsed:0})
+    const maxPts=maxRedeemablePoints(c,firstBaseBill.total,loyState.balance)
+    const appliedPts=q.usePoints&&maxPts>0?maxPts:0
     const subBills=blockList.map((blk,idx)=>{
       const bDay=dayOf(blk.date)
-      const bq={...q,date:blk.date,start:blk.start,duration:blk.duration,extras:idx===0?q.extras:{}}
+      const bq={...q,date:blk.date,start:blk.start,duration:blk.duration,extras:idx===0?q.extras:{},pointsUsed:idx===0?appliedPts:0}
       const b=quote(c,bq)
       return {...blk,from:bDay+blk.start,end:bDay+blk.start+blk.duration*60,bq,bill:b}
     })
+    const estEarn=subBills.reduce((s,sb)=>s+calcEarnedPoints(c,{date:sb.date,total:sb.bill.total,extras:sb.bq.extras,promo:q.promo||'',status:'confirmed'},{ignoreStatus:true}),0)
     const hasStitch=subBills.some((sb,idx)=>subBills[idx+1]&&sb.end===subBills[idx+1].from)
     const bill=multi?{
       lines:subBills.flatMap((sb,idx)=>[{name:`${uniqueDays>1?shortDate(sb.date)+' · ':'Сеанс '+(idx+1)+' · '}${hhmm(sb.start)}–${hhmm(sb.start+sb.duration*60)}`,amount:sb.bill.total,isHead:true}]),
@@ -396,7 +476,9 @@ export function createBooking(ctx){
           :`<div class="promoRow"><input id="promoInput" type="text" maxlength="24" placeholder="Промокод" value="${esc(q.promoInput||'')}"><button type="button" class="outline" data-act="applyPromo">OK</button></div>
             <div class="promoHint"><span>${esc(c.promo.label||'Скидка '+c.promo.percent+'%')}</span>${b('quickPromo','Применить '+esc(c.promo.code),'textLink',`data-value="${esc(c.promo.code)}"`)}</div>`
         }</div>`:''}
+        ${loyState.enabled&&maxPts>0?`<label class="loyRedeemBox"><input type="checkbox" data-act="togglePoints" ${q.usePoints?'checked':''}><span><strong>Списать ${maxPts} ${plural(maxPts,'балл','балла','баллов')} (−${rub(maxPts)})</strong><small>Доступно: ${loyState.balance} · до ${loyState.rules.maxRedeemPercent}% от чека</small></span></label>`:''}
         ${lineItems(bill.lines,bill.total)}${q.people>=2?`<p class="sub perHeadNote">На ${q.people} чел. выходит примерно <b>${rub(Math.round(bill.total/q.people))} с человека</b>.</p>`:''}
+        ${loyState.enabled&&estEarn>0?`<p class="sub loyEarnHint">После подтверждения менеджером начислим <b>+${estEarn} ${plural(estEarn,'балл','балла','баллов')}</b>.</p>`:''}
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку контакта для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
       </div>
@@ -447,13 +529,13 @@ export function createBooking(ctx){
         const baseContact={name:draft.name,phone:draft.contactMode==='telegram'&&!cleanPh?'':cleanPh,telegram:draft.contactMode==='telegram'?cleanTg:'',note:draft.note,consent:draft.consent,source:fromChat?'assistant':'site',version:ctx.data().version}
         if(subBills.length===1){
           const sbItem=subBills[0]
-          const sent={room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,total:sbItem.bill.total,...baseContact,key:fetchKey}
+          const sent={room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',pointsUsed:sbItem.bq.pointsUsed||0,start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,total:sbItem.bill.total,...baseContact,key:fetchKey}
           const created=await api('book',sent)
           keep(fetchKey)
           createdList.push(created)
         }else{
           const batchItems=subBills.map((sbItem,idx)=>({
-            room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',
+            room:q.room,date:sbItem.date,people:q.people,promo:q.promo||'',pointsUsed:sbItem.bq.pointsUsed||0,
             start:sbItem.start,duration:sbItem.duration,extras:sbItem.bq.extras,
             total:sbItem.bill.total,key:idx===0?fetchKey:crypto.randomUUID()
           }))
@@ -463,6 +545,7 @@ export function createBooking(ctx){
         }
         lastBooking=createdList[0]
         lastBookings=createdList
+        cachedMyEntries=[...createdList,...(cachedMyEntries||[])]
         saveProfile({mode:draft.contactMode,name:draft.name,phone:cleanPh,telegram:cleanTg,verified:true})
         haptic('success')
         if(form.isConnected)success(lastBooking,true,createdList)
@@ -513,13 +596,21 @@ export function createBooking(ctx){
     const recList=multi?all.map(a=>receipt(a)).join(''):receipt(x)
     const uDays=new Set(all.map(a=>a.date)).size
     const billHtml=multi?lineItems(all.map((a,k)=>({name:`${uDays>1?shortDate(a.date)+' · ':'Сеанс '+(k+1)+' · '}${hhmm(a.from-dayOf(a.date))}–${hhmm(a.end-dayOf(a.date))}`,amount:a.total})),allTotal):lineItems(x.lines,x.total)
+    const isPending=!x.cancelled&&x.status==='pending'
+    const estPts=all.reduce((s,a)=>s+calcEarnedPoints(c,a,{ignoreStatus:true}),0)
+    const headTxt=x.cancelled?'Бронь отменена'
+      :isPending
+        ?(ctx.data().demo?(multi?`Отправлено ${all.length} тестовых заявок`:'Тестовая заявка отправлена'):(multi?`Отправлено ${all.length} ${plural(all.length,'заявка','заявки','заявок')}`:'Заявка отправлена'))
+        :(ctx.data().demo?(multi?`Создано ${all.length} ${plural(all.length,'тестовая бронь','тестовые брони','тестовых броней')}`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} ${plural(all.length,'бронь','брони','броней')}`:'Бронь подтверждена'))
     show(`<div class="success pad flow">
-        <div class="verified">${i('check',39)}</div>
-        <h2 id="modal-title">${x.cancelled?'Бронь отменена':ctx.data().demo?(multi?`Создано ${all.length} ${plural(all.length,'тестовая бронь','тестовые брони','тестовых броней')}`:'Тестовая бронь создана'):(multi?`Подтверждено ${all.length} ${plural(all.length,'бронь','брони','броней')}`:'Бронь подтверждена')}</h2>
+        <div class="verified ${isPending?'isPending':''}">${i(isPending?'phone':'check',34)}</div>
+        <h2 id="modal-title">${headTxt}</h2>
+        ${isPending?`<div class="pendingBanner"><strong>Ожидает звонка менеджера</strong><span>Время уже закреплено за вами. Менеджер скоро позвонит, чтобы подтвердить бронь.</span></div>`:''}
         <p class="sub idRow">${idBar}</p>
         <div class="note stack">${recList}<div class="row"><span>${esc(c.address)}</span>${c.address?b('copyAddr','Скопировать','textLink'):''}</div></div>
         ${billHtml}
-        <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
+        ${isPending&&estPts>0?`<p class="sub loyEarnHint">После подтверждения начислим <b>+${estPts} ${plural(estPts,'балл','балла','баллов')}</b> в профиль.</p>`:''}
+        <p class="sub">${saved?'Статус брони всегда виден в разделе «Мои брони» и в «Профиле».':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
         ${!x.cancelled?b('cancelSuccess',i('phone',16)+'Отменить бронь','outline wide danger'):''}
         ${b('close','Готово','solid wide')}
@@ -632,13 +723,15 @@ export function createBooking(ctx){
     show(titleBar('Мои брони')+`<div class="pad flow">
         ${!list.length?`<div class="empty">${i('book',40)}<h3>Здесь появятся брони</h3><p class="sub">После записи вы сможете проверить время, скопировать номер и добавить визит в календарь.</p>${b('toBaths','Выбрать баню','solid')}</div>`:`<p class="sub">Записи из этого браузера${demo?' · демо':''}</p>
           ${list.map((x,j)=>{
-            const stCls=x.cancelled?'cancel':x.end<=now?'past':''
-            const stLbl=x.cancelled?'Отменена':x.end<=now?'Прошла':demo?'Демо · подтверждена':'Подтверждена'
+            const st=statusMeta(x,now,demo)
+            const ptsAdd=x.cancelled?0:(x.status==='pending'?calcEarnedPoints(c,x,{ignoreStatus:true}):(Number.isFinite(x.pointsEarned)?x.pointsEarned:calcEarnedPoints(c,x)))
             return `<div class="ticket stack">
-            <div class="row"><strong class="statusTag ${stCls}">${stLbl}</strong>${b('copyId','№ '+esc(x.id),'idCopyBtn',`data-value="${esc(x.id)}" title="Скопировать номер брони"`)}</div>
+            <div class="row"><strong class="statusTag ${st.cls}">${st.lbl}</strong>${b('copyId','№ '+esc(x.id),'idCopyBtn',`data-value="${esc(x.id)}" title="Скопировать номер брони"`)}</div>
+            ${x.status==='pending'&&!x.cancelled&&x.end>now?'<p class="dim">Менеджер скоро позвонит для подтверждения записи.</p>':''}
             ${receipt(x)}${lineItems(x.lines,x.total)}
+            ${ptsAdd&&!x.cancelled?`<p class="dim">${x.status==='pending'?`Начислится +${ptsAdd} ${plural(ptsAdd,'балл','балла','баллов')} после подтверждения`:`Начислено +${ptsAdd} ${plural(ptsAdd,'балл','балла','баллов')}`}</p>`:''}
             <div class="ticketActs">
-              ${b('rebook',i('refresh',15)+'Повторить','light',`data-index="${j}"`)}
+              ${b('rebook',i('refresh',15)+'Записаться снова','light',`data-index="${j}"`)}
               ${!x.cancelled?b('shareMine',i('send',15)+'Поделиться','outline',`data-index="${j}"`):''}
               ${!x.cancelled&&x.end>now?b('calendarFile',i('calendar',15)+'В календарь','outline',`data-index="${j}"`):''}
               ${!x.cancelled&&x.end>now?b('cancelMine',i('phone',15)+'Отменить','outline danger',`data-index="${j}"`):''}
@@ -653,6 +746,7 @@ export function createBooking(ctx){
       const x=list[+btn.dataset.index]
       if(!x)return
       haptic('light')
+      if(ctx.applyRepeat)return ctx.applyRepeat(x)
       start(x.room,{people:x.people,duration:x.duration,extras:{...(x.extras||{})},promo:x.promo||''},'card').catch(e=>toast(e.message))
     }})
   }
@@ -735,7 +829,9 @@ export function createBooking(ctx){
       return view==='checkout'?checkout():drawForm('',true)
     }
     if(act==='clearPromo'){delete q.promo;haptic('light');return view==='checkout'?checkout():drawForm('',true)}
+    if(act==='togglePoints'){q.usePoints=Boolean(btn.checked);haptic('light');return checkout()}
     if(act==='zoomPhoto'&&value){
+      if(Date.now()<detailSwipeLock)return
       const overlay=document.createElement('div')
       overlay.className='photoLightbox'
       overlay.innerHTML=`<img src="${esc(value)}" alt="Фотография бани"><button type="button" class="round lbClose" aria-label="Закрыть фото">${i('close',20)}</button>`
@@ -796,6 +892,7 @@ export function createBooking(ctx){
     q.date=validBlocks[0].date
     q.start=validBlocks[0].start
     q.duration=validBlocks[0].duration
+    await loadMyEntries()
     return checkout()
   }
   return {search,start,directCheckout,openAuth,mine,detail:details,terms,click}

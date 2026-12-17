@@ -24,6 +24,26 @@ const ctx={
     close()
     if(roomId&&sel.room!==roomId){sel.room=roomId;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true)}
     document.getElementById('schedBody')?.closest('.paneBlock')?.scrollIntoView({behavior:'smooth',block:'start'})
+  },
+  applyRepeat:x=>{
+    close()
+    const r=roomOf(data.config,x.room)
+    if(r?.enabled){sel.room=r.id;sel.photoIdx=0}
+    const rm=activeRoom()
+    sel.people=Math.max(1,Math.min(rm?.capacity||10,Number(x.people)||2))
+    sel.duration=Math.max(minimum(data.config,rm,sel.date),Math.min(data.config.close-data.config.open,Number(x.duration)||2))
+    sel.extras={}
+    if(x.extras&&typeof x.extras==='object'){
+      for(const e of data.config.extras){
+        if(e.id==='hot'&&!rm?.allowsHot)continue
+        const cnt=Math.round(Number(x.extras[e.id])||0)
+        if(cnt>0)sel.extras[e.id]=Math.min(e.max,cnt)
+      }
+    }
+    sel.blocks=[];sel.start=null;sel.cleared=false
+    updateUI(true)
+    document.getElementById('schedBody')?.closest('.paneBlock')?.scrollIntoView({behavior:'smooth',block:'start'})
+    toast('Параметры подставлены · выберите дату и время')
   }
 }
 const book=createBooking(ctx)
@@ -459,8 +479,7 @@ function renderCinemaScheduleHTML(r,avail){
   <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
   <div class="schedGrid" role="group" aria-label="Выбор часов: нажмите или проведите пальцем">${cells}</div>
   ${renderSelectedPlanHTML()}
-  ${bottomBox}
-  <p class="cinemaHint">${sel.blocks.length?'Проведите пальцем по часам или выберите другие дни в ленте выше':'Нажмите или проведите пальцем по свободным часам (от '+minD+' ч)'}</p>`
+  ${bottomBox}`
 }
 
 function handleCinemaTap(m){
@@ -904,7 +923,7 @@ function syncRoomMedia(r,minD){
           <div class="clubLinks">
             ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
             ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}
-            ${b('copyGuestLink','Скопировать ссылку для гостей','textLink')}
+            ${b('copyGuestLink','Скопировать ссылку для друзей','textLink')}
           </div>
         </div>
       </div>`
@@ -1096,8 +1115,8 @@ function renderMenuPanel(){
           <button type="button" class="smTile" data-act="install"><span class="smTileIc">${i('download',18)}</span><span class="smTileLbl">На главный экран</span></button>
         </div>
         <div class="smLinkGroup">
-          ${b('copyGuestLink',`<span>Скопировать ссылку для гостей</span>${i('send',15)}`,'smGroupRow')}
-          ${b('openFullSite',`<span>Открыть полную компьютерную версию</span>${i('ext',15)}`,'smGroupRow fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
+          ${b('copyGuestLink',`<span>Скопировать ссылку для друзей</span>${i('send',15)}`,'smGroupRow')}
+          ${b('openFullSite',`<span>Открыть сайт в браузере</span>${i('ext',15)}`,'smGroupRow fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
         </div>
       </section>
 
@@ -1201,14 +1220,13 @@ async function maybeShowHomeHint(immediate=false){
 
 async function installApp(){
   hideHomeHint(true)
+  const plat=tmaPlatform(), isIos=plat==='ios', isAndroid=plat==='android'
   if(isTma()){
     if(canAddToHomeScreen()&&addToHomeScreen()){
       close()
       toast('Открываем добавление ярлыка на экран…')
       return
     }
-    const plat=tmaPlatform()
-    const isIos=plat==='ios'
     const stepsHtml=isIos
       ?`<ol class="installSteps">
           <li>Нажмите <b>•••</b> в правом верхнем углу экрана</li>
@@ -1216,20 +1234,25 @@ async function installApp(){
           <li>Нажмите <b>«На экран „Домой“»</b> → <b>«Добавить»</b></li>
         </ol>`
       :`<ol class="installSteps">
-          <li>Нажмите <b>•••</b> в правом верхнем углу экрана</li>
+          <li>Нажмите <b>•••</b> в правом верхнем углу Telegram</li>
           <li>Выберите <b>«Добавить на главный экран»</b></li>
-          <li>Подтвердите добавление иконки «${esc(data.config.name)}»</li>
+          <li>Подтвердите добавление иконки «${esc(data.config.name)}» на рабочий стол Android</li>
         </ol>`
-    show(titleBar('На экран телефона')+`<div class="pad flow">
-      <p>Сохраните «${esc(data.config.name)}» на рабочий стол, чтобы открывать бронирование в 1 касание без поиска бота.</p>
+    show(titleBar(isIos?'На экран «Домой» (iPhone)':'На главный экран (Android)')+`<div class="pad flow">
+      <p>Сохраните «${esc(data.config.name)}» на рабочий стол, чтобы открывать бронирование в 1 касание.</p>
       <div class="note">${stepsHtml}</div>
       ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
     return
   }
   if(install){install.prompt();await install.userChoice;install=null;return}
-  show(titleBar('На главный экран')+`<div class="pad flow">
-    <p>Добавьте «${esc(data.config.name)}» на экран телефона, чтобы открывать бронирование как отдельное приложение.</p>
-    <div class="note"><strong>iPhone (Safari):</strong> «Поделиться» → «На экран Домой».<br><br><strong>Android (Chrome):</strong> меню браузера → «Установить приложение».</div>
+  const webSteps=isIos
+    ?`<ol class="installSteps"><li>Нажмите кнопку <b>«Поделиться»</b> внизу Safari</li><li>Выберите <b>«На экран „Домой“»</b></li><li>Нажмите <b>«Добавить»</b></li></ol>`
+    :isAndroid
+      ?`<ol class="installSteps"><li>Нажмите меню браузера <b>⋮</b> в правом верхнем углу</li><li>Выберите <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b></li><li>Подтвердите добавление иконки «${esc(data.config.name)}»</li></ol>`
+      :`<p>В адресной строке браузера нажмите иконку установки приложения или добавьте страницу в закладки.</p>`
+  show(titleBar(isIos?'На экран «Домой» (iPhone)':isAndroid?'Установить на Android':'На главный экран')+`<div class="pad flow">
+    <p>Добавьте «${esc(data.config.name)}» на экран устройства, чтобы открывать бронирование как отдельное приложение.</p>
+    <div class="note">${webSteps}</div>
     ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
 }
 
@@ -1359,7 +1382,7 @@ onAction(async(act,btn,event)=>{
   if(act==='copyGuestLink'){
     haptic('light')
     const link=new URL(pageHref(),location.href).href
-    return copyText(link,'Ссылка для гостей скопирована',link)
+    return copyText(link,'Ссылка для друзей скопирована',link)
   }
   if(act==='auth'){haptic('light');closeMenu(true);return book.openAuth()}
   if(act==='toggleTheme'){

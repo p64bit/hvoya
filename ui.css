@@ -60,6 +60,7 @@ dialog::backdrop{background:rgba(8,9,11,.66);backdrop-filter:blur(4px);animation
 @keyframes dim{from{opacity:0}}
 .bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:var(--white);padding:16px var(--pad) 13px;border-bottom:1px solid var(--line)}
 .bar h2{flex:1;min-width:0;font:580 18px/1.25 Onest,sans-serif;letter-spacing:-.02em;outline:none}
+#modal-title:focus,#modal-title:focus-visible{outline:none}
 .bar .round{margin-right:-4px}
 .bar .round:first-child{margin-left:-6px;margin-right:0}
 .pad{padding:18px var(--pad) var(--pad)}

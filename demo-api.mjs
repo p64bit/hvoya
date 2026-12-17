@@ -1,4 +1,4 @@
-import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo} from './domain.mjs'
+import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo,normalizeLoyalty,calcEarnedPoints} from './domain.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
@@ -171,6 +171,16 @@ const INLINE_VENUE={
         "text": "Тихий сруб, берёзовые дрова, холодная купель и травяной чай. Удобно, что квитанция и время сразу сохранились в календаре."
       }
     ]
+  },
+  "loyalty": {
+    "enabled": true,
+    "percent": 5,
+    "maxRedeemPercent": 30,
+    "minOrder": 0,
+    "welcomeBonus": 300,
+    "earnOnExtras": true,
+    "earnOnPromo": false,
+    "earnOnWeekend": true
   }
 }
 let seedConfig=null, memState=null, memPhotos={}, memStaff=false
@@ -217,6 +227,7 @@ function loadState(){
           }
         }
       }
+      if(!raw.config.loyalty)raw.config.loyalty=normalizeLoyalty(seedConfig?.loyalty)
       memState=raw;return raw
     }
   }catch{}
@@ -311,7 +322,7 @@ async function handleApi(route,data){
         const stitched=Boolean(nxt&&nxt.room===it.room&&Number.isFinite(dayOf(nxt.date))&&itemEnd===(dayOf(nxt.date)+nxt.start))
         const rec=verify(c,busy,it,now,{staff,noCleanAfter:stitched})
         if(it.total!==rec.total)fail('Цена изменилась. Проверьте итог.',409)
-        const entry={...rec,id:rndId(),clientKey:it.key||crypto.randomUUID(),name:guestName,phone:phVal,telegram:tgVal,note:noteVal,kind:'booking',source:srcVal,created:Date.now(),revision:1,cancelled:false}
+        const entry={...rec,id:rndId(),clientKey:it.key||crypto.randomUUID(),name:guestName,phone:phVal,telegram:tgVal,note:noteVal,kind:'booking',source:srcVal,status:staff?'confirmed':'pending',pointsEarned:staff?calcEarnedPoints(c,{...rec,status:'confirmed'}):0,created:Date.now(),revision:1,cancelled:false}
         busy.push({room:entry.room,from:entry.from,to:entry.to})
         staged.push({entry})
       }
@@ -330,7 +341,7 @@ async function handleApi(route,data){
     const rec=verify(c,busy,data,now,{staff})
     if(data.total!==rec.total)fail('Цена изменилась. Проверьте итог.',409)
     if(!staff&&data.consent!==true)fail('Подтвердите условия записи',400)
-    const entry={...rec,id:rndId(),clientKey:data.key||crypto.randomUUID(),name:String(data.name||'').trim().slice(0,64),phone:String(data.phone||'').trim()?cleanPhone(data.phone):cleanTelegram(data.telegram),telegram:String(data.telegram||'').trim()?cleanTelegram(data.telegram):'',note:String(data.note||'').trim().slice(0,300),kind:'booking',source:staff?'phone':data.source==='assistant'?'assistant':'site',created:Date.now(),revision:1,cancelled:false}
+    const entry={...rec,id:rndId(),clientKey:data.key||crypto.randomUUID(),name:String(data.name||'').trim().slice(0,64),phone:String(data.phone||'').trim()?cleanPhone(data.phone):cleanTelegram(data.telegram),telegram:String(data.telegram||'').trim()?cleanTelegram(data.telegram):'',note:String(data.note||'').trim().slice(0,300),kind:'booking',source:staff?'phone':data.source==='assistant'?'assistant':'site',status:staff?'confirmed':'pending',pointsEarned:staff?calcEarnedPoints(c,{...rec,status:'confirmed'}):0,created:Date.now(),revision:1,cancelled:false}
     st.entries.push(entry);saveState(st);return safePublic(entry)
   }
   if(route.startsWith('owner/')&&!isStaff())fail('Войдите в кабинет владельца',401)
@@ -351,6 +362,10 @@ async function handleApi(route,data){
     const rec=st.entries[idx]
     if(rec.revision!==data.revision)fail('Запись уже изменена. Обновите расписание.',409)
     if(data.action==='cancel'){rec.cancelled=true;saveState(st);return {ok:true}}
+    if(data.action==='confirm'&&rec.kind==='booking'){
+      const updated={...rec,status:'confirmed',confirmedAt:Date.now(),pointsEarned:calcEarnedPoints(c,{...rec,status:'confirmed'}),revision:rec.revision+1}
+      st.entries[idx]=updated;saveState(st);return updated
+    }
     if(data.action==='move'){
       const busy=st.entries.filter(e=>!e.cancelled&&e.id!==rec.id).map(e=>({room:e.room,from:e.from,to:e.to}))
       const keepPromo=rec.promo&&activePromo(c,rec.promo)?rec.promo:''
@@ -389,6 +404,7 @@ async function handleApi(route,data){
       ensure(code.length>=2,'Укажите промокод (минимум 2 символа)')
       ensure(integer(Number(cfg.promo.percent),1,50),'Скидка по промокоду · от 1 до 50%')
     }
+    cfg.loyalty=normalizeLoyalty(cfg.loyalty)
     st.config=cfg;st.version+=1;saveState(st);return {ok:true,version:st.version}
   }
   if(route==='owner/photo'){

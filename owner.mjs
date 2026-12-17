@@ -1,6 +1,6 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo} from './domain.mjs'
+import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,calcEarnedPoints} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
@@ -155,7 +155,7 @@ function switcher(){
     </div><div class="modeTabs">${tabs([['day','День'],['week','Неделя'],['list','Список']],view,'view')}</div>
   </div>`
 }
-const entryButton=(x,inner,cl='',attrs='')=>b('openEntry',inner,'entry '+x.kind+(x.cancelled?' cancelled':'')+' '+cl,`data-id="${x.id}" ${attrs}`)
+const entryButton=(x,inner,cl='',attrs='')=>b('openEntry',inner,'entry '+x.kind+(x.cancelled?' cancelled':'')+(x.status==='pending'&&!x.cancelled?' isPending':'')+' '+cl,`data-id="${x.id}" ${attrs}`)
 const title=x=>x.kind==='block'?x.note:x.name
 const origin=x=>({site:'С сайта',assistant:'Помощник',phone:'По телефону',owner:'Перерыв'}[x.source]||'')
 function dayGrid(c,events){
@@ -173,7 +173,7 @@ function dayGrid(c,events){
     }).join('')
     const boxes=col.map(x=>{
       const top=(x.start-first)/60, h=(x.end-x.from)/60
-      const inner=`<strong>${hhmm(x.start)}–${hhmm(x.end-d)} · ${esc(title(x))}</strong>${x.kind==='booking'?`<span>${guests(x.people)} · ${rub(x.total)}</span><small>${origin(x)}${x.extras.hot?' · чан':''}</small>`:''}`
+      const inner=`<strong>${hhmm(x.start)}–${hhmm(x.end-d)} · ${esc(title(x))}</strong>${x.kind==='booking'?`<span>${guests(x.people)} · ${rub(x.total)}</span><small>${x.status==='pending'?'Позвонить · ':''}${origin(x)}${x.extras.hot?' · чан':''}</small>`:''}`
       return entryButton(x,inner,'scheduleEvent',`style="--from:${top};--hours:${h}"`)+(x.to>x.end&&x.end-d<DAY?`<div class="cleanBar" style="--from:${top+h};--hours:${(Math.min(x.to,d+DAY)-x.end)/60}">Уборка</div>`:'')
     }).join('')
     const nowLine=selected===today&&data.now-d>=first&&data.now-d<max?`<div aria-hidden="true" class="nowLine" style="--from:${(data.now-d-first)/60}"></div>`:''
@@ -185,7 +185,7 @@ function listDay(d,all=false){
   const items=entriesOn(d).filter(x=>all||!x.cancelled)
   if(!items.length)return `<div class="emptyDay"><strong>На эту дату записей нет</strong><p>Брони гостей и записи по телефону появятся здесь.</p>${globalThis.__HVOYA_API__?`<div style="margin-top:14px">${b('seedDemo',i('spark',16)+'Заполнить пример дня и недели','solid')}</div>`:''}</div>`
   return `<div class="entryList">${items.map(x=>entryButton(x,`<div><b>${hhmm(x.start)}–${hhmm(x.end-dayOf(x.date))}</b><small>${esc(x.roomName)}</small></div>
-    <div><b>${esc(title(x))}</b><small>${x.cancelled?'Отменена':origin(x)}${x.people?' · '+guests(x.people):''}</small></div>
+    <div><b>${esc(title(x))}</b><small>${x.cancelled?'Отменена':x.status==='pending'?'Ждёт звонка · '+origin(x):origin(x)}${x.people?' · '+guests(x.people):''}</small></div>
     <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
 }
 function weekGrid(c){
@@ -205,8 +205,10 @@ function calendarPage(){
   const c=data.config,d=selected
   const sc=summary(d),evts=[...sc.bookings,...sc.blocks]
   const mobile=matchMedia('(max-width:740px)').matches
+  const pendingList=data.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.status==='pending'&&x.end>data.now&&(scope==='all'||scope===x.room)).sort((a,b)=>a.from-b.from)
+  const pendingBar=pendingList.length?b('openEntry',`<span class="pendDot">Ждут звонка: ${pendingList.length}</span><strong>${esc(pendingList[0].name)} · ${esc(pendingList[0].roomName)}, ${shortDate(pendingList[0].date)} в ${hhmm(pendingList[0].start)}</strong> ${i('right',17)}`,'nextGuest pendingAlert',`data-id="${pendingList[0].id}"`):''
   const next=data.entries.find(x=>!x.cancelled&&x.kind==='booking'&&x.end>data.now&&(scope==='all'||scope===x.room))
-  const marker=next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):''
+  const marker=pendingBar+(next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):'')
   const qStr=searchQuery.trim().toLowerCase(), qDigits=qStr.replace(/\D/g,'')
   const searchMatches=qStr?data.entries.filter(x=>{
     if(scope!=='all'&&x.room!==scope)return false
@@ -307,12 +309,14 @@ function viewEntry(id){
   focusEntry=id
   const isBooking=x.kind==='booking'
   const isTgOnly=x.phone&&(String(x.phone).startsWith('@')||String(x.phone).startsWith('tg:'));const tgPhoneLink=x.phone?(String(x.phone).startsWith('@')?`https://t.me/${encodeURIComponent(x.phone.slice(1))}`:String(x.phone).startsWith('tg:')?'':`https://t.me/${encodeURIComponent(x.phone)}`):''
-  const details=isBooking?`${receipt(x)}<div class="note stack"><div><strong>${esc(x.name)}</strong><br>${isTgOnly?`<span>Telegram: ${esc(x.phone)}</span>`:`<a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a>`}</div><div class="contactBtns">${!isTgOnly?`<a class="light" href="tel:${esc(x.phone)}">${i('phone',16)} Позвонить</a>`:""}${tgPhoneLink?`<a class="light" href="${tgPhoneLink}" target="_blank" rel="noopener noreferrer">${i('chat',16)} Telegram</a>`:''}</div></div>
-    ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${origin(x)}${x.promo?' · Промокод '+esc(x.promo):''} · № ${esc(x.id)}</p>`:
+  const isPending=isBooking&&!x.cancelled&&x.status==='pending'
+  const estPts=isBooking&&!x.cancelled?(isPending?calcEarnedPoints(data.config,x,{ignoreStatus:true}):(Number.isFinite(x.pointsEarned)?x.pointsEarned:calcEarnedPoints(data.config,x))):0
+  const details=isBooking?`${isPending?'<div class="note warning"><strong>Ожидает звонка менеджера</strong><br>Позвоните гостю и нажмите «Подтвердить бронь», чтобы статус сменился на «Подтверждена».</div>':''}${receipt(x)}<div class="note stack"><div><strong>${esc(x.name)}</strong><br>${isTgOnly?`<span>Telegram: ${esc(x.phone)}</span>`:`<a href="tel:${esc(x.phone)}">${prettyPhone(x.phone)}</a>`}</div><div class="contactBtns">${!isTgOnly?`<a class="light" href="tel:${esc(x.phone)}">${i('phone',16)} Позвонить</a>`:""}${tgPhoneLink?`<a class="light" href="${tgPhoneLink}" target="_blank" rel="noopener noreferrer">${i('chat',16)} Telegram</a>`:''}</div></div>
+    ${x.note?`<p>${esc(x.note)}</p>`:''}${lineItems(x.lines,x.total)}<p class="sub">${isPending?'Ожидает подтверждения · ':x.cancelled?'Отменена · ':'Подтверждена · '}${origin(x)}${x.promo?' · Промокод '+esc(x.promo):''}${x.pointsUsed?` · Списано ${x.pointsUsed} б.`:''}${estPts?` · +${estPts} б.`:''} · № ${esc(x.id)}</p>`:
     `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
-  show(titleBar(x.cancelled?'Отменено':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
+  show(titleBar(x.cancelled?'Отменено':isPending?'Заявка · ждёт звонка':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
     ${details}
-    ${!x.cancelled?`${isBooking?b('move','Перенести запись','solid'):''}${b('cancel',isBooking?'Отменить бронь':'Снова открыть время','outline danger')}`:''}
+    ${!x.cancelled?`${isPending?b('confirmEntry',i('check',18)+'Подтвердить бронь','solid'):''}${isBooking?b('move','Перенести запись',isPending?'outline':'solid'):''}${b('cancel',isBooking?'Отменить бронь':'Снова открыть время','outline danger')}`:''}
   </div>`)
 }
 function cancel(){
@@ -444,6 +448,22 @@ function settings(){
       ${field('Подпись для гостя','promo-label',c.promo?.label||'Скидка 10% на первый визит','text','maxlength="80"')}
       <p class="sub">Скидка применяется только к новым записям и проверяется при расчёте на сервере.</p>
     </fieldset>
+    <fieldset class="roomEdit"><h2>Бонусные баллы (лояльность)</h2>
+      ${(()=>{const l=normalizeLoyalty(c.loyalty);return `
+      ${ck('Включить начисление и списание баллов (1 балл = 1 ₽)','loyalty-enabled',l.enabled)}
+      <div class="priceFields">
+        ${num('Начисление, %','loyalty-percent',l.percent,1,30)}
+        ${num('Макс. оплата баллами, %','loyalty-maxRedeemPercent',l.maxRedeemPercent,5,100)}
+        ${num('Приветственный бонус','loyalty-welcomeBonus',l.welcomeBonus,0,10000,50)}
+        ${num('Мин. сумма заказа, ₽','loyalty-minOrder',l.minOrder,0,100000,100)}
+      </div>
+      <div class="loyRulesGrid">
+        ${ck('Начислять за доп. услуги (чан, веники, халаты)','loyalty-earnOnExtras',l.earnOnExtras)}
+        ${ck('Начислять при применении промокода','loyalty-earnOnPromo',l.earnOnPromo)}
+        ${ck('Начислять в выходные и праздники','loyalty-earnOnWeekend',l.earnOnWeekend)}
+      </div>
+      <p class="sub">Баллы начисляются гостю в «Профиль» после подтверждения брони менеджером и списываются при следующей записи.</p>`})()}
+    </fieldset>
     <fieldset class="roomEdit"><h2>Отзывы и рейтинг на главной</h2>
       ${ck('Показывать блок отзывов гостям','reviews-enabled',Boolean(c.reviews?.enabled))}
       <div class="priceFields">
@@ -530,6 +550,16 @@ function settings(){
         count:Math.max(0,Math.round(Number(v['reviews-count']||0))),
         source:String(v['reviews-source']||'').trim()
       }
+      draft.loyalty=normalizeLoyalty({
+        enabled:!!v['loyalty-enabled'],
+        percent:+v['loyalty-percent'],
+        maxRedeemPercent:+v['loyalty-maxRedeemPercent'],
+        welcomeBonus:+v['loyalty-welcomeBonus'],
+        minOrder:+v['loyalty-minOrder'],
+        earnOnExtras:!!v['loyalty-earnOnExtras'],
+        earnOnPromo:!!v['loyalty-earnOnPromo'],
+        earnOnWeekend:!!v['loyalty-earnOnWeekend']
+      })
     }
     await api('owner/settings',{version:data.version,config:draft})
     dirty=false;scope='all'
@@ -682,6 +712,16 @@ onAction(async(act,btn)=>{
   if(act==='openEntry')return viewEntry(id)
   if(act==='entryBack')return viewEntry(focusEntry)
   if(act==='cancel')return cancel()
+  if(act==='confirmEntry'){
+    const x=data.entries.find(r=>r.id===focusEntry)
+    if(!x||actionBusy)return
+    actionBusy=true;changeLabel(btn,'Подтверждаем…')
+    try{
+      await api('owner/change',{id:x.id,action:'confirm',revision:x.revision})
+      await updateDone('Бронь подтверждена',x.date)
+    }finally{actionBusy=false;if(btn?.isConnected)changeLabel(btn)}
+    return
+  }
   if(act==='move')return addVisit(undefined,undefined,data.entries.find(x=>x.id===focusEntry))
 })
 setInterval(()=>{if(!document.hidden&&active&&current==='calendar'&&!dlg.open)refresh(true)},12000)

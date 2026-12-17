@@ -171,7 +171,8 @@
 .sectionText{font:600 14.5px/1.25 Onest,sans-serif;color:var(--ink);margin-bottom:4px}
 .addon{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:var(--linen);margin-top:8px;transition:border-color .18s,background .18s}
 .addon>.ic{color:var(--accent);flex-shrink:0}
-.addon>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.addon>div:not(.stepper){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.addon>.stepper{flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px}
 .addon strong{display:block;font-size:14.5px;font-weight:560;line-height:1.25;color:var(--ink)}
 .addon small{display:block;font-size:12.5px;color:var(--smoke);line-height:1.25;font-variant-numeric:tabular-nums}
 .addon:has(.toggle[aria-checked="true"]){border-color:var(--accent)}
@@ -342,7 +343,6 @@
 .pickedWrap{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
 .clearSelBtn{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--linen);color:var(--smoke);display:grid;place-items:center;flex-shrink:0;transition:border-color .16s,color .16s}
 .clearSelBtn:hover{border-color:var(--error);color:var(--error)}
-.cinemaHint{min-height:30px;display:flex;align-items:center;justify-content:center}
 
 /* === V7: Full-Day/24h Button & iPhone-Style Drag-to-Select Grid === */
 .schedGrid{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -597,3 +597,49 @@ html.menuOpen body{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .smBackdrop,.smPrelayer,.smPanel,.smNavItem,.smFade{transition:none!important}
 }
+
+/* === V15: Clean Typography, Detail Swipe, Loyalty & 2-Stage Status === */
+.schedHead strong{font-size:15px;letter-spacing:-.015em}
+.schedRate{font-size:13px}
+.schedLegend{font-size:12.5px}
+.ctrlLbl{font-size:13.5px}
+.durBtn{font-size:13.5px}
+.slotCell b{font-size:14px}
+.slotCell em{font-size:10.5px}
+.exPill{font-size:13.5px}
+.detailHero{touch-action:pan-y;user-select:none}
+.detailNav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:32px;height:32px;border-radius:50%;background:rgba(12,13,16,.65);color:#F5F5F7;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);display:grid;place-items:center}
+.detailNav.prev{left:12px}
+.detailNav.next{right:12px}
+.slots button.inRange{background:rgba(169,132,86,.18);border-color:var(--accent);color:var(--ink);font-weight:600}
+[data-theme="dark"] .slots button.inRange{background:#2B2318;border-color:rgba(201,169,126,.55);color:#F5F5F7}
+.statusTag.pending{background:rgba(200,125,75,.16);color:#9A5222;border-color:rgba(200,125,75,.36)}
+[data-theme="dark"] .statusTag.pending{background:#2E2116;color:#F0B886;border-color:rgba(224,158,98,.38)}
+.statusTag.sm{padding:2px 7px;font-size:11px}
+.verified.isPending{background:rgba(169,132,86,.18);color:var(--accent);border:1px solid rgba(169,132,86,.35)}
+[data-theme="dark"] .verified.isPending{background:#2B2318;color:#E7C48B}
+.pendingBanner{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:13px;text-align:left;background:rgba(169,132,86,.12);border:1px solid rgba(169,132,86,.32);font-size:13.5px}
+.pendingBanner strong{color:var(--ink)}
+.pendingBanner span{color:var(--smoke);font-size:13px;line-height:1.35}
+[data-theme="dark"] .pendingBanner{background:#211C15;border-color:rgba(201,169,126,.34)}
+.loyaltyCard{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;background:var(--linen);border:1px solid rgba(169,132,86,.36)}
+[data-theme="dark"] .loyaltyCard{background:#191713;border-color:rgba(201,169,126,.34)}
+.loyTop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.loyBal{display:block;font-family:var(--title);font-size:26px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.loyPend{font-size:12px;font-weight:600;color:var(--accent);background:rgba(169,132,86,.14);padding:4px 8px;border-radius:8px}
+.loyaltyRules{display:flex;flex-wrap:wrap;gap:5px}
+.loyaltyRules span{font-size:11.5px;padding:3px 8px;border-radius:7px;background:var(--white);border:1px solid var(--line);color:var(--smoke)}
+[data-theme="dark"] .loyaltyRules span{background:#121317}
+.profHistory{display:flex;flex-direction:column;gap:8px}
+.profHistList{display:grid;gap:6px}
+.profHistRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:11px;background:var(--linen);border:1px solid var(--line)}
+.profHistRow b{display:block;font-size:13.5px;color:var(--ink)}
+.profHistRow small{display:block;font-size:12px;color:var(--smoke);font-variant-numeric:tabular-nums}
+.profHistRight{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.profHistRight em{font-style:normal;color:var(--accent);font-weight:600}
+.profAuthBox{padding-top:12px;border-top:1px solid var(--line)}
+.loyRedeemBox{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:13px;background:var(--linen);border:1px solid rgba(169,132,86,.35);cursor:pointer}
+.loyRedeemBox span{display:flex;flex-direction:column;gap:2px}
+.loyRedeemBox strong{font-size:13.5px;color:var(--ink)}
+.loyRedeemBox small{font-size:12px;color:var(--smoke)}
+.loyEarnHint b{color:var(--accent)}

@@ -59,8 +59,56 @@ export function activePromo(c,code){
   if(!p?.enabled||!norm||!integer(p.percent,1,50))return null
   return norm===normalizePromo(p.code)?{code:normalizePromo(p.code),percent:p.percent,label:p.label||''}:null
 }
+export function normalizeLoyalty(raw){
+  const s=raw&&typeof raw==='object'?raw:{}
+  const clamp=(v,lo,hi,def)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def}
+  return {
+    enabled:s.enabled!==undefined?Boolean(s.enabled):true,
+    percent:clamp(s.percent,1,30,5),
+    maxRedeemPercent:clamp(s.maxRedeemPercent,5,100,30),
+    minOrder:clamp(s.minOrder,0,100000,0),
+    welcomeBonus:clamp(s.welcomeBonus,0,10000,300),
+    earnOnExtras:s.earnOnExtras!==undefined?Boolean(s.earnOnExtras):true,
+    earnOnPromo:s.earnOnPromo!==undefined?Boolean(s.earnOnPromo):false,
+    earnOnWeekend:s.earnOnWeekend!==undefined?Boolean(s.earnOnWeekend):true
+  }
+}
+export function maxRedeemablePoints(c,totalBeforePoints,balance){
+  const loy=normalizeLoyalty(c?.loyalty)
+  if(!loy.enabled||!balance||balance<=0||totalBeforePoints<=1)return 0
+  return Math.max(0,Math.min(Math.floor(balance),Math.floor(totalBeforePoints*loy.maxRedeemPercent/100),totalBeforePoints-1))
+}
+export function calcEarnedPoints(c,entry,{ignoreStatus=false}={}){
+  const loy=normalizeLoyalty(c?.loyalty)
+  if(!loy.enabled||!entry||entry.cancelled)return 0
+  if(!ignoreStatus&&entry.status==='pending')return 0
+  if(!loy.earnOnPromo&&entry.promo)return 0
+  if(!loy.earnOnWeekend&&entry.date&&weekend(c,entry.date))return 0
+  let base=Math.max(0,Math.round(Number(entry.total)||0))
+  if(!loy.earnOnExtras&&entry.extras&&Array.isArray(c?.extras)){
+    let exSum=0
+    for(const e of c.extras)if(entry.extras[e.id])exSum+=e.price*entry.extras[e.id]
+    base=Math.max(0,base-exSum)
+  }
+  if(base<loy.minOrder)return 0
+  return Math.floor(base*loy.percent/100)
+}
+export function calcLoyaltyBalance(c,entries=[],verified=false){
+  const loy=normalizeLoyalty(c?.loyalty)
+  if(!loy.enabled)return {enabled:false,balance:0,earned:0,pendingEarn:0,spent:0,welcome:0,rules:loy}
+  const active=(Array.isArray(entries)?entries:[]).filter(x=>x&&!x.cancelled&&x.kind!=='block')
+  const confirmed=active.filter(x=>x.status!=='pending')
+  const pending=active.filter(x=>x.status==='pending')
+  const welcome=(verified||confirmed.length>0)?loy.welcomeBonus:0
+  let earned=0, pendingEarn=0, spent=0
+  for(const x of confirmed)earned+=Number.isFinite(x.pointsEarned)?x.pointsEarned:calcEarnedPoints(c,x)
+  for(const x of pending)pendingEarn+=calcEarnedPoints(c,x,{ignoreStatus:true})
+  for(const x of active)spent+=Math.max(0,Math.round(Number(x.pointsUsed)||0))
+  const balance=Math.max(0,welcome+earned-spent)
+  return {enabled:true,balance,earned,pendingEarn,spent,welcome,rules:loy}
+}
 export function quote(c,choice){
-  const {room,date,start,people,duration,extras={},promo=''}=choice, r=roomOf(c,room)
+  const {room,date,start,people,duration,extras={},promo='',pointsUsed=0}=choice, r=roomOf(c,room)
   const segments=[]
   for(let m=start;m<start+duration*60;m+=STEP){
     const value=rate(c,r,date,m), last=segments.at(-1)
@@ -72,12 +120,25 @@ export function quote(c,choice){
   for(const e of c.extras)if(extras[e.id])lines.push({name:e.title+(extras[e.id]>1?' × '+extras[e.id]:''),amount:e.price*extras[e.id]})
   const subtotal=lines.reduce((s,l)=>s+l.amount,0)
   const applied=promo?activePromo(c,promo):null
+  let discount=0
   if(applied){
-    const discount=Math.min(subtotal-1,Math.round(subtotal*applied.percent/100))
+    discount=Math.min(subtotal-1,Math.round(subtotal*applied.percent/100))
     if(discount>0)lines.push({name:`Промокод ${applied.code} (−${applied.percent}%)`,amount:-discount,discount:true})
-    return {lines,total:lines.reduce((s,l)=>s+l.amount,0),promo:applied.code,discount}
   }
-  return {lines,total:subtotal}
+  const afterPromo=lines.reduce((s,l)=>s+l.amount,0)
+  const loy=normalizeLoyalty(c?.loyalty)
+  const reqPts=Math.max(0,Math.round(Number(pointsUsed)||0))
+  let usedPts=0
+  if(loy.enabled&&reqPts>0&&afterPromo>1){
+    const cap=Math.min(Math.floor(afterPromo*loy.maxRedeemPercent/100),afterPromo-1)
+    usedPts=Math.min(reqPts,cap)
+    if(usedPts>0)lines.push({name:`Списание баллов (${usedPts})`,amount:-usedPts,discount:true})
+  }
+  const total=lines.reduce((s,l)=>s+l.amount,0)
+  const out={lines,total}
+  if(applied){out.promo=applied.code;out.discount=discount}
+  if(usedPts>0)out.pointsUsed=usedPts
+  return out
 }
 export function slots(c,busy,choice,now,opts={}){
   const {earliest,day,minutes}=prepare(c,choice,now,opts)
@@ -95,7 +156,10 @@ export function verify(c,busy,choice,now,opts={}){
   ensure(slots(c,busy,choice,now,opts).includes(choice.start),'Это время уже занято или до начала осталось слишком мало времени. Выберите другое окно.',409)
   const rawPromo=typeof choice.promo==='string'?choice.promo.trim():''
   if(rawPromo)ensure(Boolean(activePromo(c,rawPromo)),'Промокод не найден или отключён')
-  const billing=quote(c,{...choice,promo:rawPromo})
+  const reqPts=choice.pointsUsed!==undefined?Math.round(Number(choice.pointsUsed)):0
+  ensure(Number.isFinite(reqPts)&&reqPts>=0&&reqPts<=1000000,'Проверьте количество баллов')
+  if(reqPts>0)ensure(normalizeLoyalty(c?.loyalty).enabled,'Бонусная программа сейчас отключена')
+  const billing=quote(c,{...choice,promo:rawPromo,pointsUsed:reqPts})
   const from=p.day+choice.start, end=from+p.minutes
   const cleanAfter=opts.noCleanAfter?0:c.clean
   return {room:p.r.id,roomName:p.r.name,date:choice.date,start:choice.start,duration:choice.duration,people:choice.people,extras:p.extras,from,end,to:end+cleanAfter,...billing}

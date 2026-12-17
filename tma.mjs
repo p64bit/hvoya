@@ -290,10 +290,13 @@ export function openExternalUrl(url){
 
 export function tmaPlatform(){
   const p=String(detectSdk()?.platform||parseHashCtx()?.platform||'').toLowerCase()
+  if(p==='android'||p==='android_x')return 'android'
+  if(p==='ios')return 'ios'
   if(p&&p!=='unknown')return p
   const ua=globalThis.navigator?.userAgent||''
-  if(/iPad|iPhone|iPod/i.test(ua)||(globalThis.navigator?.platform==='MacIntel'&&globalThis.navigator?.maxTouchPoints>1))return 'ios'
   if(/Android/i.test(ua))return 'android'
+  if(/iPad|iPhone|iPod/i.test(ua)||(globalThis.navigator?.platform==='MacIntel'&&globalThis.navigator?.maxTouchPoints>1))return 'ios'
+  if(/Linux/i.test(globalThis.navigator?.platform||'')&&(globalThis.navigator?.maxTouchPoints||0)>1)return 'android'
   return ''
 }
 

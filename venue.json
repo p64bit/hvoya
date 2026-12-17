@@ -166,5 +166,15 @@
         "text": "Тихий сруб, берёзовые дрова, холодная купель и травяной чай. Удобно, что квитанция и время сразу сохранились в календаре."
       }
     ]
+  },
+  "loyalty": {
+    "enabled": true,
+    "percent": 5,
+    "maxRedeemPercent": 30,
+    "minOrder": 0,
+    "welcomeBonus": 300,
+    "earnOnExtras": true,
+    "earnOnPromo": false,
+    "earnOnWeekend": true
   }
 }
