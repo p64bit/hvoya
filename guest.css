@@ -190,8 +190,8 @@
 .addon:has(.toggle[aria-checked="true"]){border-color:var(--accent)}
 .toggle{width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;flex-shrink:0;transition:background .2s var(--ease)}
 .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--white);transition:transform .22s var(--ease),background .2s}
-.toggle[aria-checked="true"]{background:var(--cta-bg)}
-.toggle[aria-checked="true"]::after{transform:translateX(18px);background:var(--cta-ink)}
+.toggle[aria-checked="true"]{background:#16A34A}
+.toggle[aria-checked="true"]::after{transform:translateX(18px);background:#FFFFFF}
 .stepper .round{transition:transform .14s var(--ease),background .16s}
 .stepper .round:active:not(:disabled){transform:scale(.9)}
 .ticket{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--linen);display:grid;gap:8px}

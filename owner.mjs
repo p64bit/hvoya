@@ -18,7 +18,7 @@ setDialogHook(open=>syncBackButton(open))
 
 const app=$('#app')
 let data
-let current='calendar', selected, today, view='calendar', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
+let current='calendar', selected, today, view='calendar', dayDetailMode='hours', dayDetailRoom='all', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
 const nav=[['calendar','Расписание'],['prices','Бани и цены'],['assistant','Помощник'],['options','Настройки'],['photos','Фотографии']]
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
@@ -164,7 +164,7 @@ const title=x=>x.kind==='block'?x.note:x.name
 const origin=x=>({site:'С сайта',assistant:'Помощник',phone:'По телефону',owner:'Перерыв'}[x.source]||'')
 function dayGrid(c,events){
   const d=dayOf(selected)
-  const min=Math.min(c.open*60,...events.map(x=>x.start)),max=Math.min(DAY,Math.max(c.close*60,...events.map(x=>x.to-d)))
+  const min=0, max=DAY
   const nHours=Math.ceil(max/60)-Math.floor(min/60), first=Math.floor(min/60)*60
   const rooms=c.rooms.filter(r=>(r.enabled||events.some(x=>x.room===r.id))&&(scope==='all'||scope===r.id))
   const columns=rooms.map(r=>{
@@ -207,6 +207,147 @@ function roomColor(c,roomId){
   const idx=Math.max(0,(c.rooms||[]).findIndex(r=>r.id===roomId))
   return ROOM_PALETTE[idx%ROOM_PALETTE.length]
 }
+function ownerHourState(c,roomEntries,dStart,m){
+  const hFrom=dStart+m, hEnd=hFrom+60
+  const hit=roomEntries.find(x=>x.from<hEnd&&x.end>hFrom)
+  if(hit){
+    const isStart=hit.from>=hFrom&&hit.from<hEnd
+    const isEnd=hit.end>hFrom&&hit.end<=hEnd
+    return {kind:hit.kind==='block'?'block':'booking',entry:hit,isStart,isEnd}
+  }
+  const cln=roomEntries.find(x=>x.kind==='booking'&&x.to>x.end&&x.end<hEnd&&x.to>hFrom)
+  if(cln){
+    const cFrom=Math.max(cln.end,hFrom)-dStart, cTo=Math.min(cln.to,hEnd)-dStart
+    return {kind:'clean',entry:cln,cleanMins:cTo-cFrom,cleanSpan:`${hhmm(cFrom)}–${hhmm(cTo)}`}
+  }
+  const h=m/60
+  if(h<c.open||h>=c.close)return {kind:'closed'}
+  return {kind:'free'}
+}
+
+function renderDayHourlyBoard(c,d,selItems,activeRoomFilter){
+  const dStart=dayOf(d)
+  const allRooms=c.rooms.filter(r=>(r.enabled||selItems.some(x=>x.room===r.id))&&(scope==='all'||scope===r.id))
+  const isClosedDay=c.closedDays.includes(weekDay(d))
+  const activeRooms=activeRoomFilter==='all'?allRooms:allRooms.filter(r=>r.id===activeRoomFilter)
+  const roomsToShow=activeRooms.length?activeRooms:allRooms
+  const nowMin=d===today?(data.now-dStart):-1
+
+  // Single-bath cinema grid (24 cells 00:00..23:00, identical to user's hourly grid + guest names & cleaning!)
+  if(roomsToShow.length===1){
+    const rm=roomsToShow[0], col=roomColor(c,rm.id)
+    const rEntries=selItems.filter(x=>x.room===rm.id)
+    const cells=range(0,23).map(h=>{
+      const m=h*60
+      const st=ownerHourState(c,rEntries,dStart,m)
+      const isNow=nowMin>=m&&nowMin<m+60
+      if(st.kind==='booking'){
+        const x=st.entry, isP=x.status==='pending'
+        const who=String(x.name||'Гость').split(/\s+/)[0]
+        const span=`${hhmm(x.from-dStart)}–${hhmm(x.end-dStart)}`
+        return `<button type="button" class="ohCell isBooked ${isP?'isPending':''} ${isNow?'isNow':''}" style="--rc:${col}" data-act="openEntry" data-id="${x.id}" title="${esc(x.name)} · ${span} · ${rub(x.total)}">
+          <div class="ohCellTop"><b>${hhmm(m)}</b>${isP?'<i class="ohPendDot" title="Ждёт звонка"></i>':''}</div>
+          <span class="ohWho">${esc(who)}</span>
+          <em class="ohSub">${st.isStart?span:isP?'звонок':'бронь'}</em>
+        </button>`
+      }
+      if(st.kind==='block'){
+        const x=st.entry
+        return `<button type="button" class="ohCell isBlock ${isNow?'isNow':''}" data-act="openEntry" data-id="${x.id}" title="Перерыв: ${esc(x.note||'Закрыто')}">
+          <div class="ohCellTop"><b>${hhmm(m)}</b></div>
+          <span class="ohWho">перерыв</span>
+          <em class="ohSub">${esc((x.note||'закрыто').slice(0,12))}</em>
+        </button>`
+      }
+      if(st.kind==='clean'){
+        return `<button type="button" class="ohCell isClean ${isNow?'isNow':''}" data-act="openEntry" data-id="${st.entry.id}" title="Уборка ${st.cleanSpan} после ${esc(st.entry.name)}">
+          <div class="ohCellTop"><b>${hhmm(m)}</b></div>
+          <span class="ohWho">уборка</span>
+          <em class="ohSub">${st.cleanMins<60?st.cleanMins+' мин':'после брони'}</em>
+        </button>`
+      }
+      if(st.kind==='closed'||isClosedDay){
+        return `<div class="ohCell isOff ${isNow?'isNow':''}" title="${isClosedDay?'Выходной день клуба':'Нерабочие часы клуба'}">
+          <div class="ohCellTop"><b>${hhmm(m)}</b></div>
+          <em class="ohSub">${isClosedDay?'выходной':'закрыто'}</em>
+        </div>`
+      }
+      return `<button type="button" class="ohCell isFree ${isNow?'isNow':''}" data-act="instant" data-room="${rm.id}" data-minute="${m}" title="Свободно · нажмите, чтобы записать в ${hhmm(m)}">
+        <div class="ohCellTop"><b>${hhmm(m)}</b></div>
+        <em class="ohSub">+ свободно</em>
+      </button>`
+    }).join('')
+    return `<div class="ohLegend">
+      <span><i class="ohDot isBook"></i>Бронь</span>
+      <span><i class="ohDot isPend"></i>Ждёт звонка</span>
+      <span><i class="ohDot isClean"></i>Уборка</span>
+      <span><i class="ohDot isFree"></i>Свободно</span>
+      <span><i class="ohDot isOff"></i>Закрыто</span>
+    </div>
+    <div class="ohSingleGrid" role="group" aria-label="Почасовая сетка 00:00–24:00 · ${esc(rm.name)}">${cells}</div>`
+  }
+
+  // Multi-bath 00:00–24:00 matrix (Time column + all baths side-by-side!)
+  const headCols=roomsToShow.map(r=>`<div class="ohMatHeadCell"><i style="background:${roomColor(c,r.id)}"></i><span>${esc(r.name)}</span></div>`).join('')
+  const rows=range(0,23).map(h=>{
+    const m=h*60
+    const isOffHour=h<c.open||h>=c.close||isClosedDay
+    const isNow=nowMin>=m&&nowMin<m+60
+    const rowCells=roomsToShow.map(rm=>{
+      const col=roomColor(c,rm.id)
+      const st=ownerHourState(c,selItems.filter(x=>x.room===rm.id),dStart,m)
+      if(st.kind==='booking'){
+        const x=st.entry, isP=x.status==='pending'
+        const who=String(x.name||'Гость').split(/\s+/)[0]
+        const span=`${hhmm(x.from-dStart)}–${hhmm(x.end-dStart)}`
+        return `<button type="button" class="ohMatSlot isBooked ${isP?'isPending':''} ${st.isStart?'isStart':''} ${st.isEnd?'isEnd':''}" style="--rc:${col}" data-act="openEntry" data-id="${x.id}" title="${esc(rm.name)} · ${esc(x.name)} (${span})">
+          <span class="ohMatName">${isP?'<i></i>':''}${esc(who)}</span>
+          <small>${st.isStart?span:(isP?'звонок':'·')}</small>
+        </button>`
+      }
+      if(st.kind==='block'){
+        const x=st.entry
+        return `<button type="button" class="ohMatSlot isBlock" data-act="openEntry" data-id="${x.id}" title="${esc(rm.name)} · Перерыв: ${esc(x.note||'Закрыто')}">
+          <span class="ohMatName">перерыв</span>
+          <small>${esc((x.note||'').slice(0,10))}</small>
+        </button>`
+      }
+      if(st.kind==='clean'){
+        return `<button type="button" class="ohMatSlot isClean" data-act="openEntry" data-id="${st.entry.id}" title="${esc(rm.name)} · Уборка ${st.cleanSpan}">
+          <span class="ohMatName">уборка</span>
+          <small>${st.cleanSpan}</small>
+        </button>`
+      }
+      if(st.kind==='closed'||isClosedDay){
+        return `<div class="ohMatSlot isOff"><span>·</span></div>`
+      }
+      return `<button type="button" class="ohMatSlot isFree" data-act="instant" data-room="${rm.id}" data-minute="${m}" aria-label="Записать в ${esc(rm.name)} на ${hhmm(m)}" title="Свободно · записать в ${esc(rm.name)} на ${hhmm(m)}"><span>+</span></button>`
+    }).join('')
+    const hasAnyEvent=roomsToShow.some(rm=>{
+      const s=ownerHourState(c,selItems.filter(x=>x.room===rm.id),dStart,m)
+      return s.kind==='booking'||s.kind==='block'||s.kind==='clean'
+    })
+    return `<div class="ohMatRow ${isOffHour&&!hasAnyEvent?'isOffRow':''} ${isNow?'isNowRow':''}" data-hour="${h}">
+      <div class="ohMatTime">${hhmm(m)}</div>
+      ${rowCells}
+    </div>`
+  }).join('')
+
+  return `<div class="ohLegend">
+    <span><i class="ohDot isBook"></i>Бронь</span>
+    <span><i class="ohDot isPend"></i>Ждёт звонка</span>
+    <span><i class="ohDot isClean"></i>Уборка</span>
+    <span><i class="ohDot isFree"></i>Свободно (+)</span>
+    <span><i class="ohDot isOff"></i>Закрыто</span>
+  </div>
+  <div class="ohMatWrap">
+    <div class="ohMat" style="--cols:${roomsToShow.length}">
+      <div class="ohMatHead"><div class="ohMatTime">00–24</div>${headCols}</div>
+      ${rows}
+    </div>
+  </div>`
+}
+
 function monthBoard(c){
   const ym=selected.slice(0,7), first=ym+'-01', nextM=addMonth(first,1)
   const low=plusDay(today,-90), high=plusDay(today,c.horizon)
@@ -256,8 +397,32 @@ function monthBoard(c){
 
   const selItems=(byDate.get(selected)||[])
   const selBooks=selItems.filter(x=>x.kind==='booking')
+  const selPending=selBooks.filter(x=>x.status==='pending')
   const selTotal=selBooks.reduce((s,x)=>s+(x.total||0),0)
   const roomLegend=c.rooms.filter(r=>r.enabled||scope===r.id).map(r=>`<span><i style="background:${roomColor(c,r.id)}"></i>${esc(r.name)}</span>`).join('')
+
+  const allRooms=c.rooms.filter(r=>(r.enabled||selItems.some(x=>x.room===r.id))&&(scope==='all'||scope===r.id))
+  const effRoom=(scope!=='all')?scope:(dayDetailRoom!=='all'&&allRooms.some(r=>r.id===dayDetailRoom)?dayDetailRoom:'all')
+
+  const roomStrip=allRooms.length>1?`<div class="mRoomStrip" role="tablist" aria-label="Бани на выбранный день">
+    <button type="button" class="${effRoom==='all'?'on':''}" data-act="pickDetailRoom" data-value="all" role="tab" aria-selected="${effRoom==='all'}">Все бани<em>${selBooks.length}</em></button>
+    ${allRooms.map(r=>{
+      const cnt=selBooks.filter(x=>x.room===r.id).length
+      return `<button type="button" class="${effRoom===r.id?'on':''}" data-act="pickDetailRoom" data-value="${esc(r.id)}" role="tab" aria-selected="${effRoom===r.id}"><i style="background:${roomColor(c,r.id)}"></i>${esc(r.name)}${cnt?`<em>${cnt}</em>`:''}</button>`
+    }).join('')}
+  </div>`:''
+
+  const pendingQuickHtml=selPending.length?`<div class="mPendStrip">${selPending.map(x=>{
+    const dS=dayOf(x.date), isTg=x.phone&&(String(x.phone).startsWith('@')||String(x.phone).startsWith('tg:'))
+    return `<div class="mPendRow">
+      <button type="button" class="mPendInfo" data-act="openEntry" data-id="${x.id}"><b>${hhmm(x.from-dS)}–${hhmm(x.end-dS)} · ${esc(x.roomName)}</b><small>${esc(x.name)} · ждёт звонка</small></button>
+      <div class="mPendBtns">
+        ${b('quickConfirm',i('check',14)+'Подтвердить','solid mActBtn',`data-id="${x.id}"`)}
+        ${!isTg&&x.phone?`<a class="outline mActBtn" href="tel:${esc(x.phone)}">${i('phone',14)}</a>`:''}
+      </div>
+    </div>`
+  }).join('')}</div>`:''
+
   const detailCards=selItems.length?selItems.map(x=>{
     const isB=x.kind==='booking', isP=isB&&x.status==='pending'
     const col=roomColor(c,x.room)
@@ -289,6 +454,10 @@ function monthBoard(c){
     ${globalThis.__HVOYA_API__&&monthBookings===0?b('seedDemo',i('spark',15)+'Заполнить пример месяца','light'):''}
   </div>`
 
+  const detailBody=dayDetailMode==='cards'
+    ?`<div class="mDetailList">${detailCards}</div>`
+    :`<div class="mDetailHourly">${pendingQuickHtml}${renderDayHourlyBoard(c,selected,selItems,effRoom)}</div>`
+
   return `<div class="monthBoard">
     <div class="monthCalCard">
       <div class="monthCalHead">
@@ -301,19 +470,23 @@ function monthBoard(c){
       <div class="mWeekdays">${weekdays.map(w=>`<span>${w}</span>`).join('')}</div>
       <div class="mGrid">${blanks}${cells}</div>
     </div>
-    <aside class="monthDetail" aria-label="Записи на выбранный день">
+    <section class="monthDetail" aria-label="Почасовое расписание на выбранный день">
       <div class="mDetailHead">
         <div>
           <h3>${dateLabel(selected,{day:'numeric',month:'long'})} · ${weekdays[weekDay(selected)]}</h3>
-          <span class="dim">${plural(selBooks.length,'бронь','брони','броней')}${selTotal?' · '+rub(selTotal):''}</span>
+          <span class="dim">${plural(selBooks.length,'бронь','брони','броней')}${selTotal?' · '+rub(selTotal):''} · сутки 00:00–24:00</span>
         </div>
         <div class="mDetailActs">
+          <div class="mSubToggle" role="tablist">
+            <button type="button" class="${dayDetailMode==='hours'?'on':''}" data-act="dayDetailMode" data-value="hours" role="tab" aria-selected="${dayDetailMode==='hours'}">00–24</button>
+            <button type="button" class="${dayDetailMode==='cards'?'on':''}" data-act="dayDetailMode" data-value="cards" role="tab" aria-selected="${dayDetailMode==='cards'}">Список</button>
+          </div>
           ${b('new',i('plus',15)+'Запись','solid mHeadBtn')}
-          ${b('openDay','По часам '+i('right',14),'outline mHeadBtn',`data-value="${selected}"`)}
         </div>
       </div>
-      <div class="mDetailList">${detailCards}</div>
-    </aside>
+      ${roomStrip}
+      ${detailBody}
+    </section>
   </div>`
 }
 function calendarPage(){
@@ -351,7 +524,7 @@ function calendarPage(){
     <div class="ownerSearch">${i('search',16)}<input type="search" id="ownerSearch" placeholder="Имя, телефон, @tg или № брони" value="${esc(searchQuery)}" aria-label="Поиск записей"></div>
     <span class="syncTag"><span id="sync">Обновлено в ${currentTime()}</span>${iconBtn('sync','refresh','Обновить расписание')}</span>
   </div>
-  ${qStr?searchBody:`${marker}${view==='calendar'?monthBoard(c):view==='week'?weekGrid(c):view==='list'||mobile?listDay(d,view==='list'):dayGrid(c,evts)}`}
+  ${qStr?searchBody:`${marker}${view==='calendar'?monthBoard(c):view==='week'?weekGrid(c):view==='list'?listDay(d,true):dayGrid(c,evts)}`}
   <p class="tableNote">Суммы отражают стоимость броней. Оплаты приложение не принимает. ${view==='list'?'В списке также видны отменённые записи.':'Отменённые записи доступны в списке.'}</p>`
   const grid=$('.gridScroll')
   if(grid){
@@ -1074,6 +1247,18 @@ onAction(async(act,btn)=>{
   if(act==='month'){month=addMonth(month,+step);return openCalendar()}
   if(act==='pickCalDay'&&value){
     selected=value
+    calendarPage()
+    if(matchMedia('(max-width:980px)').matches){
+      $('.monthDetail')?.scrollIntoView({behavior:'smooth',block:'start'})
+    }
+    return
+  }
+  if(act==='pickDetailRoom'&&value){
+    dayDetailRoom=value
+    return calendarPage()
+  }
+  if(act==='dayDetailMode'&&value){
+    dayDetailMode=value
     return calendarPage()
   }
   if(act==='quickConfirm'&&id){
