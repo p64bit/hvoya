@@ -13,7 +13,11 @@ export function createChat(ctx,book){
     body.innerHTML=`<div class="reply introReply"><div class="botStamp">${i('mark',23)}</div><p>Помогу выбрать баню, найду свободное время и посчитаю стоимость. Когда хотите приехать и сколько вас будет?</p></div>
       ${history.map((h,k)=>h.user?`<p class="userText">${esc(h.text)}</p>`:`<div class="reply">
       <p>${esc(h.text)}</p>
-      ${(h.picks||[]).map((p,j)=>b('chatPick',`<span><b>${esc(roomOf(c,p.room)?.name)} · ${hhmm(p.start)}</b><small>${dateLabel(p.date)} · ${hours(p.duration)} · ${p.people} чел.${p.extras?.hot?' · чан':''}</small></span><strong>${rub(p.total)}</strong>${i('right',16)}`,'slotLink',`data-k="${k}" data-j="${j}"`)).join('')}
+      ${(h.picks||[]).map((p,j)=>{
+        const exList=c.extras.filter(e=>p.extras?.[e.id]>0).map(e=>e.id==='hot'?'чан':esc(e.title)+(p.extras[e.id]>1?' × '+p.extras[e.id]:''))
+        const exSuffix=exList.length?' · '+exList.join(' · '):''
+        return b('chatPick',`<span><b>${esc(roomOf(c,p.room)?.name)} · ${hhmm(p.start)}</b><small>${dateLabel(p.date)} · ${hours(p.duration)} · ${p.people} чел.${exSuffix}</small></span><strong>${rub(p.total)}</strong>${i('right',16)}`,'slotLink',`data-k="${k}" data-j="${j}"`)
+      }).join('')}
       ${h.action==='mine'?b('mine','Мои брони','textLink'):h.action==='contacts'?b('section','К контактам','textLink','data-value="contacts"'):''}
       ${h.retry?b('chatAsk',esc(h.retry),'textLink',`data-value="${esc(h.retry)}"`):''}</div>`).join('')}
       ${pending?'<p class="reply">Сверяюсь с расписанием…</p>':`<div class="suggestions">${history.length?b('chatClear','Начать заново','miniQ'):suggestions.map(v=>b('chatAsk',esc(v),'miniQ',`data-value="${esc(v)}"`)).join('')}</div>`}`

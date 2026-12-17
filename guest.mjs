@@ -767,6 +767,7 @@ function stepRoom(dir){
   haptic('light')
   sel.room=next.id; sel.photoIdx=0; sel.blocks=[]; sel.start=null; sel.cleared=false
   updateUI(true)
+  warmRoomGallery(next)
 }
 function stepPhoto(dir){
   const r=activeRoom()
@@ -1167,7 +1168,7 @@ async function load(paint=true){
 
 onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
-  if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;return updateUI(true)}
+  if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
   if(act==='photoStep'){return stepPhoto(Number(dir||1))}
   if(act==='pickDay'){
     haptic('light')
@@ -1318,17 +1319,28 @@ onAction(async(act,btn,event)=>{
   return book.click(act,btn,event)
 })
 
+const warmedUrls=new Set()
+function preloadImg(src){
+  if(!src||warmedUrls.has(src))return
+  warmedUrls.add(src)
+  const im=new Image()
+  im.decoding='async'
+  im.src=src
+}
+function warmRoomGallery(rm){
+  if(!rm)return
+  for(const sl of roomGallery(rm))preloadImg(img(sl))
+}
 let warmed=false
 function warmSiblingPosters(){
   if(warmed||!data)return
   warmed=true
+  const cur=activeRoom()
+  warmRoomGallery(cur)
   for(const rm of data.config.rooms){
-    if(!rm.enabled)continue
-    for(const sl of roomGallery(rm)){
-      const im=new Image()
-      im.decoding='async'
-      im.src=img(sl)
-    }
+    if(!rm.enabled||rm.id===cur?.id)continue
+    const first=roomGallery(rm)[0]
+    if(first)preloadImg(img(first))
   }
 }
 function checkHashShortcut(){

@@ -42,9 +42,28 @@ function parse(s,c,today){
   if(/чан/.test(s))q.hot=!/без\s+(?:горячего\s+)?чан|чан не|не нужен чан/.test(s)
   const str=s.replace(/до\s+полуноч[а-я]*/g,'до 24:00').replace(/(\d{1,3})\s+(\d{3})(?!\d)/g,'$1$2')
   const txt=str.replace(/[а-я]+/g,w=>String(numwords[w]??w))
-  for(const [id,title] of [['broom','веник'],['robe','халат'],['herbs','запарк']]){
-    const find=txt.match(new RegExp('(?:^|[ ,])(?:(без|убрать|убери|не нужен|не нужно) +)?(?:(\\d{1,2}) +)?(?:махров[а-я]+ |дубов[а-я]+ )?'+title+'[а-я]*'))
-    if(find)q[id]=find[1]?0:Number(find[2]||1)
+  const baseStems={broom:['веник'],robe:['халат'],herbs:['запарк']}
+  const stopWords=new Set(['для','под','без','или','при','весь','все','час','часа','часов','мин','минут','шт','сеанс','визит','время','баня','бани','сауна','пар','парная','зал','вода','тепл','горяч','холод'])
+  const escRe=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+  for(const e of c.extras){
+    if(e.id==='hot')continue
+    const stems=baseStems[e.id]?[...baseStems[e.id]]:[]
+    if(!stems.length){
+      const words=norm(e.title).split(/\s+/).filter(w=>w.length>=3&&!/^\d+$/.test(w)&&!stopWords.has(w))
+      for(const w of words){
+        if(w==='чай'||w==='чая'||w==='чаю'||w==='чаем'){stems.push('ча[йяюе]');continue}
+        const st=w.length>=6?w.slice(0,-2):w.length>=4?w.slice(0,-1):w
+        if(st.length>=3)stems.push(escRe(st))
+      }
+    }
+    for(const stem of stems){
+      const find=txt.match(new RegExp('(?:^|[ ,])(?:(без|убрать|убери|не нужен|не нужно|не надо) +)?(?:(\\d{1,2}) +)?(?:махров[а-я]+ |дубов[а-я]+ |березов[а-я]+ |пихтов[а-я]+ |травян[а-я]+ )?'+stem+'[а-я]*'))
+      if(find){
+        const rawCnt=find[1]?0:Number(find[2]||1)
+        q[e.id]=rawCnt===0?0:(e.max===1?1:rawCnt)
+        break
+      }
+    }
   }
   let p=txt.match(/(?:нас|будем|будет|компания из)\s*(\d{1,2})(?![\d.:])/i)||txt.match(/(\d{1,2})\s*(?:чел|г[оа]ст|персон|взросл|друз|мест|ребят)/)
   if(!p){
@@ -120,9 +139,9 @@ export async function answer(data,request,ai){
   if(/предоплат|оплат|карт|наличн/.test(s)&&!raw.date)return say('Оплата проходит при визите по правилам клуба. Приложение сразу показывает точный расчёт с учётом тарифа, доп. гостей и промокода.')
   if(/уборк|чисто|проветрив/.test(s)&&!raw.date)return say(`После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.`)
   if((/график|режим|когда работ|закрыв|до скольки|время работы/.test(s)||intent==='rules')&&!raw.date)return say('Часы работы с '+hhmm(c.open*60)+' до '+hhmm(c.close*60)+'. На подготовку нужно '+c.lead+' мин, с чаном '+Math.max(c.lead,c.hotLead)+' мин.'+(c.closedDays.length?' Выходные дни: '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', ')+'.':''))
-  const modifiesExtras=raw.hot!==undefined||raw.broom!==undefined||raw.robe!==undefined||raw.herbs!==undefined
+  const modifiesExtras=c.extras.some(e=>raw[e.id]!==undefined)
   const asksExtraPrice=/сколько стоит|цена|почем|прайс|какие услуги|дополнительные услуги|что можно заказать|есть ли/.test(s)
-  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||intent==='extras')&&!raw.date&&!raw.people&&(asksExtraPrice||(!prev.date&&!modifiesExtras)))return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
+  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||modifiesExtras||intent==='extras')&&!raw.date&&!raw.people&&(asksExtraPrice||(!prev.date&&!modifiesExtras)))return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
   if((/тариф|прайс|цен[аы]|сколько стоит|почем/.test(s)||intent==='price')&&!raw.date&&!raw.people&&!raw.duration){
     return say(rooms.filter(r=>!raw.room||r.id===raw.room).map(r=>r.name+' · '+rub(r.weekday)+'/ч до '+hhmm(c.evening*60)+', затем '+rub(r.eveningRate)+'/ч. В выходные '+rub(r.weekend)+'/ч.').join('\n')+'\nСкажите, на какой день и сколько вас будет, я посчитаю итог.')
   }
