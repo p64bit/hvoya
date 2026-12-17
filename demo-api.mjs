@@ -208,7 +208,17 @@ function savePhotos(map){
 function loadState(){
   try{
     const raw=JSON.parse(localStorage.getItem(KEY)||'null')
-    if(raw&&raw.config&&Array.isArray(raw.entries)){memState=raw;return raw}
+    if(raw&&raw.config&&Array.isArray(raw.entries)){
+      if(Array.isArray(raw.config.rooms)&&Array.isArray(seedConfig?.rooms)){
+        for(const r of raw.config.rooms){
+          if(!Array.isArray(r.gallery)||!r.gallery.length){
+            const def=seedConfig.rooms.find(x=>x.id===r.id)
+            r.gallery=Array.isArray(def?.gallery)&&def.gallery.length?[...def.gallery]:[r.photo]
+          }
+        }
+      }
+      memState=raw;return raw
+    }
   }catch{}
   if(memState&&memState.config&&Array.isArray(memState.entries))return memState
   const st={config:structuredClone(seedConfig),version:1,entries:[]}
