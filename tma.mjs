@@ -2,8 +2,9 @@
 let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
 let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false
 const THEME_KEY='hvoya-theme:v1'
-const themeListeners=new Set(), homeAddedListeners=new Set()
+const themeListeners=new Set(), homeAddedListeners=new Set(), sdkReadyListeners=new Set()
 export function onHomeScreenAdded(fn){if(typeof fn==='function')homeAddedListeners.add(fn);return ()=>homeAddedListeners.delete(fn)}
+export function onSdkReady(fn){if(typeof fn==='function'){sdkReadyListeners.add(fn);if(tgRef)try{fn(tgRef)}catch{}}return ()=>sdkReadyListeners.delete(fn)}
 export function onThemeChange(fn){if(typeof fn==='function')themeListeners.add(fn);return ()=>themeListeners.delete(fn)}
 const TG_SDK_URL='https://telegram.org/js/telegram-web-app.js'
 
@@ -86,6 +87,7 @@ function bindSdk(tg){
     if(backVisible)tg.BackButton?.show?.()
     if(lastMainOpts)syncMainButton(lastMainOpts)
   }catch{}
+  for(const fn of sdkReadyListeners){try{fn(tg)}catch{}}
 }
 
 function loadSdkAsync(){

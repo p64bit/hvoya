@@ -2,7 +2,7 @@ import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural,DAY} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
-import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl,tmaPlatform,canAddToHomeScreen,addToHomeScreen,checkHomeScreenStatus,onHomeScreenAdded} from './tma.mjs'
+import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl,tmaPlatform,canAddToHomeScreen,addToHomeScreen,checkHomeScreenStatus,onHomeScreenAdded,onSdkReady} from './tma.mjs'
 
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
@@ -527,7 +527,8 @@ function mountShell(){
   const c=data.config
   activeMediaKey=''
   mounted=true
-  app.innerHTML=`<header class="appBar">
+  app.innerHTML=`<div class="homeHintBar" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
+  <header class="appBar">
     <div class="wrap appBarIn">
       <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)} · ${esc(c.address.split(',')[0])}</span></div>
       <div class="inline topBtns">
@@ -539,7 +540,6 @@ function mountShell(){
       </div>
     </div>
   </header>
-  <div class="homeHint" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
 
   <main class="wrap bookShell" id="baths">
     <section class="roomPane">
@@ -1052,7 +1052,7 @@ function showMenu(){
 }
 
 const HOME_HINT_KEY='hvoya-home-hint:v1'
-let homeHintClosed=false, homeHintBound=false
+let homeHintClosed=false
 function isHomeHintDismissed(){
   if(homeHintClosed)return true
   try{return localStorage.getItem(HOME_HINT_KEY)==='1'||localStorage.getItem('hvoya-home-added:v1')==='1'}catch{return false}
@@ -1066,13 +1066,14 @@ function hideHomeHint(persist=true){
   if(el){el.hidden=true;el.classList.remove('isVisible')}
 }
 onHomeScreenAdded(()=>hideHomeHint(true))
+onSdkReady(()=>{if(mounted)maybeShowHomeHint(true)})
 
-async function maybeShowHomeHint(){
+async function maybeShowHomeHint(immediate=false){
   if(!isTma()||isHomeHintDismissed())return
   const plat=tmaPlatform()
   if(plat!=='ios'&&plat!=='android'&&!matchMedia('(max-width:860px)').matches)return
   const status=await checkHomeScreenStatus()
-  if(status==='added'||isHomeHintDismissed())return
+  if(status==='added'||isHomeHintDismissed()){hideHomeHint(status==='added');return}
   const el=$('#homeHint')
   if(!el)return
   const isIos=plat==='ios'
@@ -1081,25 +1082,22 @@ async function maybeShowHomeHint(){
   const sub=isIos
     ?(nativeAdd?'Нажмите сюда или ••• → Поделиться → На экран «Домой»':'Нажмите ••• → Поделиться → На экран «Домой»')
     :(nativeAdd?'Нажмите сюда или ••• → На главный экран':'Нажмите ••• → Добавить на главный экран')
-  el.innerHTML=`<button type="button" class="homeHintBody" data-act="homeHintTap">
-      <span class="homeHintIc">${i('download',15)}</span>
-      <span class="homeHintTxt"><b>${title}</b><small>${sub}</small></span>
-    </button>
-    <button type="button" class="homeHintClose" data-act="dismissHomeHint" aria-label="Скрыть подсказку" title="Скрыть">${i('close',13)}</button>`
-  if(!homeHintBound){
-    homeHintBound=true
-    window.addEventListener('scroll',()=>{
-      const box=$('#homeHint')
-      if(box&&!box.hidden)box.classList.toggle('isHiddenScroll',window.scrollY>36)
-    },{passive:true})
-  }
-  setTimeout(()=>{
+  el.innerHTML=`<div class="wrap homeHintIn">
+      <button type="button" class="homeHintBody" data-act="homeHintTap">
+        <span class="homeHintIc">${i('download',14)}</span>
+        <span class="homeHintTxt"><b>${title}</b><small>${sub}</small></span>
+        <span class="homeHintUp" aria-hidden="true">${i('send',13)}</span>
+      </button>
+      <button type="button" class="homeHintClose" data-act="dismissHomeHint" aria-label="Скрыть подсказку" title="Скрыть">${i('close',13)}</button>
+    </div>`
+  const reveal=()=>{
     const box=$('#homeHint')
-    if(!box||isHomeHintDismissed()||dlg.open)return
+    if(!box||isHomeHintDismissed())return
     box.hidden=false
-    box.classList.toggle('isHiddenScroll',window.scrollY>36)
     requestAnimationFrame(()=>box.classList.add('isVisible'))
-  },420)
+  }
+  if(immediate||!el.hidden)reveal()
+  else setTimeout(reveal,280)
 }
 
 async function installApp(){
