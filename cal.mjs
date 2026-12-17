@@ -30,7 +30,8 @@ if(!parsed){
 }else{
   const {config:c,items,demo}=parsed
   const ics=buildIcsMulti(c,items,demo)
-  const dataIcs='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics)
+  const isStaticDemo=location.hostname.endsWith('.github.io')||Boolean(globalThis.__HVOYA_API__)
+  const iosCalHref=isStaticDemo?('data:text/calendar;charset=utf-8,'+encodeURIComponent(ics)):(urlOf('api/cal.ics')+'?d='+encodeURIComponent(token))
   const multi=items.length>1
   const first=items[0]
   const totalSum=items.reduce((s,x)=>s+x.total,0)
@@ -44,7 +45,7 @@ if(!parsed){
   let actionsHtml=''
   if(isIos){
     actionsHtml=`
-      <a class="solid wide" id="primaryCalBtn" href="${dataIcs}" download="hvoya-${esc(first.id)}.ics">${i('calendar',18)} Открыть в Календаре iPhone</a>
+      <a class="solid wide" id="primaryCalBtn" href="${iosCalHref}" download="hvoya-${esc(first.id)}.ics">${i('calendar',18)} Открыть в Календаре iPhone</a>
       <a class="outline wide" href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">${i('ext',16)} Google Календарь</a>`
   }else if(isAndroid){
     const sessionBtns=multi
@@ -77,7 +78,7 @@ if(!parsed){
 
   if(!new URLSearchParams(location.search).has('noauto')){
     if(isIos){
-      setTimeout(()=>{try{location.href=dataIcs}catch{}},180)
+      setTimeout(()=>{try{location.href=iosCalHref}catch{}},180)
     }else if(isAndroid&&!multi){
       setTimeout(()=>{try{location.href=androidUrl}catch{}},180)
     }

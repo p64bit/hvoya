@@ -19,7 +19,12 @@ const ctx={
   pick:openPicker,
   openPicker,
   goTo,
-  tour:()=>import('./tour.mjs').then(m=>m.openTour(ctx,book))
+  tour:()=>import('./tour.mjs').then(m=>m.openTour(ctx,book)),
+  focusSchedule:roomId=>{
+    close()
+    if(roomId&&sel.room!==roomId){sel.room=roomId;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true)}
+    document.getElementById('schedBody')?.closest('.paneBlock')?.scrollIntoView({behavior:'smooth',block:'start'})
+  }
 }
 const book=createBooking(ctx)
 let chatInst=null
@@ -1078,10 +1083,8 @@ async function maybeShowHomeHint(immediate=false){
   if(!el)return
   const isIos=plat==='ios'
   const nativeAdd=canAddToHomeScreen()
-  const title=isIos?'На экран «Домой»':'Сохранить на экран'
-  const sub=isIos
-    ?(nativeAdd?'Нажмите сюда или ••• → Поделиться → На экран «Домой»':'Нажмите ••• → Поделиться → На экран «Домой»')
-    :(nativeAdd?'Нажмите сюда или ••• → На главный экран':'Нажмите ••• → Добавить на главный экран')
+  const title=isIos?(nativeAdd?'На экран «Домой» · 1 тап':'На экран «Домой»'):(nativeAdd?'Сохранить на экран · 1 тап':'Сохранить на экран')
+  const sub=isIos?'••• → Поделиться → На экран «Домой»':'••• → Добавить на главный экран'
   el.innerHTML=`<div class="wrap homeHintIn">
       <button type="button" class="homeHintBody" data-act="homeHintTap">
         <span class="homeHintIc">${i('download',14)}</span>

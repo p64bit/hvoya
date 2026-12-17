@@ -352,7 +352,7 @@ function addVisit(id=scope,start,change=null){
       const hotEl=inp('extra-hot')
       if(hotEl){hotEl.disabled=!r.allowsHot;if(!r.allowsHot)hotEl.checked=false}
     }
-    const ex=change?.extras||Object.fromEntries(c.extras.map(e=>{const el=inp('extra-'+e.id);return [e.id,e.max===1?Number(el.checked):+el.value]}))
+    const ex=change?.extras||Object.fromEntries(c.extras.map(e=>{const el=inp('extra-'+e.id);return [e.id,!el?0:e.max===1?Number(el.checked):Math.max(0,Math.min(e.max,Math.round(+el.value||0)))]}))
     rec={room:r.id,date,people:change?.people||+inp('people').value,duration:change?.duration||+inp('duration').value,extras:ex,promo:change?.promo&&activePromo(c,change.promo)?change.promo:''}
     let list=[],warning=''
     try{list=slots(c,busy,rec,data.now,{staff:true})}catch(e){warning=e.message}

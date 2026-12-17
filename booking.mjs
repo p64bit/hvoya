@@ -681,7 +681,7 @@ export function createBooking(ctx){
       return details(q.room)
     }
     if(act==='detailPhoto')return details(room,+(btn.dataset.idx||0))
-    if(act==='inDetail')return start(room,{},'details')
+    if(act==='inDetail')return ctx.focusSchedule?ctx.focusSchedule(room):start(room,{},'details')
     if(act==='extra'||act==='step'){
       const old=q.extras[id]||0
       q.extras[id]=act==='extra'?1-old:old+Number(step)
