@@ -1,4 +1,4 @@
-import {choices,dayOf,dateOf,plusDay,weekDay,integer,rub,hours,guests,roomOf,hhmm,dateLabel,ensure,maxParty} from './domain.mjs'
+import {choices,dayOf,dateOf,plusDay,weekDay,integer,rub,hours,guests,roomOf,hhmm,dateLabel,ensure,maxParty,normalizeLoyalty,normalizeAssistant} from './domain.mjs'
 import {norm,predict} from './intent.mjs'
 const dayNames=['понед','вторн','сред','четверг','пятн','субб','воскрес']
 const months=['январ','феврал','марта','апрел','мая','июн','июл','август','сентябр','октябр','ноябр','декабр']
@@ -125,6 +125,43 @@ async function enrich(text,c,now,ai){
     return result
   }catch{return {}}
 }
+
+function stemWord(w){
+  return w.length>=6?w.slice(0,-2):w.length>=4?w.slice(0,-1):w
+}
+function matchCustomBlock(s,blocks){
+  if(!Array.isArray(blocks)||!blocks.length)return null
+  const words=s.split(/\s+/).filter(Boolean)
+  const wordStems=words.map(stemWord)
+  let best=null
+  for(const blk of blocks){
+    if(!blk||blk.enabled===false||!Array.isArray(blk.triggers)||!blk.reply)continue
+    let score=0, hitTrigger=''
+    for(const rawTrig of blk.triggers){
+      const t=norm(rawTrig)
+      if(!t||t.length<2)continue
+      let tScore=0
+      if(t.includes(' ')){
+        if(s.includes(t))tScore=7
+        else{
+          const tw=t.split(/\s+/).filter(w=>w.length>=2)
+          if(tw.length&&tw.every(w=>wordStems.some(ws=>ws.startsWith(stemWord(w))||stemWord(w).startsWith(ws)&&ws.length>=3)))tScore=5.5
+        }
+      }else{
+        const ts=stemWord(t)
+        if(words.includes(t))tScore=6
+        else if(ts.length>=3&&words.some(w=>w.startsWith(ts)))tScore=4.5
+        else if(t.length>=4&&s.includes(ts))tScore=3.6
+      }
+      if(tScore>score){score=tScore;hitTrigger=rawTrig}
+    }
+    if(score>=3.5&&(!best||score>best.score)){
+      best={block:blk,score,trigger:hitTrigger}
+    }
+  }
+  return best
+}
+
 export async function answer(data,request,ai){
   const {config:c,now,busy}=data
   ensure(typeof request.text==='string'&&request.text.trim().length>0&&request.text.length<=500,'Напишите вопрос длиной до 500 знаков')
@@ -133,23 +170,52 @@ export async function answer(data,request,ai){
   const intent=predict(s)
   const raw=parse(s,c,today)
   const rooms=c.rooms.filter(r=>r.enabled)
-  if(/отмен|перене|перенос|мои брони|мою запись/.test(s)||intent==='manage')return say('Свои записи с этого устройства вы увидите в разделе «Мои брони». Для переноса или отмены свяжитесь с администратором.'+(c.phone?' '+c.phone:''),{action:'mine'})
-  if(/адрес|находит|проех|добра|карте|телефон|позвон|контакт/.test(s)||intent==='place')return say([c.address,c.phone,c.locationNote].filter(Boolean).join('\n'),{action:'contacts'})
-  if(/включен|что входит|взять с собой|полотен|тапоч/.test(s)||intent==='included')return say(c.about)
-  if(/предоплат|оплат|карт|наличн/.test(s)&&!raw.date)return say('Оплата проходит при визите по правилам клуба. Приложение сразу показывает точный расчёт с учётом тарифа, доп. гостей и промокода.')
-  if(/уборк|чисто|проветрив/.test(s)&&!raw.date)return say(`После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.`)
-  if((/график|режим|когда работ|закрыв|до скольки|время работы/.test(s)||intent==='rules')&&!raw.date)return say('Часы работы с '+hhmm(c.open*60)+' до '+hhmm(c.close*60)+'. На подготовку нужно '+c.lead+' мин, с чаном '+Math.max(c.lead,c.hotLead)+' мин.'+(c.closedDays.length?' Выходные дни: '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', ')+'.':''))
+  const asstCfg=normalizeAssistant(c.assistant)
+  const hasBookingQuery=Boolean(raw.date||raw.people||raw.duration||raw.after!==undefined||raw.before!==undefined||raw.budget)
+  if(/менеджер|оператор|жив[а-я]* человек|позвать админ|написать админ|связаться с человек|поговорить с админ|нужен человек/.test(s)){
+    return say('Передаю вас менеджеру клуба. Вы можете сразу написать в Telegram или позвонить по кнопкам ниже.',{action:'manager',offerManager:true,matchedSource:'Связь с менеджером'})
+  }
+  const customHit=!hasBookingQuery?matchCustomBlock(s,asstCfg.blocks):null
+  if(customHit&&!/отмен|перене|мои брони|мою запись/.test(s)){
+    const blk=customHit.block
+    const act=blk.action&&blk.action!=='none'?blk.action:undefined
+    return say(blk.reply,{
+      ...(act?{action:act}:{}),
+      ...(act==='manager'||act==='contacts'?{offerManager:true}:{}),
+      matchedBlock:{id:blk.id,category:blk.category,trigger:customHit.trigger},
+      matchedSource:`Блок Lego: «${blk.category}» (фраза «${customHit.trigger}»)`
+    })
+  }
+  if(/отмен|перене|перенос|мои брони|мою запись/.test(s)||intent==='manage')return say('Свои записи с этого устройства вы увидите в разделе «Мои брони». Для переноса или отмены свяжитесь с менеджером.'+(c.phone?' '+c.phone:''),{action:'mine',offerManager:true,matchedSource:'Живая база: Мои брони и отмена'})
+  if(/адрес|находит|проех|добра|карте|телефон|позвон|контакт/.test(s)||intent==='place')return say([c.address,c.phone,c.locationNote].filter(Boolean).join('\n'),{action:'contacts',offerManager:true,matchedSource:'Живая база: Адрес и контакты'})
+  if(/балл|бонус|кэшбэк|кешбэк|лояльност|скидк|промокод/.test(s)&&!hasBookingQuery){
+    const loy=normalizeLoyalty(c.loyalty)
+    const parts=[]
+    if(loy.enabled){
+      parts.push(`Бонусная программа: начисляем ${loy.percent}% с каждого подтверждённого визита (1 балл = 1 ₽), списание до ${loy.maxRedeemPercent}% чека${loy.welcomeBonus?`, приветственный бонус ${loy.welcomeBonus} б.`:''}.`)
+      const conds=[loy.earnOnExtras?'за доп. услуги начисляем':'на доп. услуги не начисляются',loy.earnOnPromo?'с промокодом суммируются':'с промокодом не начисляются',loy.earnOnWeekend?'в выходные действуют':'только в будни']
+      parts.push('Условия: '+conds.join(', ')+(loy.minOrder?`, от ${rub(loy.minOrder)}`:'')+'.')
+    }
+    if(c.promo?.enabled&&c.promo.code)parts.push(`Действует промокод ${c.promo.code} (−${c.promo.percent}%)${c.promo.label?' · '+c.promo.label:''}.`)
+    if(parts.length)return say(parts.join('\n'),{matchedSource:'Живая база: Баллы и промокод'})
+  }
+  if(/включен|что входит|взять с собой|полотен|тапоч/.test(s)||intent==='included')return say(c.about,{matchedSource:'Живая база: Что входит в визит'})
+  if(/предоплат|оплат|карт|наличн/.test(s)&&!raw.date)return say('Оплата проходит при визите по правилам клуба. Приложение сразу показывает точный расчёт с учётом тарифа, доп. гостей, баллов и промокода.',{matchedSource:'Живая база: Оплата'})
+  if(/уборк|чисто|проветрив/.test(s)&&!raw.date)return say(`После каждого визита автоматически закладывается ${c.clean} мин на уборку и проветривание, поэтому пересечений с другими гостями не бывает.`,{matchedSource:'Живая база: Уборка'})
+  if((/график|режим|когда работ|закрыв|до скольки|время работы/.test(s)||intent==='rules')&&!raw.date)return say('Часы работы с '+hhmm(c.open*60)+' до '+hhmm(c.close*60)+'. На подготовку нужно '+c.lead+' мин, с чаном '+Math.max(c.lead,c.hotLead)+' мин.'+(c.closedDays.length?' Выходные дни: '+c.closedDays.map(k=>['пн','вт','ср','чт','пт','сб','вс'][k]).join(', ')+'.':''),{matchedSource:'Живая база: Режим работы'})
   const modifiesExtras=c.extras.some(e=>raw[e.id]!==undefined)
   const asksExtraPrice=/сколько стоит|цена|почем|прайс|какие услуги|дополнительные услуги|что можно заказать|есть ли/.test(s)
-  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||modifiesExtras||intent==='extras')&&!raw.date&&!raw.people&&(asksExtraPrice||(!prev.date&&!modifiesExtras)))return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.')
+  if((/сколько стоит чан|услуги|веник|халат|запарк|цена чана/.test(s)||modifiesExtras||intent==='extras')&&!raw.date&&!raw.people&&(asksExtraPrice||(!prev.date&&!modifiesExtras)))return say(c.extras.map(e=>e.title+' · '+rub(e.price)).join('\n')+'\nОтметьте нужное дополнение при записи.',{matchedSource:'Живая база: Доп. услуги'})
   if((/тариф|прайс|цен[аы]|сколько стоит|почем/.test(s)||intent==='price')&&!raw.date&&!raw.people&&!raw.duration){
-    return say(rooms.filter(r=>!raw.room||r.id===raw.room).map(r=>r.name+' · '+rub(r.weekday)+'/ч до '+hhmm(c.evening*60)+', затем '+rub(r.eveningRate)+'/ч. В выходные '+rub(r.weekend)+'/ч.').join('\n')+'\nСкажите, на какой день и сколько вас будет, я посчитаю итог.')
+    return say(rooms.filter(r=>!raw.room||r.id===raw.room).map(r=>r.name+' · '+rub(r.weekday)+'/ч до '+hhmm(c.evening*60)+', затем '+rub(r.eveningRate)+'/ч. В выходные '+rub(r.weekend)+'/ч.').join('\n')+'\nСкажите, на какой день и сколько вас будет, я посчитаю итог.',{matchedSource:'Живая база: Тарифы бань'})
   }
-  if(/вместимость|сколько человек|сколько вмещ/.test(s))return say(rooms.map(r=>r.name+' · до '+r.capacity+' чел.').join('\n'))
+  if(/вместимость|сколько человек|сколько вмещ/.test(s))return say(rooms.map(r=>r.name+' · до '+r.capacity+' чел.').join('\n'),{matchedSource:'Живая база: Вместимость бань'})
   const sensitive=/@|https?:|телефон|зовут|почт[ау]/i.test(request.text)||request.text.replace(/\D/g,'').length>=10
   const interpreted=sensitive?{}:await enrich(s,c,now,ai)
   const q={...interpreted,...raw}
-  if(!Object.keys(q).length&&intent!=='slots'&&!/свобод|запис|заброни|попар|еще вариант|позже|пораньше|подешевле|недорог|дешев|купел|самая больш|больш[а-я]* баня|побольше/.test(s))return say('Помогу найти свободное время и посчитать стоимость. Например, «Завтра после 18 на четверых с чаном».')
+  if(!Object.keys(q).length&&intent!=='slots'&&!/свобод|запис|заброни|попар|еще вариант|позже|пораньше|подешевле|недорог|дешев|купел|самая больш|больш[а-я]* баня|побольше/.test(s)){
+    return say('Помогу найти свободное время и посчитать стоимость, например «Завтра после 18 на четверых с чаном». Если у вас нестандартный вопрос · напишите или позвоните менеджеру ниже.',{offerManager:true,matchedSource:'Уточнение / перевод на менеджера'})
+  }
   if(q.invalid)return say('Не понял время. Напишите его в формате 18:30.')
   if(q.invalidDuration||q.duration!==undefined&&!integer(q.duration,1,24))return say('Укажите длительность целым числом от 1 до 24 часов. Начать можно в целый час или в половину.')
   const query={date:today,people:2,after:0,before:1440}
@@ -188,11 +254,11 @@ export async function answer(data,request,ai){
     if(query.budget&&choices(c,busy,{...query,budget:undefined,extras},now).length)return say('Нет свободных вариантов до '+rub(query.budget)+' на это время. Попробуйте другую дату или измените бюджет.',{query})
     const minDur=Math.min(...rooms.filter(r=>(!query.room||r.id===query.room)&&(!query.hot||r.allowsHot)&&r.capacity>=query.people).map(r=>(weekDay(query.date)>4||c.specialDays.includes(query.date))?r.weekMin:r.min))
     if(Number.isFinite(minDur)&&query.duration<minDur)return say('Минимальный сеанс в этот день составляет '+hours(minDur)+'. Посмотреть варианты?',{query:{...query,duration:minDur},retry:'На '+hours(minDur)})
-    return say(reason+' Попробуйте другую дату или измените условия.',{query})
+    return say(reason+' Попробуйте другую дату, измените условия или свяжитесь с менеджером.',{query,offerManager:true,matchedSource:'Живая база: Нет свободных окон'})
   }
   if(/подешевле|бюджетн|дешев|недорог|эконом|минимальн[а-я]* цен/.test(s))rows.sort((a,b)=>a.total-b.total||a.start-b.start)
   else if(/самая больш|побольше|максимальн[а-я]* вмест|для больш/.test(s))rows.sort((a,b)=>(roomOf(c,b.room)?.capacity||0)-(roomOf(c,a.room)?.capacity||0)||a.start-b.start)
   const picks=[...new Map(rows.slice().reverse().map(v=>[v.room,v])).values()].reverse().sort((a,b)=>rows.indexOf(a)-rows.indexOf(b))
   for(const a of rows)if(picks.length<3&&!picks.includes(a))picks.push(a)
-  return say('Свободно '+dateLabel(query.date)+', '+guests(query.people)+(query.hot?', с чаном':'')+'.'+textExtras+' '+(query.duration?'':'Для каждой бани взял минимальное время. ')+'Выберите сеанс, чтобы проверить детали.',{query,picks:picks.slice(0,3)})
+  return say('Свободно '+dateLabel(query.date)+', '+guests(query.people)+(query.hot?', с чаном':'')+'.'+textExtras+' '+(query.duration?'':'Для каждой бани взял минимальное время. ')+'Выберите сеанс, чтобы проверить детали.',{query,picks:picks.slice(0,3),matchedSource:'Живая база: Подбор свободного времени'})
 }

@@ -1,6 +1,6 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,calcEarnedPoints} from './domain.mjs'
+import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
@@ -19,7 +19,7 @@ setDialogHook(open=>syncBackButton(open))
 const app=$('#app')
 let data
 let current='calendar', selected, today, view='day', month, scope='all', channelScope='all', searchQuery='', active=true, requests=0
-const nav=[['calendar','Расписание'],['prices','Бани и цены'],['options','Настройки'],['photos','Фотографии']]
+const nav=[['calendar','Расписание'],['prices','Бани и цены'],['assistant','Помощник'],['options','Настройки'],['photos','Фотографии']]
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const tabs=(items,value,action)=>items.map(([id,text])=>b(action,esc(text),value===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===value}"`)).join('')
 const option=(v,text,check=false,disabled=false)=>`<option value="${esc(v)}" ${check?'selected':''} ${disabled?'disabled':''}>${esc(text)}</option>`
@@ -75,6 +75,7 @@ function page(){
   document.title=data.config.name+' · Кабинет'
   app.innerHTML=header()+'<section class="wrap board" id="board"></section>'
   if(current==='calendar')calendarPage()
+  else if(current==='assistant')assistantBuilder()
   else if(current==='photos')photos()
   else settings()
 }
@@ -567,6 +568,199 @@ function settings(){
     toast(editPrice?'Изменения сохранены. Старые брони сохранили свои цены.':'Настройки сохранены')
   })
 }
+
+const KB_TEMPLATES={
+  kids:{category:'Дети и семья',triggers:'дети, ребенок, малыш, с детьми, детский, коляска',reply:'С детьми к нам можно и удобно. В каждой бане тёплая комната отдыха, а температуру парной подстроим под семью. Дети до 7 лет посещают баню бесплатно.',action:'slots'},
+  food:{category:'Еда и напитки',triggers:'еда, напитки, собой, алкоголь, шашлык, мангал, поесть',reply:'Свою еду и безалкогольные напитки можно принести с собой без пробкового сбора. Травяной чай и посуда уже входят в стоимость, рядом есть мангальная зона.',action:'none'},
+  parking:{category:'Парковка и заезд',triggers:'парковка, машина, стоянка, авто, шлагбаум',reply:'На территории есть бесплатная закрытая парковка прямо у входа. После подтверждения брони менеджер пришлёт точку заезда.',action:'contacts'},
+  pets:{category:'С животными',triggers:'собака, питомец, животн, кот, кошка, с собакой',reply:'Посещение с небольшими питомцами возможно по предварительному согласованию с менеджером.',action:'manager'},
+  payment:{category:'Предоплата и оплата',triggers:'предоплата, оплата, картой, наличные, перевод, сбп, чек',reply:'Онлайн-оплаты в приложении нет · расчёт проходит на месте картой, по СБП или наличными. Итоговую сумму вы видите заранее.',action:'none'},
+  custom:{category:'Своя тема',triggers:'ключевое слово 1, ключевое слово 2',reply:'',action:'none'}
+}
+function kbBlockHtml(blk,idx){
+  const id=esc(blk.id)
+  const tr=Array.isArray(blk.triggers)?blk.triggers.join(', '):String(blk.triggers||'')
+  const act=blk.action||'none'
+  return `<div class="kbCard" data-kbid="${id}">
+    <div class="kbCardTop">
+      <span class="kbIndex">Блок ${idx+1}</span>
+      <label class="ck kbToggle"><input type="checkbox" name="kb_on_${id}" ${blk.enabled!==false?'checked':''}><span>Включён</span></label>
+      <button type="button" class="outline danger kbDelBtn" data-remove-kb="${id}" aria-label="Удалить блок">${i('close',14)} Убрать</button>
+    </div>
+    <div class="pair">
+      ${field('Тема / категория','kb_cat_'+id,blk.category||'','text','required maxlength="48" placeholder="Например, С детьми"')}
+      ${select('Кнопка под ответом','kb_act_'+id,
+        option('none','Без кнопки',act==='none')+
+        option('slots','Подобрать свободное время',act==='slots')+
+        option('manager','Написать / позвонить менеджеру',act==='manager')+
+        option('contacts','Контакты и карта',act==='contacts')+
+        option('mine','Мои брони',act==='mine'))}
+    </div>
+    <label class="field">Если гость пишет слова <em>через запятую · падежи и окончания понимает сам</em>
+      <input name="kb_trig_${id}" type="text" required maxlength="320" placeholder="дети, ребенок, малыш, коляска" value="${esc(tr)}">
+    </label>
+    <label class="field">Что отвечает помощник
+      <textarea name="kb_reply_${id}" required maxlength="600" rows="2" placeholder="Короткий и понятный ответ для гостя">${esc(blk.reply||'')}</textarea>
+    </label>
+  </div>`
+}
+function assistantBuilder(){
+  const c=data.config
+  const a=normalizeAssistant(c.assistant)
+  const loy=normalizeLoyalty(c.loyalty)
+  const activeRooms=c.rooms.filter(r=>r.enabled)
+  const dbLinks=`<fieldset class="roomEdit kbDbBox">
+    <h2>Что помощник уже знает из вашей базы</h2>
+    <p class="sub">Эти разделы подключены автоматически. Помощник сам сверяется с реальным расписанием, тарифами и настройками клуба.</p>
+    <div class="kbDbGrid">
+      <button type="button" class="kbDbTile" data-act="tab" data-value="prices">
+        <b>Бани и вместимость</b>
+        <span>${activeRooms.length} ${activeRooms.length===1?'баня':activeRooms.length<5?'бани':'бань'} · до ${Math.max(...activeRooms.map(r=>r.capacity),1)} чел.</span>
+      </button>
+      <button type="button" class="kbDbTile" data-act="tab" data-value="calendar">
+        <b>Живое расписание</b>
+        <span>${hhmm(c.open*60)}–${hhmm(c.close*60)} · уборка ${c.clean} мин</span>
+      </button>
+      <button type="button" class="kbDbTile" data-act="tab" data-value="prices">
+        <b>Тарифы и допы</b>
+        <span>${c.extras.length} ${c.extras.length===1?'доп. услуга':c.extras.length<5?'доп. услуги':'доп. услуг'}</span>
+      </button>
+      <button type="button" class="kbDbTile" data-act="tab" data-value="options">
+        <b>Баллы, промо и контакты</b>
+        <span>${loy.enabled?`кэшбэк ${loy.percent}%`:'баллы выкл.'}${c.promo?.enabled&&c.promo.code?` · ${esc(c.promo.code)}`:''}</span>
+      </button>
+    </div>
+  </fieldset>`
+
+  const managerBox=`<fieldset class="roomEdit">
+    <h2>Связь с живым менеджером</h2>
+    <p class="sub">Кнопки «Написать в Telegram» и «Позвонить» закреплены вверху чата помощника и появляются в ответе, если гость задал нестандартный вопрос.</p>
+    <div class="pair">
+      ${field('Telegram менеджера','asst-managerTg',a.managerTelegram,'text','maxlength="64" placeholder="@username или ссылка t.me"')}
+      ${field('Телефон менеджера (если пусто · телефон клуба)','asst-managerPhone',a.managerPhone,'tel','maxlength="30" placeholder="+7 (999) 000-00-00"')}
+    </div>
+  </fieldset>`
+
+  const introBox=`<fieldset class="roomEdit">
+    <h2>Приветствие и быстрые подсказки</h2>
+    <p class="sub">Первое сообщение бота при открытии чата и кнопки-подсказки, по которым гость может нажать без набора текста.</p>
+    ${area('Приветствие помощника','asst-greeting',a.greeting,280)}
+    <label class="field">Быстрые вопросы под чатом <em>по одному в строке, до 6 штук</em>
+      <textarea name="asst-suggestions" maxlength="520" rows="4">${esc(a.suggestions.join('\n'))}</textarea>
+    </label>
+  </fieldset>`
+
+  const blocksBox=`<fieldset class="roomEdit">
+    <div class="row kbHeadRow">
+      <div><h2>Кубики знаний (конструктор Lego)</h2><p class="sub">Добавляйте ответы на частые вопросы гостей. Выберите готовый шаблон или создайте свой блок.</p></div>
+    </div>
+    <div class="kbTplRow" role="group" aria-label="Добавить шаблон блока">
+      <button type="button" class="light kbTplBtn" data-add-kb="kids">+ С детьми</button>
+      <button type="button" class="light kbTplBtn" data-add-kb="food">+ Еда и напитки</button>
+      <button type="button" class="light kbTplBtn" data-add-kb="parking">+ Парковка</button>
+      <button type="button" class="light kbTplBtn" data-add-kb="pets">+ С животными</button>
+      <button type="button" class="light kbTplBtn" data-add-kb="payment">+ Оплата</button>
+      <button type="button" class="outline kbTplBtn" data-add-kb="custom">+ Свой блок</button>
+    </div>
+    <div id="kbBlocksList" class="flow">${a.blocks.map((blk,idx)=>kbBlockHtml(blk,idx)).join('')}</div>
+  </fieldset>`
+
+  const sandboxBox=`<fieldset class="roomEdit kbSandbox">
+    <h2>Проверить помощника прямо сейчас</h2>
+    <p class="sub">Введите любой вопрос гостя · проверка идёт по вашим текущим кубикам ещё до нажатия «Сохранить».</p>
+    <div class="kbTestRow">
+      <input type="text" id="kbTestInput" placeholder="Например: Можно ли приехать с детьми?" maxlength="300">
+      <button type="button" class="solid" id="kbTestRun">Проверить</button>
+    </div>
+    <div id="kbTestOut" class="kbTestOut" hidden></div>
+  </fieldset>`
+
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Настройка помощника</h1></div>
+    <form class="settingsForm" id="assistantForm"><div class="roomEdits">${dbLinks}${managerBox}${blocksBox}${introBox}${sandboxBox}</div>
+    <div class="savePanel"><div><h3>Сохранить помощника</h3>
+      <p class="sub">Обновлённые блоки знаний и кнопки менеджера сразу заработают у гостей в Telegram и на сайте.</p>
+      <p class="error" role="alert"></p><button class="solid wide" type="submit">Сохранить</button>
+    </div></div></form>`
+
+  const form=$('#assistantForm')
+  const kbList=$('#kbBlocksList',form)
+  dirty=false
+  form.oninput=()=>{dirty=true}
+
+  function readAssistantDraft(){
+    const fd=new FormData(form), v=Object.fromEntries(fd)
+    const cards=$$('.kbCard',kbList)
+    const blocks=cards.map(card=>{
+      const id=card.dataset.kbid
+      return {
+        id,
+        category:String(v['kb_cat_'+id]||'').trim(),
+        triggers:String(v['kb_trig_'+id]||'').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean),
+        reply:String(v['kb_reply_'+id]||'').trim(),
+        action:String(v['kb_act_'+id]||'none'),
+        enabled:!!v['kb_on_'+id]
+      }
+    })
+    return normalizeAssistant({
+      greeting:v['asst-greeting'],
+      managerTelegram:v['asst-managerTg'],
+      managerPhone:v['asst-managerPhone'],
+      suggestions:String(v['asst-suggestions']||'').split('\n').map(s=>s.trim()).filter(Boolean),
+      blocks
+    })
+  }
+
+  for(const tplBtn of $$('[data-add-kb]',form)){
+    tplBtn.onclick=()=>{
+      const cur=$$('.kbCard',kbList)
+      if(cur.length>=30)return toast('Максимум 30 блоков знаний')
+      const tpl=KB_TEMPLATES[tplBtn.dataset.addKb]||KB_TEMPLATES.custom
+      const id='kb_'+Math.random().toString(36).slice(2,8)
+      kbList.insertAdjacentHTML('beforeend',kbBlockHtml({id,category:tpl.category,triggers:tpl.triggers,reply:tpl.reply,action:tpl.action,enabled:true},cur.length))
+      dirty=true
+      kbList.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'})
+      kbList.lastElementChild?.querySelector('input[type="text"]')?.focus({preventScroll:true})
+    }
+  }
+  kbList.addEventListener('click',e=>{
+    const rm=e.target.closest('[data-remove-kb]')
+    if(!rm)return
+    rm.closest('.kbCard')?.remove()
+    $$('.kbCard .kbIndex',kbList).forEach((el,k)=>{el.textContent='Блок '+(k+1)})
+    dirty=true
+  })
+
+  const runTest=async()=>{
+    const inpEl=$('#kbTestInput',form), outEl=$('#kbTestOut',form), btnEl=$('#kbTestRun',form)
+    const qText=String(inpEl?.value||'').trim()
+    if(!qText){inpEl?.focus();return}
+    changeLabel(btnEl,'Проверяем…')
+    try{
+      const draftAsst=readAssistantDraft()
+      const res=await api('assistant',{text:qText,reset:true,previewConfig:{assistant:draftAsst}})
+      outEl.hidden=false
+      const srcBadge=res.matchedSource?`<span class="kbSrcBadge">${esc(res.matchedSource)}</span>`:''
+      const picksNote=res.picks?.length?`<p class="dim">Предложено слотов из расписания: ${res.picks.length} (от ${rub(res.picks[0].total)})</p>`:''
+      const mgrNote=(res.offerManager||res.action==='manager')?'<p class="dim">+ Кнопки «Написать менеджеру в Telegram» и «Позвонить»</p>':''
+      outEl.innerHTML=`${srcBadge}<p>${esc(res.text)}</p>${picksNote}${mgrNote}`
+    }catch(err){
+      outEl.hidden=false
+      outEl.innerHTML=`<p class="error">${esc(err.message)}</p>`
+    }finally{changeLabel(btnEl)}
+  }
+  $('#kbTestRun',form).onclick=runTest
+  $('#kbTestInput',form).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runTest()}})
+
+  submitForm(form,'Сохраняем…',async()=>{
+    const draft=structuredClone(c)
+    draft.assistant=readAssistantDraft()
+    await api('owner/settings',{version:data.version,config:draft})
+    dirty=false
+    await refresh()
+    toast('Настройки помощника сохранены')
+  })
+}
+
 function switchTab(name){
   if(name===current)return
   if(dirty){

@@ -59,6 +59,56 @@ export function activePromo(c,code){
   if(!p?.enabled||!norm||!integer(p.percent,1,50))return null
   return norm===normalizePromo(p.code)?{code:normalizePromo(p.code),percent:p.percent,label:p.label||''}:null
 }
+
+export const DEFAULT_ASSISTANT={
+  greeting:'Помогу выбрать баню, найду свободное время и посчитаю стоимость. Когда хотите приехать и сколько вас будет?',
+  managerTelegram:'@hvoya_manager',
+  managerPhone:'',
+  suggestions:['Завтра после 18 на четверых с чаном','Сколько стоит час?','Можно ли с детьми?','Как вас найти?'],
+  blocks:[
+    {id:'kb_kids',category:'Дети и семья',triggers:['дети','ребенок','малыш','с детьми','детский','коляска'],reply:'С детьми к нам можно и удобно. В каждой бане тёплая комната отдыха, а температуру парной подстроим под семью. Дети до 7 лет посещают баню бесплатно.',action:'slots',enabled:true},
+    {id:'kb_food',category:'Еда и напитки',triggers:['еда','напитки','собой','алкоголь','шашлык','мангал','поесть'],reply:'Свою еду и безалкогольные напитки можно принести с собой без пробкового сбора. Травяной чай и посуда уже входят в стоимость, рядом есть мангальная зона.',action:'none',enabled:true},
+    {id:'kb_parking',category:'Парковка и заезд',triggers:['парковка','машина','стоянка','авто','шлагбаум'],reply:'На территории есть бесплатная закрытая парковка прямо у входа. После подтверждения брони менеджер пришлёт точку заезда.',action:'contacts',enabled:true}
+  ]
+}
+export function normalizeAssistant(raw){
+  const s=raw&&typeof raw==='object'?raw:{}
+  const cleanStr=(v,max)=>String(v??'').trim().replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').slice(0,max)
+  const greeting=cleanStr(s.greeting,280)||DEFAULT_ASSISTANT.greeting
+  let managerTelegram=cleanStr(s.managerTelegram,64)
+  if(managerTelegram){
+    const m=managerTelegram.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([a-zA-Z0-9_]{3,32})/i)
+    if(m)managerTelegram='@'+m[1]
+    else if(/^@[a-zA-Z0-9_]{3,32}$/.test(managerTelegram)){}
+    else if(/^[a-zA-Z0-9_]{3,32}$/.test(managerTelegram))managerTelegram='@'+managerTelegram
+    else if(!/^https:\/\/t\.me\/[a-zA-Z0-9_+/?=-]{3,60}$/i.test(managerTelegram))managerTelegram=''
+  }else if(s.managerTelegram===undefined){
+    managerTelegram=DEFAULT_ASSISTANT.managerTelegram
+  }
+  const managerPhone=cleanStr(s.managerPhone,30)
+  const rawSug=Array.isArray(s.suggestions)?s.suggestions:DEFAULT_ASSISTANT.suggestions
+  const suggestions=rawSug.map(v=>cleanStr(v,80)).filter(Boolean).slice(0,6)
+  const allowedActs=new Set(['none','slots','mine','contacts','manager'])
+  const rawBlocks=Array.isArray(s.blocks)?s.blocks:DEFAULT_ASSISTANT.blocks
+  const seen=new Set()
+  const blocks=[]
+  for(let k=0;k<Math.min(rawBlocks.length,30);k++){
+    const b=rawBlocks[k]
+    if(!b||typeof b!=='object')continue
+    const idRaw=cleanStr(b.id,28).replace(/[^a-zA-Z0-9_-]/g,'')||('kb_'+k)
+    const id=seen.has(idRaw)?idRaw+'_'+k:idRaw
+    seen.add(id)
+    const category=cleanStr(b.category,48)||'Частый вопрос'
+    const trList=Array.isArray(b.triggers)?b.triggers:String(b.triggers||'').split(/[,;\n]+/)
+    const triggers=[...new Set(trList.map(v=>cleanStr(v,40)).filter(Boolean))].slice(0,20)
+    const reply=cleanStr(b.reply,600)
+    if(!triggers.length||!reply)continue
+    const action=allowedActs.has(b.action)?b.action:'none'
+    blocks.push({id,category,triggers,reply,action,enabled:b.enabled!==false})
+  }
+  return {greeting,managerTelegram,managerPhone,suggestions:suggestions.length?suggestions:[...DEFAULT_ASSISTANT.suggestions],blocks}
+}
+
 export function normalizeLoyalty(raw){
   const s=raw&&typeof raw==='object'?raw:{}
   const clamp=(v,lo,hi,def)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def}

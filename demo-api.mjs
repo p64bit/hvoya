@@ -1,4 +1,4 @@
-import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo,normalizeLoyalty,calcEarnedPoints} from './domain.mjs'
+import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints} from './domain.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
@@ -181,6 +181,64 @@ const INLINE_VENUE={
     "earnOnExtras": true,
     "earnOnPromo": false,
     "earnOnWeekend": true
+  },
+  "assistant": {
+    "greeting": "Помогу выбрать баню, найду свободное время и посчитаю стоимость. Когда хотите приехать и сколько вас будет?",
+    "managerTelegram": "@hvoya_manager",
+    "managerPhone": "",
+    "suggestions": [
+      "Завтра после 18 на четверых с чаном",
+      "Сколько стоит час?",
+      "Можно ли с детьми?",
+      "Как вас найти?"
+    ],
+    "blocks": [
+      {
+        "id": "kb_kids",
+        "category": "Дети и семья",
+        "triggers": [
+          "дети",
+          "ребенок",
+          "малыш",
+          "с детьми",
+          "детский",
+          "коляска"
+        ],
+        "reply": "С детьми к нам можно и удобно. В каждой бане тёплая комната отдыха, а температуру парной подстроим под семью. Дети до 7 лет посещают баню бесплатно.",
+        "action": "slots",
+        "enabled": true
+      },
+      {
+        "id": "kb_food",
+        "category": "Еда и напитки",
+        "triggers": [
+          "еда",
+          "напитки",
+          "собой",
+          "алкоголь",
+          "шашлык",
+          "мангал",
+          "поесть"
+        ],
+        "reply": "Свою еду и безалкогольные напитки можно принести с собой без пробкового сбора. Травяной чай и посуда уже входят в стоимость, рядом есть мангальная зона.",
+        "action": "none",
+        "enabled": true
+      },
+      {
+        "id": "kb_parking",
+        "category": "Парковка и заезд",
+        "triggers": [
+          "парковка",
+          "машина",
+          "стоянка",
+          "авто",
+          "шлагбаум"
+        ],
+        "reply": "На территории есть бесплатная закрытая парковка прямо у входа. После подтверждения брони менеджер пришлёт точку заезда.",
+        "action": "contacts",
+        "enabled": true
+      }
+    ]
   }
 }
 let seedConfig=null, memState=null, memPhotos={}, memStaff=false
@@ -228,6 +286,7 @@ function loadState(){
         }
       }
       if(!raw.config.loyalty)raw.config.loyalty=normalizeLoyalty(seedConfig?.loyalty)
+      if(!raw.config.assistant)raw.config.assistant=normalizeAssistant(seedConfig?.assistant)
       memState=raw;return raw
     }
   }catch{}
@@ -288,7 +347,7 @@ async function handleApi(route,data){
   if(route==='health')return {app:'hvoya',ok:true}
   if(route==='session')return {staff:isStaff()}
   if(route==='state')return snapshot(false)
-  if(route==='assistant'){const {answer}=await import('./assistant.mjs');return await answer(snapshot(false),data||{})}
+  if(route==='assistant'){const {answer}=await import('./assistant.mjs');const snap=snapshot(false);if(isStaff()&&data?.previewConfig?.assistant)snap.config={...snap.config,assistant:normalizeAssistant(data.previewConfig.assistant)};return await answer(snap,data||{})}
   if(route==='login'){
     const p=String(data?.password||'').trim()
     if(p!==DEMO_PASS&&p!=='demo')fail('Неверный пароль. Для демо введите: '+DEMO_PASS,401)
@@ -405,6 +464,7 @@ async function handleApi(route,data){
       ensure(integer(Number(cfg.promo.percent),1,50),'Скидка по промокоду · от 1 до 50%')
     }
     cfg.loyalty=normalizeLoyalty(cfg.loyalty)
+    if(cfg.assistant)cfg.assistant=normalizeAssistant(cfg.assistant)
     st.config=cfg;st.version+=1;saveState(st);return {ok:true,version:st.version}
   }
   if(route==='owner/photo'){

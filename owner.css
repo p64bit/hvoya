@@ -206,7 +206,9 @@ body{background:var(--linen)}
   .ownerHead .brand{font-size:23px;min-width:0}
   .ownerHead .inline{gap:4px}
   .ownerHead .round{width:35px;height:35px}
-  .ownerHead nav{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .ownerHead nav{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  .ownerHead nav button{grid-column:span 2}
+  .ownerHead nav button:nth-child(1),.ownerHead nav button:nth-child(2){grid-column:span 3}
   .ownerHead nav button{min-height:35px;padding-inline:8px;font-size:13.5px}
   .ownerHead .demo{display:block;margin-right:0;padding:4px 8px;font-size:12px}
   .ownerTitle{flex-wrap:wrap;margin-bottom:18px}
@@ -317,3 +319,43 @@ body{background:var(--linen)}
 [data-theme="dark"] .nextGuest.pendingAlert{background:#241E15;border-color:rgba(201,169,126,.42)}
 .pendDot{color:var(--accent);font-weight:650}
 .loyRulesGrid{display:grid;gap:8px;padding-top:4px}
+
+/* === V16: No-Code Lego Assistant Builder & Live Sandbox === */
+.kbDbGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.kbDbTile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
+  padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--linen);
+  transition:border-color .16s,background .16s;
+}
+.kbDbTile:hover{border-color:var(--accent);background:var(--soft)}
+.kbDbTile b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.kbDbTile span{font-size:12px;color:var(--smoke)}
+[data-theme="dark"] .kbDbTile{background:#0E0F12}
+.kbTplRow{display:flex;flex-wrap:wrap;gap:7px}
+.kbTplBtn{min-height:36px;padding:6px 11px;font-size:13px;border-radius:10px}
+.kbCard{
+  display:grid;gap:10px;padding:14px;border-radius:14px;
+  border:1px solid var(--line);background:var(--linen);
+}
+[data-theme="dark"] .kbCard{background:#0E0F12}
+.kbCardTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kbIndex{font-size:11.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.kbToggle{margin-right:auto}
+.kbDelBtn{min-height:32px;padding:5px 10px;font-size:12.5px;border-radius:9px}
+.kbTestRow{display:flex;gap:8px;align-items:center}
+.kbTestRow input{flex:1}
+.kbTestRow button{min-height:44px;padding:0 16px;white-space:nowrap}
+.kbTestOut{
+  display:grid;gap:6px;padding:12px 14px;border-radius:12px;
+  background:var(--linen);border:1px solid rgba(169,132,86,.4);font-size:14px;line-height:1.45;
+}
+[data-theme="dark"] .kbTestOut{background:#181612;border-color:rgba(201,169,126,.38)}
+.kbSrcBadge{
+  justify-self:start;font-size:11.5px;font-weight:620;padding:3px 9px;border-radius:8px;
+  background:rgba(169,132,86,.16);color:#866032;border:1px solid rgba(169,132,86,.32);
+}
+[data-theme="dark"] .kbSrcBadge{background:#2B2318;color:#E7C48B;border-color:rgba(201,169,126,.34)}
+@media(max-width:600px){
+  .kbDbGrid{grid-template-columns:1fr}
+  .kbTestRow{flex-direction:column;align-items:stretch}
+}

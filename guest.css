@@ -643,3 +643,24 @@ html.menuOpen body{overflow:hidden}
 .loyRedeemBox strong{font-size:13.5px;color:var(--ink)}
 .loyRedeemBox small{font-size:12px;color:var(--smoke)}
 .loyEarnHint b{color:var(--accent)}
+
+/* === V16: Direct Manager Handoff Bar inside Assistant Chat === */
+.chatManagerBar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:8px var(--pad);background:var(--soft);border-bottom:1px solid var(--line);
+  font-size:12.5px;color:var(--smoke);
+}
+[data-theme="dark"] .chatManagerBar{background:#101114}
+.chatMgrBtns,.chatMgrInline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chatMgrInline{margin-top:9px}
+.chatMgrBtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:32px;padding:5px 10px;border-radius:9px;
+  border:1px solid var(--line);background:var(--white);color:var(--ink);
+  font-size:12.5px;font-weight:560;white-space:nowrap;
+  transition:border-color .16s,background .16s,transform .14s;
+}
+.chatMgrBtn:hover{border-color:var(--accent)}
+.chatMgrBtn.primary{background:var(--cta-bg);border-color:var(--cta-bg);color:var(--cta-ink)}
+.chatMgrBtn.primary:hover{opacity:.88}
+[data-theme="dark"] .chatMgrBtn:not(.primary){background:#1C1E22;border-color:rgba(255,255,255,.12)}
