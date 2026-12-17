@@ -1,0 +1,154 @@
+{
+  "name": "Горыныч",
+  "headline": "Круглосуточные бани · Екатеринбург",
+  "logo": "./clubs/gorynych-ekb/logo.webp",
+  "clubPhoto": "./clubs/gorynych-ekb/photo-09.webp",
+  "address": "Свердловская область, Екатеринбург, Окружная улица, 88Б",
+  "phone": "+73432372390",
+  "vk": "https://vk.ru/club236918098",
+  "map": "https://yandex.ru/maps/org/1049634959/",
+  "coords": [
+    56.757281,
+    60.586678
+  ],
+  "about": "Режим работы: ежедневно, круглосуточно. Рейтинг 4.8 на Яндекс Картах (269 оценок).",
+  "locationNote": "Свердловская область, Екатеринбург, Окружная улица, 88Б · рейтинг 4.8 (269 оценок на Яндекс Картах).",
+  "timezone": "Asia/Yekaterinburg",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 0,
+  "close": 24,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/gorynych-ekb/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Горыныч» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 1300,
+      "eveningRate": 1700,
+      "weekend": 2100,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/gorynych-ekb/photo-01.webp",
+        "./clubs/gorynych-ekb/photo-02.webp",
+        "./clubs/gorynych-ekb/photo-03.webp",
+        "./clubs/gorynych-ekb/photo-04.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал",
+      "enabled": true,
+      "photo": "./clubs/gorynych-ekb/photo-05.webp",
+      "tour": false,
+      "description": "Просторный зал «Горыныч» для компании до 8 гостей.",
+      "feature": "До 8 гостей",
+      "features": [
+        "Парная на дровах",
+        "Зона отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 8,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 1700,
+      "eveningRate": 2100,
+      "weekend": 2100,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/gorynych-ekb/photo-05.webp",
+        "./clubs/gorynych-ekb/photo-06.webp",
+        "./clubs/gorynych-ekb/photo-07.webp",
+        "./clubs/gorynych-ekb/photo-08.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Чан / купель",
+      "detail": "Подготовим к началу вашего сеанса.",
+      "price": 3000,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 4.8,
+    "count": 269,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Мария Г.",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Отличный банный комплекс! Брали зал с бассейном \"Водяной\", прекрасно отдохнули компанией из 4 человек. Очень понравилась территория комплекса, и внутренняя зона, всё очень красиво и чисто. Отдельная благодарность администратору Ульяне, очень вежливая"
+      },
+      {
+        "author": "Владислав В.",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Сауна огонь! Отдыхали с ребятами, конечно с бассейном зал хотели, но поздно решили забронировать. Раньше было другое заведение, уровнем хуже. Года 2 назад были, поменялось все так. И персонал тут милый стал, администратор Ульяна милая девушка, заботи"
+      },
+      {
+        "author": "Алексей",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Был сегодня первый раз. Очень впечатлен. Парилка супер, температура близка к аду, веник свежий, пушистый, собран грамотно, уютная обеденная зона, да и вообще там уютно, по домашнему. Персонал вежливый, приветливый, администратор Ульяна (если правильн"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Горыныч». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@banigorynich",
+    "managerPhone": "+73432372390",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}
