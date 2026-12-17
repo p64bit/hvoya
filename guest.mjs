@@ -921,12 +921,14 @@ function syncRoomMedia(r,minD){
     if(slot){
       const prevPosterSrc=$('.roomPoster.isReady',slot)?.getAttribute('src')||''
       const underHtml=prevPosterSrc&&prevPosterSrc!==poster?`<img class="roomPosterPrev" src="${esc(prevPosterSrc)}" alt="" aria-hidden="true">`:''
-      activePosterReady=warmedDone.has(poster)
-      slot.innerHTML=`${underHtml}<img class="roomPoster${activePosterReady?' isReady':''}" src="${poster}" width="960" height="540" fetchpriority="high" decoding="async" alt="${esc(r.name)}">`+(useVid
+      const preDecoded=warmedDone.has(poster)
+      activePosterReady=preDecoded||!underHtml
+      slot.innerHTML=`${underHtml}<img class="roomPoster${(preDecoded||!underHtml)?' isReady':''}" src="${poster}" width="960" height="540" fetchpriority="high" decoding="async" alt="${esc(r.name)}">`+(useVid
         ?`<video class="roomLiveVid" muted loop playsinline preload="none" aria-label="${esc(r.name)}"></video>`
         :'')
       const pImg=$('.roomPoster',slot)
       const rv=$('.roomLiveVid',slot)
+      let readyFired=false
       const startVid=()=>{
         if(!rv||!rv.isConnected||activeMediaKey!==key)return
         const reveal=()=>{rv.classList.add('isReady')}
@@ -937,9 +939,10 @@ function syncRoomMedia(r,minD){
         rv.play().catch(()=>{})
       }
       const onPosterReady=()=>{
-        if(!pImg||!pImg.isConnected||activeMediaKey!==key)return
+        if(readyFired||!pImg||!pImg.isConnected||activeMediaKey!==key)return
+        readyFired=true
         activePosterReady=true
-        warmedDone.add(poster)
+        if(pImg.naturalWidth>0)warmedDone.add(poster)
         pImg.classList.add('isReady')
         const prevEl=$('.roomPosterPrev',slot)
         if(prevEl)setTimeout(()=>prevEl.remove(),260)
@@ -950,7 +953,9 @@ function syncRoomMedia(r,minD){
           onPosterReady()
         }else{
           pImg.addEventListener('load',onPosterReady,{once:true})
-          pImg.addEventListener('error',()=>{activePosterReady=true;pImg.classList.add('isReady')},{once:true})
+          pImg.addEventListener('error',onPosterReady,{once:true})
+          if(typeof pImg.decode==='function')pImg.decode().then(onPosterReady,()=>{})
+          setTimeout(onPosterReady,650)
         }
       }
     }
@@ -1498,12 +1503,12 @@ function warmSiblingPosters(){
   if(cur)for(const sl of roomGallery(cur))queue.push(img(sl))
   for(const rm of enabled)if(rm.id!==cur?.id){const f=roomGallery(rm)[0];if(f)queue.push(img(f))}
   for(const rm of enabled)if(rm.id!==cur?.id){for(const sl of roomGallery(rm).slice(1))queue.push(img(sl))}
-  const step=async idx=>{
+  const runBatch=async idx=>{
     if(idx>=queue.length)return
-    await preloadImg(queue[idx])
-    setTimeout(()=>step(idx+1),60)
+    await Promise.all(queue.slice(idx,idx+3).map(preloadImg))
+    setTimeout(()=>runBatch(idx+3),40)
   }
-  step(0)
+  runBatch(0)
 }
 function checkHashShortcut(){
   if(location.hash==='#mine'&&data){
