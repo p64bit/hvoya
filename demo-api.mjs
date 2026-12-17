@@ -338,7 +338,7 @@ function snapshot(staff=false){
   const st=loadState(), c=st.config, now=localNow(c.timezone,Date.now()), today=dayOf(dateOf(now))
   const from=today-(staff?90:0)*DAY, until=today+(c.horizon+2)*DAY
   const busy=st.entries.filter(e=>!e.cancelled&&e.from<until&&e.to>from).map(e=>({room:e.room,from:e.from,to:e.to})).sort((a,b)=>a.from-b.from)
-  const out={config:c,version:st.version,now,busy,demo:true,ai:false}
+  const out={config:c,version:st.version,now,busy,demo:true,ai:false,tgBot:'hvoya_banya_bot'}
   if(staff)out.entries=st.entries.filter(e=>e.from<until&&e.to>from).sort((a,b)=>a.from-b.from)
   return out
 }
@@ -353,6 +353,11 @@ async function handleApi(route,data){
   if(route==='health')return {app:'hvoya',ok:true}
   if(route==='session')return {staff:isStaff()}
   if(route==='state')return snapshot(false)
+  if(route==='auth/tg/start'){
+    const tok=rndId()+rndId().slice(0,4)
+    return {token:tok,botUsername:'hvoya_banya_bot',botUrl:'https://t.me/hvoya_banya_bot?start=auth_'+tok,mode:'link'}
+  }
+  if(route.startsWith('auth/tg/status'))return {status:'pending'}
   if(route==='assistant'){const {answer}=await import('./assistant.mjs');const snap=snapshot(false);if(isStaff()&&data?.previewConfig?.assistant)snap.config={...snap.config,assistant:normalizeAssistant(data.previewConfig.assistant)};return await answer(snap,data||{})}
   if(route==='login'){
     const p=String(data?.password||'').trim()

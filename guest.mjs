@@ -1,7 +1,7 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural,DAY} from './domain.mjs'
-import {createBooking,loadProfile,receiptCount} from './booking.mjs'
+import {createBooking,loadProfile,receiptCount,consumeTgAuthHash} from './booking.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl,tmaPlatform,canAddToHomeScreen,addToHomeScreen,checkHomeScreenStatus,onHomeScreenAdded,onSdkReady} from './tma.mjs'
 
 const app=$('#app')
@@ -569,8 +569,23 @@ function renderExtrasHTML(r){
   const items=c.extras.filter(e=>e.id!=='hot'||r.allowsHot)
   if(!items.length)return ''
   return items.map(e=>{
-    const on=Boolean(sel.extras[e.id])
-    return b('toggleExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}</em>`,on?'exPill on':'exPill',`data-id="${e.id}" aria-pressed="${on}"`)
+    const cnt=Math.max(0,Math.min(e.max||1,Math.round(Number(sel.extras[e.id])||0)))
+    const isMulti=(e.max||1)>1
+    if(!isMulti){
+      const on=cnt>0
+      return b('toggleExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}</em>`,on?'exPill on':'exPill',`data-id="${e.id}" aria-pressed="${on}"`)
+    }
+    if(cnt===0){
+      return b('stepExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}/шт</em><b class="exAddPlus" aria-hidden="true">+</b>`,'exPill isMulti',`data-id="${e.id}" data-delta="1" aria-label="Добавить ${esc(e.title)}"`)
+    }
+    return `<div class="exQtyPill on" data-exid="${esc(e.id)}">
+      <div class="exQtyInfo"><b>${esc(e.title)}</b><em>${cnt} × ${rub(e.price)} = ${rub(cnt*e.price)}</em></div>
+      <div class="exQtyCtrl">
+        ${iconBtn('stepExtra','minus',`Меньше · ${e.title}`,'exQtyBtn',`data-id="${e.id}" data-delta="-1"`)}
+        <span class="exQtyNum" aria-live="polite">${cnt}</span>
+        ${iconBtn('stepExtra','plus',`Больше · ${e.title}`,'exQtyBtn',`data-id="${e.id}" data-delta="1" ${cnt>=e.max?'disabled':''}`)}
+      </div>
+    </div>`
   }).join('')
 }
 
@@ -1427,6 +1442,17 @@ onAction(async(act,btn,event)=>{
     sel.people=Math.max(1,Math.min(r.capacity,sel.people+Number(delta)))
     return updateUI(false)
   }
+  if(act==='stepExtra'){
+    haptic('light')
+    const ex=data.config.extras.find(e=>e.id===id)
+    if(!ex)return
+    const cur=Math.round(Number(sel.extras[id])||0)
+    const next=Math.max(0,Math.min(ex.max||1,cur+Number(delta||1)))
+    if(next<=0)delete sel.extras[id]
+    else sel.extras[id]=next
+    sel.cleared=false
+    return updateUI(id==='hot')
+  }
   if(act==='toggleExtra'){
     haptic('light')
     const prevDate=sel.date, prevStart=sel.start
@@ -1535,6 +1561,11 @@ function warmSiblingPosters(){
   runBatch(0)
 }
 function checkHashShortcut(){
+  const tgProf=consumeTgAuthHash()
+  if(tgProf){
+    if(data)updateUI(false)
+    toast('Профиль Telegram запомнен: '+tgProf.name)
+  }
   if(location.hash==='#mine'&&data){
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     book.mine()

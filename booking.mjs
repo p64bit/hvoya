@@ -8,8 +8,13 @@ const cacheKey=()=>{
   return h&&h!=='default'?'hvoya-receipts:v1:'+h:'hvoya-receipts:v1'
 }
 const PROFILE_KEY='hvoya-profile:v1'
-let memProfile=null
+const PROFILE_LOGOUT_KEY='hvoya-profile-logout:v1'
+let memProfile=null, memLoggedOut=false
 const memReceiptsMap=new Map()
+function isLoggedOut(){
+  if(memLoggedOut)return true
+  try{return localStorage.getItem(PROFILE_LOGOUT_KEY)==='1'}catch{return false}
+}
 export function loadProfile(){
   const tg=tmaUser()
   let saved=memProfile
@@ -20,17 +25,22 @@ export function loadProfile(){
       name:saved.name||tg.name||'',
       phone:saved.phone||'',
       telegram:saved.telegram||(tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:''),
+      tgId:saved.tgId||tg.id||null,
       verified:Boolean(saved.verified)
     }
   }
-  const hasTg=Boolean(tg.id||tg.username)
-  return {
-    mode:hasTg?'telegram':'phone',
-    name:tg.name||'',
-    phone:'',
-    telegram:tg.username?'@'+tg.username:tg.id?'tg:'+tg.id:'',
-    verified:hasTg
+  const hasTg=Boolean(tg.id||tg.username)&&!isLoggedOut()
+  if(hasTg){
+    return saveProfile({
+      mode:'telegram',
+      name:tg.name||tg.username||'Гость',
+      phone:'',
+      telegram:tg.username?'@'+tg.username:'tg:'+tg.id,
+      tgId:tg.id||null,
+      verified:true
+    })
   }
+  return {mode:'telegram',name:'',phone:'',telegram:'',tgId:null,verified:false}
 }
 export function saveProfile(p){
   const clean={
@@ -38,11 +48,53 @@ export function saveProfile(p){
     name:String(p.name||'').trim().slice(0,64),
     phone:String(p.phone||'').trim().slice(0,30),
     telegram:String(p.telegram||'').trim().slice(0,40),
+    tgId:p.tgId??null,
     verified:Boolean(p.verified)
   }
   memProfile=clean
-  try{localStorage.setItem(PROFILE_KEY,JSON.stringify(clean))}catch{}
+  memLoggedOut=false
+  try{
+    localStorage.setItem(PROFILE_KEY,JSON.stringify(clean))
+    localStorage.removeItem(PROFILE_LOGOUT_KEY)
+  }catch{}
   return clean
+}
+export function logoutProfile(){
+  memProfile=null
+  memLoggedOut=true
+  try{
+    localStorage.removeItem(PROFILE_KEY)
+    localStorage.setItem(PROFILE_LOGOUT_KEY,'1')
+  }catch{}
+}
+export function consumeTgAuthHash(){
+  try{
+    const rawHash=String(globalThis.location?.hash||'')
+    const m=rawHash.match(/[#&]tgauth=([A-Za-z0-9_-]{12,1200})/i)
+    if(!m)return null
+    const b64=m[1].replace(/-/g,'+').replace(/_/g,'/')
+    const pad=b64+'='.repeat((4-b64.length%4)%4)
+    const bin=atob(pad)
+    const bytes=new Uint8Array(bin.length)
+    for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k)
+    const obj=JSON.parse(new TextDecoder().decode(bytes))
+    if(!obj||(!obj.u&&!obj.id))return null
+    if(obj.ts&&Math.abs(Date.now()-Number(obj.ts))>86400000)return null
+    const prev=loadProfile()
+    const saved=saveProfile({
+      mode:'telegram',
+      name:String(obj.n||prev.name||'Гость').trim(),
+      telegram:String(obj.u||(obj.id?'tg:'+obj.id:'')).trim(),
+      tgId:obj.id??null,
+      phone:prev.phone||'',
+      verified:true
+    })
+    try{
+      const cleaned=rawHash.replace(/(?:^#|&)tgauth=[A-Za-z0-9_-]+/i,'').replace(/^&/,'#')
+      history.replaceState(null,'',location.pathname+location.search+(cleaned==='#'?'':cleaned))
+    }catch{}
+    return saved
+  }catch{return null}
 }
 const initial=()=>{
   const p=loadProfile()
@@ -360,12 +412,23 @@ export function createBooking(ctx){
             <button type="button" data-authmode="phone" class="${mode==='phone'?'on':''}" role="tab" aria-selected="${mode==='phone'}">По телефону</button>
           </div>
           ${mode==='telegram'?`
-            <div class="note">${hasTgSession?`<strong>Telegram подключён</strong><br>${esc(tg.name||'Пользователь')} ${tg.username?'(@'+esc(tg.username)+')':tg.id?'(ID '+tg.id+')':''}`:'Укажите имя и ваш @username в Telegram для подтверждения записи и уведомлений.'}</div>
-            <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||tg.name||'')}"></label>
-            <label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgVal)}"></label>
-            <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" value="${esc(prof.phone)}">${canRequestPhone()?b('tgPhoneAuth',i('phone',15)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
-            <p class="error" role="alert"></p>
-            <button type="submit" class="solid wide">Сохранить профиль Telegram</button>
+            <div class="tgAuthCard">
+              ${prof.verified&&prof.mode==='telegram'
+                ?`<div class="tgAuthBadge"><strong>Профиль Telegram запомнен</strong><span>${esc(prof.name)}${prof.telegram?' · '+esc(prof.telegram):''}</span></div>`
+                :`<p class="sub">${hasTgSession?'Нажмите кнопку ниже · профиль из Telegram сохранится и запомнится в 1 касание.':'Нажмите кнопку ниже: откроется бот <b>@'+esc(ctx.data()?.tgBot||'hvoya_banya_bot')+'</b>, нажмите <b>Старт</b> · и вы сразу войдёте в профиль.'}</p>
+                  <button type="button" id="tgBotAuthBtn" class="solid wide tgAuthBtn">${i('send',17)}<span>${hasTgSession?'Войти через Telegram в 1 касание':'Зарегистрироваться через Telegram'}</span></button>
+                  <div id="tgAuthWait" class="tgWaitBox" hidden></div>`}
+            </div>
+            <details class="tgManualFold" ${prof.verified?'open':''}>
+              <summary>${prof.verified?'Редактировать данные профиля':'Или ввести имя и @username вручную'}</summary>
+              <div class="flow" style="margin-top:10px">
+                <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||tg.name||'')}"></label>
+                <label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgVal)}"></label>
+                <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="30" value="${esc(prof.phone)}">${canRequestPhone()?b('tgPhoneAuth',i('phone',15)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>
+                <p class="error" role="alert"></p>
+                <button type="submit" class="outline wide">Сохранить профиль Telegram</button>
+              </div>
+            </details>
           `:`
             <p class="sub">Сохраните имя и номер телефона, чтобы записываться в 1 касание и копить баллы.</p>
             <label class="field">Как вас зовут<input name="name" placeholder="Имя" maxlength="64" required value="${esc(prof.name||'')}"></label>
@@ -386,8 +449,57 @@ export function createBooking(ctx){
         const got=await requestTelegramPhone()
         if(got&&ph){ph.value=formatPhoneLive(got)||got;toast('Номер получен из Telegram')}
       }
+      let tgPollTimer=null
+      const stopTgPoll=()=>{if(tgPollTimer){clearInterval(tgPollTimer);tgPollTimer=null}}
+      dlg.addEventListener('close',stopTgPoll,{once:true})
+      const tgBotBtn=$('#tgBotAuthBtn',f)
+      if(tgBotBtn)tgBotBtn.onclick=async()=>{
+        haptic('light')
+        if(hasTgSession){
+          const saved=saveProfile({
+            mode:'telegram',
+            name:tg.name||tg.username||'Гость',
+            telegram:tg.username?'@'+tg.username:'tg:'+tg.id,
+            tgId:tg.id||null,
+            phone:prof.phone||'',
+            verified:true
+          })
+          haptic('success');close();ctx.refresh?.();toast('Профиль Telegram запомнен: '+saved.name)
+          return
+        }
+        changeLabel(tgBotBtn,'Открываем Telegram…')
+        try{
+          const st=await api('auth/tg/start',{})
+          const botUrl=st.botUrl||('https://t.me/'+(ctx.data()?.tgBot||'hvoya_banya_bot')+'?start=auth_'+st.token)
+          openExternalUrl(botUrl)
+          const waitBox=$('#tgAuthWait',f)
+          if(waitBox){
+            waitBox.hidden=false
+            waitBox.innerHTML=`<strong>Ожидаем нажатия «Старт» в @${esc(st.botUsername||'hvoya_banya_bot')}…</strong><span>После нажатия «Старт» в боте вы вернётесь сюда уже в своём профиле, и он запомнится автоматически.</span><a class="outline wide" href="${esc(botUrl)}" target="_blank" rel="noopener noreferrer">${i('ext',15)} Открыть бота ещё раз</a>`
+          }
+          if(st.mode==='poll'&&st.token){
+            stopTgPoll()
+            let tries=0
+            tgPollTimer=setInterval(async()=>{
+              if(!dlg.open||++tries>200){stopTgPoll();return}
+              try{
+                const res=await api('auth/tg/status?token='+encodeURIComponent(st.token))
+                if(res.status==='ready'&&res.profile){
+                  stopTgPoll()
+                  const saved=saveProfile({...res.profile,phone:prof.phone||res.profile.phone||'',verified:true})
+                  haptic('success');close();ctx.refresh?.();toast('Вы вошли через Telegram: '+saved.name)
+                }else if(res.status==='expired'){
+                  stopTgPoll()
+                }
+              }catch{}
+            },1500)
+          }
+        }catch(err){
+          formError(f,err.message)
+        }finally{if(tgBotBtn.isConnected)changeLabel(tgBotBtn)}
+      }
       const lo=$('#logoutProfile',f)
-      if(lo)lo.onclick=()=>{memProfile=null;try{localStorage.removeItem(PROFILE_KEY)}catch{};close();ctx.refresh?.();toast('Профиль очищен')}
+      if(lo)lo.onclick=()=>{stopTgPoll();logoutProfile();close();ctx.refresh?.();toast('Вы вышли из профиля')}
       if(codeSent){
         const sc=f.elements.namedItem('smsCode')
         if(sc){sc.focus({preventScroll:true});sc.select?.()}
@@ -464,7 +576,7 @@ export function createBooking(ctx){
         </div>
         <label class="field">Как вас зовут<input name="name" autocomplete="given-name" placeholder="Имя" maxlength="64" required value="${esc(draft.name)}"></label>
         ${cm==='telegram'
-          ?`<label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgDisplay)}">${tg.id?`<span class="dim">Привязано к вашему Telegram${tg.username?' (@'+esc(tg.username)+')':''}</span>`:''}</label>
+          ?`${!prof.verified?`<div class="tgCkBanner"><span>Быстрый вход без ручного ввода</span>${b('openTgAuthFromCheckout',i('send',14)+'Войти через Telegram','light')}</div>`:''}<label class="field">Telegram @username<input name="telegram" placeholder="@username" maxlength="40" required value="${esc(tgDisplay)}">${tg.id?`<span class="dim">Привязано к вашему Telegram${tg.username?' (@'+esc(tg.username)+')':''}</span>`:''}</label>
             <label class="field">Телефон <em>По желанию</em><input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>`
           :`<label class="field">Телефон<input name="phone" type="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="30" required value="${esc(draft.phone)}">${canRequestPhone()?b('tgPhone',i('phone',16)+'Подставить номер из Telegram','textLink tgPhoneBtn'):''}</label>`
         }
@@ -785,6 +897,7 @@ export function createBooking(ctx){
     if(act==='toForm'){delete q.blocks;return drawForm()}
     if(act==='formTerms')return terms(true)
     if(act==='backToCheckout')return checkout()
+    if(act==='openTgAuthFromCheckout'){haptic('light');return openAuth('telegram')}
     if(act==='contactMode'&&value){
       haptic('light')
       draft.contactMode=value

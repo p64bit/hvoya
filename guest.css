@@ -714,3 +714,38 @@ html.menuOpen body{overflow:hidden}
 .dateCarousel button.on{border-color:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.16)}
 [data-theme="dark"] .scMeta b,[data-theme="dark"] .deskBookBar strong{color:#F3D9AA}
 .roomRate{color:#F3D9AA}
+
+/* === V22: Multi-Qty Extras & Telegram Bot One-Tap Auth === */
+.exAddPlus{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:rgba(169,132,86,.18);color:var(--accent);font:700 13px/1 Onest,sans-serif;margin-left:2px}
+[data-theme="dark"] .exAddPlus{background:#2B2318;color:#E7C48B}
+.exQtyPill{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex:1 1 240px;padding:7px 10px 7px 12px;min-height:44px;border-radius:12px;
+  border:1px solid var(--accent);background:rgba(169,132,86,.14);color:var(--ink);
+  box-shadow:0 2px 10px rgba(169,132,86,.12);
+}
+[data-theme="dark"] .exQtyPill{background:#241E16;border-color:#C9A97E;color:#F5F5F7}
+.exQtyInfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+.exQtyInfo b{font-size:13.5px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exQtyInfo em{font-style:normal;font-size:11.5px;color:#8A6130;font-weight:600;font-variant-numeric:tabular-nums}
+[data-theme="dark"] .exQtyInfo em{color:#E7C48B}
+.exQtyCtrl{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.exQtyBtn{width:28px;height:28px;border-radius:8px;background:var(--white);border:1px solid var(--line);color:var(--ink)}
+[data-theme="dark"] .exQtyBtn{background:#141518;border-color:rgba(255,255,255,.14);color:#F5F5F7}
+.exQtyNum{min-width:18px;text-align:center;font:650 14px/1 Onest,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+.tgAuthCard{display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:14px;background:var(--linen);border:1px solid rgba(169,132,86,.36)}
+[data-theme="dark"] .tgAuthCard{background:#161512;border-color:rgba(201,169,126,.34)}
+.tgAuthBadge{display:flex;flex-direction:column;gap:2px}
+.tgAuthBadge strong{font-size:14px;color:#16A34A}
+[data-theme="dark"] .tgAuthBadge strong{color:#4ADE80}
+.tgAuthBadge span{font-size:13px;color:var(--ink)}
+.tgAuthBtn{background:#229ED9;color:#FFFFFF}
+.tgAuthBtn:hover{opacity:.92}
+.tgWaitBox{display:flex;flex-direction:column;gap:8px;padding-top:6px;border-top:1px solid var(--line);font-size:13px;color:var(--smoke)}
+.tgWaitBox strong{color:var(--ink);font-size:13.5px}
+.tgManualFold{border-top:1px solid var(--line);padding-top:10px}
+.tgManualFold summary{font-size:13px;font-weight:550;color:var(--smoke);cursor:pointer;list-style:none}
+.tgManualFold summary:hover{color:var(--ink)}
+.tgCkBanner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:11px;background:var(--linen);border:1px solid var(--line);font-size:12.5px;color:var(--smoke)}
+.tgCkBanner button{min-height:34px;padding:5px 11px;font-size:12.5px;border-radius:9px}

@@ -595,3 +595,8 @@ body{background:var(--linen)}
   .ohMat{min-width:calc(44px + var(--cols,3) * 86px)}
   .ohMatHead,.ohMatRow{grid-template-columns:44px repeat(var(--cols,3),minmax(86px,1fr))}
 }
+
+/* === V22: Owner Multi-Quantity Extra Config === */
+.extraQtyCfg{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:4px}
+.extraMaxFld{flex:0 0 150px;transition:opacity .16s}
+.extraMaxFld.isOff{opacity:.42}

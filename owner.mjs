@@ -707,15 +707,21 @@ function settings(){
       ${r.id==='lake'?ck('Включить живые видео-обложки залов','lake-tour',r.tour):''}
     </div></details>
   </fieldset>`
-  const extraRowHtml=(e,idx)=>`<div class="extraPriceRow" data-exid="${esc(e.id)}">
+  const extraRowHtml=(e,idx)=>{
+    const isMulti=(e.max||1)>1
+    return `<div class="extraPriceRow" data-exid="${esc(e.id)}">
       <div class="extraRowTop"><strong>${e.id==='hot'?'Горячий чан (основная услуга)':'Доп. услуга #'+(idx+1)}</strong>${e.id==='hot'?'':`<button type="button" class="textLink danger" data-remove-extra="${esc(e.id)}">Удалить</button>`}</div>
       <div class="extraPrice">
         ${field('Название','ex_title_'+e.id,e.title,'text','required maxlength="40" placeholder="Например, Травяной чай"')}
         ${num('Цена, ₽','ex_price_'+e.id,e.price)}
-        ${e.id==='hot'?`<input type="hidden" name="ex_max_hot" value="1">`:select('Режим','ex_max_'+e.id,[option(1,'За сеанс (вкл/выкл)',e.max===1),option(5,'Поштучно (до 5)',e.max===5),option(10,'Поштучно (до 10)',e.max===10),option(20,'Поштучно (до 20)',e.max===20)].join(''))}
         ${field('Пояснение','ex_detail_'+e.id,e.detail||'','text','maxlength="180" placeholder="Короткое описание для гостя"')}
       </div>
+      ${e.id==='hot'?`<input type="hidden" name="ex_max_hot" value="1">`:`<div class="extraQtyCfg">
+        ${ck('Можно выбирать несколько штук (1, 2, 3…)','ex_multi_'+e.id,isMulti)}
+        <label class="field extraMaxFld ${isMulti?'':'isOff'}">Максимум штук<input name="ex_max_${esc(e.id)}" type="number" min="2" max="20" step="1" inputmode="numeric" value="${isMulti?e.max:5}" ${isMulti?'required':'disabled'}></label>
+      </div>`}
     </div>`
+  }
   const extraCard=`<fieldset class="roomEdit" id="extrasEditor">
     <div class="row"><h2>Дополнения</h2>${b('addExtra',i('plus',16)+'Добавить доп','outline addExtraBtn')}</div>
     <p class="sub">Добавляйте любые доп. услуги (веники, чай, пармейстер, купель) · они сразу появятся у гостей при записи.</p>
@@ -834,6 +840,19 @@ function settings(){
       setDirty(true)
       exList.lastElementChild?.querySelector('input[type="text"]')?.focus()
     }
+    if(exList)exList.addEventListener('change',e=>{
+      const cb=e.target
+      if(cb?.type==='checkbox'&&cb.name?.startsWith('ex_multi_')){
+        const id=cb.name.slice('ex_multi_'.length)
+        const maxInp=exList.querySelector(`input[name="ex_max_${id}"]`)
+        if(maxInp){
+          maxInp.disabled=!cb.checked
+          maxInp.required=cb.checked
+          if(cb.checked&&(!+maxInp.value||+maxInp.value<2))maxInp.value='5'
+          maxInp.closest('.extraMaxFld')?.classList.toggle('isOff',!cb.checked)
+        }
+      }
+    })
     if(exList)exList.addEventListener('click',e=>{
       const rm=e.target.closest('[data-remove-extra]')
       if(!rm)return
@@ -882,7 +901,7 @@ function settings(){
           id,
           title:String(v['ex_title_'+id]||'').trim(),
           price:+v['ex_price_'+id],
-          max:id==='hot'?1:Math.max(1,Math.min(20,+(v['ex_max_'+id]||1))),
+          max:id==='hot'?1:(v['ex_multi_'+id]?Math.max(2,Math.min(20,+(v['ex_max_'+id]||5))):1),
           detail:String(v['ex_detail_'+id]||'').trim()
         }
       })
