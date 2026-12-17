@@ -569,7 +569,7 @@ export function createBooking(ctx){
     show(titleBar('Подтвердите бронь','toForm')+`<form id="userForm" autocomplete="on" novalidate>
       <div class="pad flow">
         ${receiptHtml}
-        ${demo?`<div class="note"><strong>Демонстрационная запись</strong><br>Бронь появится в тестовом расписании. ${b('fake','Заполнить тест','textLink')}</div>`:''}
+        ${demo?`<div class="note"><strong>Демо-заявка</strong><br>Появится в тестовом расписании со статусом «Ожидает звонка». ${b('fake','Заполнить тест','textLink')}</div>`:''}
         <div class="authTabs" role="tablist" aria-label="Способ связи для записи">
           <button type="button" data-act="contactMode" data-value="telegram" class="${cm==='telegram'?'on':''}" role="tab" aria-selected="${cm==='telegram'}">Через Telegram</button>
           <button type="button" data-act="contactMode" data-value="phone" class="${cm==='phone'?'on':''}" role="tab" aria-selected="${cm==='phone'}">По телефону</button>
@@ -594,10 +594,10 @@ export function createBooking(ctx){
         <label class="ck"><input name="consent" type="checkbox" required ${draft.consent?'checked':''}><span>Соглашаюсь на обработку контакта для записи. ${b('formTerms','Условия записи','textLink')}</span></label>
         <p class="error" role="alert"></p>
       </div>
-      <div class="footbar"><button class="solid wide" type="submit">${demo?'Подтвердить в демо':'Забронировать'} · ${rub(bill.total)}</button></div>
+      <div class="footbar"><button class="solid wide" type="submit">Оставить заявку · ${rub(bill.total)}</button></div>
     </form>`,'booking')
     const form=$('#userForm')
-    const submitLabel=(demo?'Подтвердить в демо':'Забронировать')+' · '+rub(bill.total)
+    const submitLabel='Оставить заявку · '+rub(bill.total)
     syncMainButton({text:submitLabel,enabled:true,visible:true,onClick:()=>form.requestSubmit()})
     function save(){
       const fd=new FormData(form)
@@ -725,6 +725,7 @@ export function createBooking(ctx){
         <p class="sub">${saved?'Статус брони всегда виден в разделе «Мои брони» и в «Профиле».':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
         ${!x.cancelled?b('cancelSuccess',i('phone',16)+'Отменить бронь','outline wide danger'):''}
+        ${isPending&&ctx.data().demo?b('sendBotLead',i('send',16)+'Отправить уведомление в бот','light wide'):''}
         ${b('close','Готово','solid wide')}
       </div>`,'booking')
   }
@@ -928,6 +929,18 @@ export function createBooking(ctx){
       })
     }
     if(act==='shareTicket'&&(lastBookings.length||lastBooking))return shareBooking(lastBookings.length?lastBookings:lastBooking)
+    if(act==='sendBotLead'){
+      const it=lastBooking
+      if(!it)return
+      haptic('light')
+      const bot=ctx.data()?.tgBot||'hvoya_banya_bot'
+      const dS=dayOf(it.date), prof=loadProfile()
+      const obj={id:it.id,r:it.roomName,d:dateLabel(it.date),tm:`${hhmm(it.from-dS)}–${hhmm(it.end-dS)}`,p:it.people,t:it.total,n:prof.name||draft.name||'',c:prof.phone||prof.telegram||draft.phone||draft.telegram||''}
+      const bytes=new TextEncoder().encode(JSON.stringify(obj))
+      let bin='';for(const bt of bytes)bin+=String.fromCharCode(bt)
+      const tok=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+      return openExternalUrl('https://t.me/'+bot+'?start=lead_'+tok)
+    }
     if(act==='copyId'&&value){
       haptic('light')
       return copyText(value,'Номер брони скопирован: '+value,'Номер брони: '+value)

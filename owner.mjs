@@ -60,11 +60,52 @@ function login(message=''){
     finally{loginBusy=false;if(btn?.isConnected)changeLabel(btn)}
   }
 }
+function pendingBookings(applyScope=false){
+  if(!data?.entries)return []
+  return data.entries
+    .filter(x=>!x.cancelled&&x.kind==='booking'&&x.status==='pending'&&x.end>data.now&&(!applyScope||(scope==='all'||scope===x.room)))
+    .sort((a,b)=>a.from-b.from)
+}
+function openPendingModal(){
+  const list=pendingBookings(false)
+  if(!list.length){
+    show(titleBar('Новые заявки')+`<div class="pad flow"><div class="emptyDay"><strong>Все заявки подтверждены</strong><p>Новых заявок, ожидающих звонка, сейчас нет.</p>${data.demo?b('demoLead',i('plus',16)+'Создать тестовую заявку','solid'):''}</div></div>`,'smallDialog')
+    return
+  }
+  const rows=list.map(x=>{
+    const dS=dayOf(x.date), col=roomColor(data.config,x.room)
+    const isTg=x.phone&&(String(x.phone).startsWith('@')||String(x.phone).startsWith('tg:'))
+    return `<article class="mDayCard isPending" style="--rc:${col}">
+      <button type="button" class="mDayCardMain" data-act="openEntry" data-id="${x.id}">
+        <div class="mDayCardHead">
+          <i class="gameDot sm" aria-hidden="true"></i>
+          <b>${shortDate(x.date)} · ${hhmm(x.from-dS)}–${hhmm(x.end-dS)}</b>
+          <span class="mDayRoom">${esc(x.roomName)}</span>
+        </div>
+        <div class="mDayCardBody">
+          <strong>${esc(x.name)}</strong>
+          <small>${guests(x.people)} · ${isTg?esc(x.phone):prettyPhone(x.phone)||'без телефона'} · ${rub(x.total)}</small>
+        </div>
+      </button>
+      <div class="mDayCardActs">
+        ${b('quickConfirm',i('check',14)+'Подтвердить','solid mActBtn',`data-id="${x.id}"`)}
+        ${!isTg&&x.phone?`<a class="outline mActBtn" href="tel:${esc(x.phone)}">${i('phone',14)}Позвонить</a>`:''}
+        ${b('openEntry','Детали','light mActBtn',`data-id="${x.id}"`)}
+      </div>
+    </article>`
+  }).join('')
+  show(titleBar(`Нужно позвонить · ${list.length}`)+`<div class="pad flow">
+    <p class="sub">Позвоните гостю и нажмите «Подтвердить» · статус сразу сменится на «Подтверждена», а красный индикатор исчезнет.</p>
+    <div class="flow">${rows}</div>
+  </div>`,'smallDialog')
+}
 function header(){
-  const c=data.config
+  const c=data.config, pCnt=pendingBookings(false).length
+  const navHtml=nav.map(([id,text])=>b('tab',esc(text)+(id==='calendar'&&pCnt?`<em class="navBadge" aria-label="Новых заявок: ${pCnt}">${pCnt>9?'9+':pCnt}</em>`:''),current===id?'on':'',`data-value="${esc(id)}" aria-pressed="${id===current}"`)).join('')
+  const bellBtn=`<button type="button" class="round bellBtn ${pCnt?'hasAlert':''}" data-act="openPending" aria-label="${pCnt?`Новых заявок: ${pCnt} · нужно позвонить`:'Входящие заявки'}" title="${pCnt?`Новых заявок: ${pCnt}`:'Входящие заявки'}">${i('bell',19)}${pCnt?`<em class="bellBadge">${pCnt>9?'9+':pCnt}</em>`:''}</button>`
   return `<header class="ownerHead"><div class="wrap">${brand(c,{act:'ownerHome',label:c.name+' · Кабинет владельца'})}
-    <nav>${tabs(nav,current,'tab')}</nav>
-    <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('logout','lock','Выйти')}</div>
+    <nav>${navHtml}</nav>
+    <div class="inline">${bellBtn}${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('logout','lock','Выйти')}</div>
   </div></header>
   <div class="ownerQuickBar"><div class="wrap ownerQuickIn">
     ${b('copyGuestLink',i('send',15)+'<span>Скопировать ссылку для гостей</span>','quickLinkBtn')}
@@ -92,7 +133,10 @@ async function refresh(silent=false){
     if(selected>plusDay(today,data.config.horizon))selected=today
     if(!prev||prev.version!==data.version||!silent)page()
     else if(JSON.stringify(data.entries)!==JSON.stringify(prev.entries)||data.now!==prev.now){
-      calendarPage()
+      const prevPend=prev.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.status==='pending'&&x.end>prev.now).length
+      const nextPend=pendingBookings(false).length
+      page()
+      if(nextPend>prevPend)toast('Новая заявка! Нужно позвонить и подтвердить')
     }else if($('#sync'))$('#sync').textContent='Обновлено в '+currentTime()
   }catch(e){
     if(e.status===401)return login('Войдите ещё раз')
@@ -496,8 +540,21 @@ function calendarPage(){
   const c=data.config,d=selected
   const sc=summary(d),evts=[...sc.bookings,...sc.blocks]
   const mobile=matchMedia('(max-width:740px)').matches
-  const pendingList=data.entries.filter(x=>!x.cancelled&&x.kind==='booking'&&x.status==='pending'&&x.end>data.now&&(scope==='all'||scope===x.room)).sort((a,b)=>a.from-b.from)
-  const pendingBar=pendingList.length?b('openEntry',`<span class="pendDot">Ждут звонка: ${pendingList.length}</span><strong>${esc(pendingList[0].name)} · ${esc(pendingList[0].roomName)}, ${shortDate(pendingList[0].date)} в ${hhmm(pendingList[0].start)}</strong> ${i('right',17)}`,'nextGuest pendingAlert',`data-id="${pendingList[0].id}"`):''
+  const pendingList=pendingBookings(true)
+  const pFirst=pendingList[0]
+  const pendingBar=pendingList.length?`<div class="pendingBannerOwner" role="status" aria-live="polite">
+    <button type="button" class="pboMain" data-act="openEntry" data-id="${pFirst.id}">
+      <span class="gameDot" aria-hidden="true"></span>
+      <span class="pboText">
+        <b>Нужно позвонить · ${plural(pendingList.length,'новая заявка','новые заявки','новых заявок')}</b>
+        <small>${esc(pFirst.name)} · ${esc(pFirst.roomName)}, ${shortDate(pFirst.date)} в ${hhmm(pFirst.start)} (${rub(pFirst.total)})</small>
+      </span>
+    </button>
+    <div class="pboActs">
+      ${b('quickConfirm',i('check',14)+'Подтвердить','solid pboBtn',`data-id="${pFirst.id}"`)}
+      ${pendingList.length>1?b('openPending',`Все (${pendingList.length})`,'outline pboBtn'):''}
+    </div>
+  </div>`:''
   const next=data.entries.find(x=>!x.cancelled&&x.kind==='booking'&&x.end>data.now&&(scope==='all'||scope===x.room))
   const marker=pendingBar+(next?b('openEntry',`<span>Ближайшая запись</span><strong>${esc(next.roomName)} · ${shortDate(next.date)} в ${hhmm(next.start)}</strong> ${i('right',17)}`,'nextGuest',`data-id="${next.id}"`):'')
   const qStr=searchQuery.trim().toLowerCase(), qDigits=qStr.replace(/\D/g,'')
@@ -515,7 +572,7 @@ function calendarPage(){
       <strong>${x.kind==='booking'?rub(x.total):''}</strong>${i('right',17)}`)).join('')}</div>`
     :`<div class="emptyDay"><strong>Ничего не найдено</strong><p>По запросу «${esc(searchQuery.trim())}» записей нет.</p>${b('clearSearch','Сбросить поиск','outline')}</div>`
   ):''
-  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${globalThis.__HVOYA_API__?b('seedDemo',i('spark',16)+'Заполнить пример','light')+b('resetDemo',i('refresh',16)+'Сбросить демо','outline'):''}${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>Расписание</h1><div>${data.demo?b('demoLead','<i class="gameDot sm" aria-hidden="true"></i>Тестовая заявка','outline demoLeadBtn'):''}${globalThis.__HVOYA_API__?b('seedDemo',i('spark',16)+'Пример','light')+b('resetDemo',i('refresh',16)+'Сброс','outline'):''}${b('exportCsv',i('download',17)+'CSV','outline')}${b('newBlock','Закрыть время','outline')}${b('new',i('plus',18)+'Запись','solid')}</div></div>
   ${kpiStrip(c,d,sc)}
   ${switcher()}
   <div class="filterOwner">${select('Баня','scope',option('all','Все бани',scope==='all')+c.rooms.map(r=>option(r.id,r.name,scope===r.id)).join(''))}
@@ -614,7 +671,7 @@ function viewEntry(id){
     `<h3>${esc(x.roomName)}</h3><p>${stamp(x.date,x.from,x.end)}</p><p>${esc(x.note)}</p>`
   show(titleBar(x.cancelled?'Отменено':isPending?'Заявка · ждёт звонка':isBooking?'Детали брони':'Закрыто для записи')+`<div class="pad flow">
     ${details}
-    ${!x.cancelled?`${isPending?b('confirmEntry',i('check',18)+'Подтвердить бронь','solid'):''}${isBooking?b('move','Перенести запись',isPending?'outline':'solid'):''}${b('cancel',isBooking?'Отменить бронь':'Снова открыть время','outline danger')}`:''}
+    ${!x.cancelled?`${isPending?b('confirmEntry',i('check',18)+'Подтвердить бронь','solid'):''}${isPending&&globalThis.__HVOYA_API__?b('notifyBotEntry',i('send',16)+'Послать уведомление в бота','light',`data-id="${x.id}"`):''}${isBooking?b('move','Перенести запись',isPending?'outline':'solid'):''}${b('cancel',isBooking?'Отменить бронь':'Снова открыть время','outline danger')}`:''}
   </div>`)
 }
 function cancel(){
@@ -1220,6 +1277,30 @@ onAction(async(act,btn)=>{
   }
   if(act==='exportCsv')return exportCsv()
   if(act==='clearSearch'){searchQuery='';return calendarPage()}
+  if(act==='openPending')return openPendingModal()
+  if(act==='notifyBotEntry'&&id){
+    const x=data.entries.find(r=>r.id===id)
+    if(!x)return
+    const dS=dayOf(x.date), bot=data.tgBot||'hvoya_banya_bot'
+    const obj={id:x.id,r:x.roomName,d:dateLabel(x.date),tm:`${hhmm(x.from-dS)}–${hhmm(x.end-dS)}`,p:x.people,t:x.total,n:x.name||'',c:x.phone||x.telegram||''}
+    const bytes=new TextEncoder().encode(JSON.stringify(obj))
+    let bin='';for(const bt of bytes)bin+=String.fromCharCode(bt)
+    const tok=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+    return openExternalUrl('https://t.me/'+bot+'?start=lead_'+tok)
+  }
+  if(act==='demoLead'){
+    if(actionBusy)return
+    actionBusy=true;changeLabel(btn,'Создаём…')
+    try{
+      const created=await api('owner/demo-lead',{date:selected})
+      searchQuery='';scope='all';channelScope='all'
+      if(created?.date)selected=created.date
+      close()
+      await refresh()
+      toast(`Новая заявка: ${created?.name||'Гость'} (${created?.roomName||''}) · нужно позвонить!`)
+    }finally{actionBusy=false;if(btn?.isConnected)changeLabel(btn)}
+    return
+  }
   if(act==='seedDemo'){
     if(actionBusy)return
     actionBusy=true;changeLabel(btn,'Заполняем…')
@@ -1326,6 +1407,7 @@ onAction(async(act,btn)=>{
 })
 setInterval(()=>{if(!document.hidden&&active&&current==='calendar'&&!dlg.open)refresh(true)},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active&&current==='calendar'&&!dlg.open)refresh(true)})
+window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('hvoya-gh-demo:')&&active&&!dlg.open)refresh(true)})
 matchMedia('(max-width:740px)').addEventListener('change',()=>{if(active&&current==='calendar'&&data&&!dlg.open)calendarPage()})
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}})
 accessCheck().catch(errorPage)

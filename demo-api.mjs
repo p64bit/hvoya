@@ -308,7 +308,7 @@ function seedInitialDemoBusy(st){
   const rooms=c.rooms.filter(r=>r.enabled)
   const sample=[
     {date:d0,room:rooms[0]?.id,start:12*60,duration:2,people:4,name:'Алексей М.',phone:'+79162014411',source:'site'},
-    {date:d0,room:rooms[0]?.id,start:19*60,duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant'},
+    {date:d0,room:rooms[0]?.id,start:19*60,duration:3,people:4,name:'Елена К.',phone:'@elena_k',source:'assistant',status:'pending',note:'Позвоните для подтверждения'},
     {date:d1,room:rooms[0]?.id,start:14*60,duration:2,people:4,name:'Сергей В.',phone:'+79163332211',source:'site'},
     {date:d1,room:rooms[0]?.id,start:19*60,duration:3,people:6,name:'Ольга П.',phone:'@olga_relax',source:'assistant'},
     {date:d1,room:rooms[1]?.id,start:14*60,duration:2,people:2,name:'Игорь С.',phone:'+79265551100',source:'phone'},
@@ -324,7 +324,7 @@ function seedInitialDemoBusy(st){
     const busy=st.entries.filter(e=>!e.cancelled).map(e=>({room:e.room,from:e.from,to:e.to}))
     try{
       const rec=verify(c,busy,{room:it.room,date:it.date,start:it.start,people:ppl,duration:dur,extras:{},promo:''},now,{staff:true})
-      st.entries.push({...rec,id:rndId(),clientKey:'demo-seed-'+rndId(),name:it.name,phone:it.phone,note:'',kind:'booking',source:it.source,created:Date.now()-3600000,revision:1,cancelled:false})
+      st.entries.push({...rec,id:rndId(),clientKey:'demo-seed-'+rndId(),name:it.name,phone:it.phone,note:it.note||'',kind:'booking',source:it.source,status:it.status||'confirmed',pointsEarned:it.status==='pending'?0:calcEarnedPoints(c,{...rec,status:'confirmed'}),created:Date.now()-3600000,revision:1,cancelled:false})
     }catch{}
   }
 }
@@ -543,10 +543,10 @@ async function handleApi(route,data){
     const d0=dateOf(now), d1=plusDay(d0,1)
     const rooms=c.rooms.filter(r=>r.enabled)
     const plan=[
-      {date:d0,room:rooms[0]?.id,pref:11*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'site',name:'Елена Смирнова',phone:'+79161112233',note:'Нужен травяной чай'},
+      {date:d0,room:rooms[0]?.id,pref:11*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'site',name:'Елена Смирнова',phone:'+79161112233',note:'Нужен травяной чай',status:'pending'},
       {date:d0,room:rooms[1]?.id||rooms[0]?.id,pref:15*60,duration:2,people:2,extras:{broom:1},promo:'',source:'assistant',name:'Игорь Соколов',phone:'+79264445566',note:'Затопить пожарче'},
       {date:d0,room:rooms[2]?.id||rooms[0]?.id,pref:18*60,duration:3,people:6,extras:rooms[2]?.allowsHot?{hot:1,broom:2}:{broom:2},promo:'',source:'phone',name:'Максим Волков',phone:'+79037778899',note:'Компания друзей'},
-      {date:d1,room:rooms[0]?.id,pref:18*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'assistant',name:'Анна Морозова',phone:'+79172223344',note:'Запарка с эвкалиптом'}
+      {date:d1,room:rooms[0]?.id,pref:18*60,duration:3,people:4,extras:rooms[0]?.allowsHot?{hot:1}:{},promo:c.promo?.enabled?c.promo.code:'',source:'assistant',name:'Анна Морозова',phone:'+79172223344',note:'Запарка с эвкалиптом',status:'pending'}
     ]
     let added=0
     for(const item of plan){
@@ -562,7 +562,7 @@ async function handleApi(route,data){
       const start=avail.reduce((best,t)=>Math.abs(t-item.pref)<Math.abs(best-item.pref)?t:best,avail[0])
       try{
         const rec=verify(c,busy,{room:item.room,date:item.date,start,people:ppl,duration:dur,extras:item.extras,promo:item.promo},now,{staff:true})
-        st.entries.push({...rec,id:rndId(),clientKey:crypto.randomUUID(),name:item.name,phone:item.phone,note:item.note,kind:'booking',source:item.source,created:Date.now(),revision:1,cancelled:false})
+        st.entries.push({...rec,id:rndId(),clientKey:crypto.randomUUID(),name:item.name,phone:item.phone,note:item.note,kind:'booking',source:item.source,status:item.status||'confirmed',pointsEarned:item.status==='pending'?0:calcEarnedPoints(c,{...rec,status:'confirmed'}),created:Date.now(),revision:1,cancelled:false})
         added++
       }catch{}
     }
@@ -578,6 +578,34 @@ async function handleApi(route,data){
     }
     if(added)saveState(st)
     return {ok:true,added}
+  }
+  if(route==='owner/demo-lead'){
+    const d0=dateOf(now), rooms=c.rooms.filter(r=>r.enabled)
+    const sampleGuests=[
+      {name:'Дмитрий Орлов',phone:'+79165550192',telegram:'@orlov_demo',note:'Подготовьте веники и травяной чай'},
+      {name:'Алина Белова',phone:'+79265550148',telegram:'@belova_spa',note:'Будем с детьми, температуру чуть мягче'},
+      {name:'Сергей Громов',phone:'+79035550174',telegram:'@gromov_msk',note:'Нужен горячий чан к началу сеанса'},
+      {name:'Ольга Титова',phone:'+79175550163',telegram:'',note:'Позвоните, пожалуйста, подтвердить'}
+    ]
+    const pickG=sampleGuests[st.entries.length%sampleGuests.length]
+    const wantDate=typeof data?.date==='string'&&data.date>=d0?data.date:d0
+    const dates=[...new Set([wantDate,d0,plusDay(d0,1),plusDay(d0,2),plusDay(d0,3)])]
+    const busy=st.entries.filter(e=>!e.cancelled).map(e=>({room:e.room,from:e.from,to:e.to}))
+    for(const dt of dates){
+      for(const rm of rooms){
+        const dur=minimum(c,rm,dt), ppl=Math.min(4,rm.capacity)
+        const ex=rm.allowsHot?{hot:1,broom:2}:{broom:2}
+        let avail=[], useEx=ex
+        try{avail=slots(c,busy,{room:rm.id,date:dt,people:ppl,duration:dur,extras:ex},now)}catch{}
+        if(!avail.length){useEx={};try{avail=slots(c,busy,{room:rm.id,date:dt,people:ppl,duration:dur,extras:{}},now)}catch{}}
+        if(!avail.length)continue
+        const rec=verify(c,busy,{room:rm.id,date:dt,start:avail[0],people:ppl,duration:dur,extras:useEx,promo:''},now)
+        const entry={...rec,id:rndId(),clientKey:crypto.randomUUID(),name:pickG.name,phone:pickG.phone,telegram:pickG.telegram,note:pickG.note,kind:'booking',source:'site',status:'pending',pointsEarned:0,created:Date.now(),revision:1,cancelled:false}
+        st.entries.push(entry);saveState(st)
+        return entry
+      }
+    }
+    fail('Нет свободных окон в ближайшие дни для тестовой заявки',409)
   }
   if(route==='owner/reset'){
     memState=null;memPhotos={};try{localStorage.removeItem(KEY);localStorage.removeItem(PHOTO_KEY)}catch{}
