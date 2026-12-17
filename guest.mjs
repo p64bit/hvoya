@@ -7,7 +7,7 @@ import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,hap
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
-let activeMediaKey='', lastCarKey='', prevTotal=null
+let activeMediaKey='', lastCarKey='', prevTotal=null, brushMode=false, activePosterReady=true
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
