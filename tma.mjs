@@ -205,6 +205,13 @@ export function toggleTheme(){
 
 let hashBound=false
 export function initTheme(){
+  if(typeof document!=='undefined'){
+    const ua=globalThis.navigator?.userAgent||''
+    const isIosDev=/iPad|iPhone|iPod/i.test(ua)||(globalThis.navigator?.platform==='MacIntel'&&(globalThis.navigator?.maxTouchPoints||0)>1)
+    const isStandalone=Boolean(globalThis.navigator?.standalone||globalThis.matchMedia?.('(display-mode: standalone)')?.matches)
+    document.documentElement.classList.toggle('pwaStandalone',isStandalone)
+    document.documentElement.classList.toggle('iosStandalone',Boolean(isIosDev&&isStandalone))
+  }
   applyTheme(currentTheme(),false)
   if(!hashBound&&typeof window!=='undefined'){
     hashBound=true

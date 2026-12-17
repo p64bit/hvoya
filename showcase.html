@@ -19,7 +19,7 @@
     body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
     .wrap{width:min(1120px,calc(100% - 36px));margin:auto}
     .top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;gap:12px}
-    .tma .top{padding-top:max(20px,var(--tma-top,0px))}
+    .top{padding-top:max(22px,env(safe-area-inset-top,0px),var(--tma-top,0px))}
     .brand{font:400 30px/1 Prata,Georgia,serif;color:var(--ink);display:flex;gap:9px;align-items:center;text-decoration:none}
     .brand img{width:34px;height:34px;border-radius:8px}
     .topTools{display:flex;align-items:center;gap:8px}

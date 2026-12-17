@@ -5,8 +5,10 @@
   --accent:#A98456;--soft:#EFECE6;--line:#E4E1DA;--linen:#F6F5F2;--white:#FFFFFF;--error:#B43C2F;
   --cta-bg:#141518;--cta-ink:#FFFFFF;
   --title:Prata,Georgia,serif;--ease:cubic-bezier(.16,1,.3,1);
-  --shadow:0 12px 48px rgba(12,13,16,.10);--gutter:clamp(16px,5vw,96px);--width:1240px;--pad:22px
+  --shadow:0 12px 48px rgba(12,13,16,.10);--gutter:clamp(16px,5vw,96px);--width:1240px;--pad:22px;
+  --safe-top:max(env(safe-area-inset-top,0px),var(--tma-top,0px))
 }
+html.iosStandalone{--safe-top:max(env(safe-area-inset-top,0px),24px,var(--tma-top,0px))}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:18px}
 body{margin:0;color:var(--ink);background:var(--linen);font:400 15px/1.45 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-wrap:break-word}

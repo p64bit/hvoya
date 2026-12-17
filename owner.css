@@ -9,7 +9,7 @@ body{background:var(--linen)}
 #loginForm .textLink{font-size:14px}
 
 .ownerHead{background:var(--white);border-bottom:1px solid var(--line)}
-.tma .ownerHead{padding-top:var(--tma-top,0px)}
+.ownerHead{padding-top:var(--safe-top,0px)}
 .ownerHead>.wrap{min-height:78px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
 .ownerHead .brand{justify-self:start;color:var(--ink);font-size:28px}
 .ownerHead .brand .ic{width:32px}

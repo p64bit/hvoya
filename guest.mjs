@@ -7,7 +7,7 @@ import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,hap
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
-let activeMediaKey='', lastCarKey='', prevTotal=null, brushMode=false, activePosterReady=true
+let activeMediaKey='', lastCarKey='', lastRoomsKey='', prevTotal=null, brushMode=false, activePosterReady=true
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
@@ -577,6 +577,7 @@ function renderExtrasHTML(r){
 function mountShell(){
   const c=data.config
   activeMediaKey=''
+  lastRoomsKey=''
   mounted=true
   app.innerHTML=`<div class="homeHintBar" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
   <header class="appBar">
@@ -1020,9 +1021,32 @@ function updateUI(autoPickSlot=false){
   if(aSlot)aSlot.innerHTML=b('auth',i('guests',16)+`<span>${esc(authLabel)}</span>`,prof.verified?'authPill verifiedPill':'authPill')
   syncTabBadge()
 
-  // 2. Room switcher tabs + zero-flicker gallery sync
+  // 2. Swipeable Bath Photo Cards carousel (zero-flicker cached DOM + pure horizontal centering)
   const rTabs=$('#roomTabs')
-  if(rTabs)rTabs.innerHTML=rooms.map(rm=>b('pickRoom',`<strong>${esc(rm.name)}</strong><span>до ${rm.capacity} · от ${rub(least(rm))}</span>`,rm.id===r.id?'rTab on':'rTab',`role="tab" aria-selected="${rm.id===r.id}" data-room="${rm.id}"`)).join('')
+  if(rTabs){
+    const rKey=rooms.map(rm=>`${rm.id}|${rm.name}|${rm.capacity}|${least(rm)}|${roomGallery(rm)[0]||rm.photo}`).join(';')+'|'+data.version
+    if(rKey!==lastRoomsKey||!rTabs.children.length){
+      const prevScroll=rTabs.scrollLeft
+      lastRoomsKey=rKey
+      rTabs.innerHTML=rooms.map(rm=>{
+        const cover=img(roomGallery(rm)[0]||rm.photo)
+        const on=rm.id===r.id
+        return b('pickRoom',`<span class="rCardThumb"><img src="${cover}" width="320" height="200" loading="eager" decoding="async" alt=""><i class="rCardDot" aria-hidden="true"></i></span><span class="rCardBody"><strong>${esc(rm.name)}</strong><span class="rCardMeta">до ${rm.capacity} · <em>от ${rub(least(rm))}</em></span></span>`,on?'rTab on':'rTab',`role="tab" aria-selected="${on}" data-room="${rm.id}"`)
+      }).join('')
+      rTabs.scrollLeft=prevScroll
+    }else{
+      for(const el of $$('.rTab',rTabs)){
+        const on=el.dataset.room===r.id
+        el.classList.toggle('on',on)
+        el.setAttribute('aria-selected',String(on))
+      }
+    }
+    const activeCard=$('.rTab.on',rTabs)
+    if(activeCard&&rTabs.scrollWidth>rTabs.clientWidth+2){
+      const targetLeft=Math.max(0,activeCard.offsetLeft-(rTabs.clientWidth-activeCard.offsetWidth)/2)
+      if(Math.abs(rTabs.scrollLeft-targetLeft)>4)rTabs.scrollTo({left:targetLeft,behavior:'smooth'})
+    }
+  }
   syncRoomMedia(r,minD)
 
   // 3. Date carousel · PURE horizontal centering (NEVER scrollIntoView!) + skip rebuild when unchanged -> 0px vertical jump!
