@@ -1,7 +1,7 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
 import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints} from './domain.mjs'
-import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl} from './tma.mjs'
+import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl,setClosingConfirmation} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
 onThemeChange(next=>{
@@ -40,7 +40,7 @@ function login(message=''){
     <p class="error" role="alert">${esc(message)}</p>
     <button class="solid wide" type="submit">Войти ${i('arrow',18)}</button>
     ${globalThis.__HVOYA_API__?`<button class="light wide" type="button" id="demoQuickLogin">Войти в демо-кабинет в 1 клик</button>`:''}
-    <a class="textLink" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
+    <a class="textLink onlyWeb" href="${pageHref()}">Вернуться к гостевой странице</a></form></div>`
   let loginBusy=false
   const quick=$('#demoQuickLogin')
   if(quick)quick.onclick=async()=>{
@@ -62,7 +62,7 @@ function login(message=''){
 }
 function header(){
   const c=data.config
-  return `<header class="ownerHead"><div class="wrap">${brand(c)}
+  return `<header class="ownerHead"><div class="wrap">${brand(c,{act:'ownerHome',label:c.name+' · Кабинет владельца'})}
     <nav>${tabs(nav,current,'tab')}</nav>
     <div class="inline">${data.demo?'<span class="demo">Демо</span>':''}${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}${iconBtn('logout','lock','Выйти')}</div>
   </div></header>
@@ -682,6 +682,7 @@ function addVisit(id=scope,start,change=null){
   })
 }
 let dirty=false
+function setDirty(v){dirty=Boolean(v);setClosingConfirmation(dirty)}
 function settings(){
   const c=data.config,editPrice=current==='prices'
   const photoChoices=[['steam','Парная у озера'],['forest','Сруб в лесу'],['large','Большая с чаном'],['steam-2','Уютная парная'],['hero','Вид на озеро'],['services','Комната отдыха']]
@@ -789,8 +790,8 @@ function settings(){
       <p class="error" role="alert"></p><button class="solid wide" type="submit">Сохранить</button>
     </div></div></form>`
   const form=$('.settingsForm')
-  dirty=false
-  form.oninput=()=>dirty=true
+  setDirty(false)
+  form.oninput=()=>setDirty(true)
   if(editPrice){
     const roomsList=$('#roomsList',form)
     const addRoomBtn=$('[data-act="addRoom"]')
@@ -800,7 +801,7 @@ function settings(){
       const id='room_'+Math.random().toString(36).slice(2,7)
       const fresh={id,name:'Новая баня '+(cur.length+1),enabled:true,photo:'steam',tour:false,description:'Уютная парная на дровах с комнатой отдыха и террасой.',feature:'Русская парная',features:['Русская парная','Комната отдыха','Терраса'],capacity:6,included:4,extraGuest:500,min:2,weekMin:2,weekday:2500,eveningRate:3000,weekend:3500,allowsHot:true,gallery:['steam','services']}
       roomsList.insertAdjacentHTML('beforeend',card(fresh,true))
-      dirty=true
+      setDirty(true)
       const el=roomsList.lastElementChild
       el?.scrollIntoView({behavior:'smooth',block:'start'})
       el?.querySelector(`input[name="${id}-name"]`)?.focus({preventScroll:true})
@@ -821,7 +822,7 @@ function settings(){
       if(!rm)return
       if($$('.roomCardEdit',roomsList).length<=1)return toast('Оставьте хотя бы одну баню')
       rm.closest('.roomCardEdit')?.remove()
-      dirty=true
+      setDirty(true)
     })
     const exList=$('#extrasList',form)
     const addBtn=$('[data-act="addExtra"]',form)
@@ -830,14 +831,14 @@ function settings(){
       if(cur.length>=15)return toast('Максимум 15 доп. услуг')
       const id='ex_'+Math.random().toString(36).slice(2,8)
       exList.insertAdjacentHTML('beforeend',extraRowHtml({id,title:'',price:500,max:1,detail:''},cur.length))
-      dirty=true
+      setDirty(true)
       exList.lastElementChild?.querySelector('input[type="text"]')?.focus()
     }
     if(exList)exList.addEventListener('click',e=>{
       const rm=e.target.closest('[data-remove-extra]')
       if(!rm)return
       rm.closest('.extraPriceRow')?.remove()
-      dirty=true
+      setDirty(true)
     })
   }
   form.oninvalid=e=>{const el=e.target.closest('details');if(el)el.open=true}
@@ -915,7 +916,7 @@ function settings(){
       })
     }
     await api('owner/settings',{version:data.version,config:draft})
-    dirty=false;scope='all'
+    setDirty(false);scope='all'
     await refresh()
     toast(editPrice?'Изменения сохранены. Старые брони сохранили свои цены.':'Настройки сохранены')
   })
@@ -1036,8 +1037,8 @@ function assistantBuilder(){
 
   const form=$('#assistantForm')
   const kbList=$('#kbBlocksList',form)
-  dirty=false
-  form.oninput=()=>{dirty=true}
+  setDirty(false)
+  form.oninput=()=>{setDirty(true)}
 
   function readAssistantDraft(){
     const fd=new FormData(form), v=Object.fromEntries(fd)
@@ -1069,7 +1070,7 @@ function assistantBuilder(){
       const tpl=KB_TEMPLATES[tplBtn.dataset.addKb]||KB_TEMPLATES.custom
       const id='kb_'+Math.random().toString(36).slice(2,8)
       kbList.insertAdjacentHTML('beforeend',kbBlockHtml({id,category:tpl.category,triggers:tpl.triggers,reply:tpl.reply,action:tpl.action,enabled:true},cur.length))
-      dirty=true
+      setDirty(true)
       kbList.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'})
       kbList.lastElementChild?.querySelector('input[type="text"]')?.focus({preventScroll:true})
     }
@@ -1079,7 +1080,7 @@ function assistantBuilder(){
     if(!rm)return
     rm.closest('.kbCard')?.remove()
     $$('.kbCard .kbIndex',kbList).forEach((el,k)=>{el.textContent='Блок '+(k+1)})
-    dirty=true
+    setDirty(true)
   })
 
   const runTest=async()=>{
@@ -1107,7 +1108,7 @@ function assistantBuilder(){
     const draft=structuredClone(c)
     draft.assistant=readAssistantDraft()
     await api('owner/settings',{version:data.version,config:draft})
-    dirty=false
+    setDirty(false)
     await refresh()
     toast('Настройки помощника сохранены')
   })
@@ -1184,10 +1185,15 @@ onAction(async(act,btn)=>{
   if(act==='logout'){
     if(actionBusy)return
     actionBusy=true
-    try{await api('logout',{});dirty=false;return login()}finally{actionBusy=false}
+    try{await api('logout',{});setDirty(false);return login()}finally{actionBusy=false}
+  }
+  if(act==='ownerHome'){
+    if(current!=='calendar')return switchTab('calendar')
+    selected=today;searchQuery='';window.scrollTo({top:0,behavior:'smooth'})
+    return calendarPage()
   }
   if(act==='tab')return switchTab(value)
-  if(act==='discard'){dirty=false;close();return switchTab(value)}
+  if(act==='discard'){setDirty(false);close();return switchTab(value)}
   if(act==='sync'){
     if(actionBusy)return
     actionBusy=true

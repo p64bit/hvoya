@@ -20,7 +20,7 @@ export const $$=(s,el=document)=>[...el.querySelectorAll(s)]
 export function esc(s){return String(s??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 export const button=(act,html,css='',attr='')=>`<button type="button" class="${css}" data-act="${act}" ${attr}>${html}</button>`
 export const iconBtn=(act,name,title,css='',attr='')=>button(act,icon(name,21),'round '+css,`aria-label="${esc(title)}" title="${esc(title)}" ${attr}`)
-export function brand(c){return `<a class="brand" href="${pageHref()}" aria-label="${esc(c.name)} · На главную">${icon('brand',40)}<span>${esc(c.name)}</span></a>`}
+export function brand(c,{act='',href=pageHref(),label=''}={}){const aria=esc(label||`${c.name} · На главную`),inner=`${icon('brand',40)}<span>${esc(c.name)}</span>`;return act?`<button type="button" class="brand" data-act="${esc(act)}" aria-label="${aria}">${inner}</button>`:`<a class="brand" href="${href}" aria-label="${aria}">${inner}</a>`}
 export const money=n=>rub(n)
 export const when=(date,today)=>date===today?'Сегодня':date===plusDay(today,1)?'Завтра':dateLabel(date,{weekday:'short'})
 export const shortDate=d=>dateLabel(d,{day:'numeric',month:'short'}).replace(/\.$/,'')

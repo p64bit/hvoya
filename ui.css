@@ -10,6 +10,7 @@
   --safe-top:max(env(safe-area-inset-top,0px),var(--tma-top,0px))
 }
 html.iosStandalone{--safe-top:max(env(safe-area-inset-top,0px),24px,var(--tma-top,0px))}
+html.tma,html.tma body{overscroll-behavior-y:none}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:18px}
 body{margin:0;color:var(--ink);background:var(--linen);font:400 15px/1.45 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-wrap:break-word}

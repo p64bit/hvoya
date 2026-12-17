@@ -1,6 +1,6 @@
 // Telegram Mini App & Theme integration. Zero render-blocking requests in ordinary browsers.
 let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
-let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false
+let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false,swipeGuardBound=false,closeConfirmWant=false
 const THEME_KEY='hvoya-theme:v1'
 const themeListeners=new Set(), homeAddedListeners=new Set(), sdkReadyListeners=new Set()
 export function onHomeScreenAdded(fn){if(typeof fn==='function')homeAddedListeners.add(fn);return ()=>homeAddedListeners.delete(fn)}
@@ -48,6 +48,82 @@ function detectSdk(){
   return inApp?tg:null
 }
 
+
+function postNativeEvent(eventType,eventData={}){
+  try{
+    if(globalThis.TelegramWebviewProxy?.postEvent){
+      globalThis.TelegramWebviewProxy.postEvent(eventType,JSON.stringify(eventData))
+    }
+  }catch{}
+  try{
+    if(globalThis.external?.notify){
+      globalThis.external.notify(JSON.stringify({eventType,eventData}))
+    }
+  }catch{}
+  try{
+    if(globalThis.parent&&globalThis.parent!==globalThis){
+      globalThis.parent.postMessage(JSON.stringify({eventType,eventData}),'*')
+    }
+  }catch{}
+}
+
+export function lockVerticalSwipes(){
+  const tg=tgRef||detectSdk()
+  try{tg?.disableVerticalSwipes?.()}catch{}
+  postNativeEvent('web_app_setup_swipe_behavior',{allow_vertical_swipe:false})
+}
+
+export function setClosingConfirmation(enabled){
+  closeConfirmWant=Boolean(enabled)
+  if(!active&&!isTelegramEnv())return
+  const tg=tgRef||detectSdk()
+  try{
+    if(closeConfirmWant)tg?.enableClosingConfirmation?.()
+    else tg?.disableClosingConfirmation?.()
+  }catch{}
+  postNativeEvent('web_app_setup_closing_behavior',{need_confirmation:closeConfirmWant})
+}
+
+function findScrollableAncestor(node){
+  let el=node&&node.nodeType===1?node:node?.parentElement
+  while(el&&el!==document.body&&el!==document.documentElement){
+    const cs=getComputedStyle(el)
+    const oy=cs.overflowY
+    if((oy==='auto'||oy==='scroll'||oy==='overlay')&&el.scrollHeight>el.clientHeight+1)return el
+    el=el.parentElement
+  }
+  return null
+}
+
+function installTmaSwipeGuard(){
+  if(swipeGuardBound||typeof document==='undefined')return
+  swipeGuardBound=true
+  let sx=0, sy=0, scroller=null, activeTouch=false
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){activeTouch=false;return}
+    activeTouch=true
+    sx=e.touches[0].clientX
+    sy=e.touches[0].clientY
+    scroller=findScrollableAncestor(e.target)
+  },{passive:true})
+  document.addEventListener('touchmove',e=>{
+    if(!activeTouch||e.touches.length!==1)return
+    const dx=e.touches[0].clientX-sx
+    const dy=e.touches[0].clientY-sy
+    // Block downward pull ONLY when already at the very top (prevents iOS/Telegram sheet collapse!)
+    if(dy>4&&dy>Math.abs(dx)){
+      const winTop=(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)
+      const elTop=scroller?scroller.scrollTop:0
+      if(winTop<=0&&elTop<=0&&e.cancelable){
+        e.preventDefault()
+      }
+    }
+  },{passive:false})
+  const reset=()=>{activeTouch=false;scroller=null}
+  document.addEventListener('touchend',reset,{passive:true})
+  document.addEventListener('touchcancel',reset,{passive:true})
+}
+
 function bindSdk(tg){
   if(!tg)return
   tgRef=tg
@@ -65,9 +141,12 @@ function bindSdk(tg){
   try{
     tg.ready()
     tg.expand()
+    lockVerticalSwipes()
+    if(closeConfirmWant)setClosingConfirmation(true)
     applyTheme(currentTheme(),false)
     syncMetrics()
-    tg.onEvent?.('viewportChanged',syncMetrics)
+    tg.onEvent?.('viewportChanged',()=>{syncMetrics();lockVerticalSwipes()})
+    tg.onEvent?.('activated',()=>lockVerticalSwipes())
     tg.onEvent?.('safeAreaChanged',syncMetrics)
     tg.onEvent?.('contentSafeAreaChanged',syncMetrics)
     if(!themeBound){
@@ -248,6 +327,8 @@ export function initTma({onBack}={}){
   const plat=sdk?.platform||hashCtx?.platform
   if(plat&&plat!=='unknown')root.dataset.tgPlatform=plat
 
+  lockVerticalSwipes()
+  installTmaSwipeGuard()
   if(sdk)bindSdk(sdk)
   else loadSdkAsync()
   return true
