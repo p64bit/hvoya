@@ -2,7 +2,7 @@ import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,
 import {icon as i} from './icons.mjs'
 import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural,DAY} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount} from './booking.mjs'
-import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl} from './tma.mjs'
+import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl,tmaPlatform,canAddToHomeScreen,addToHomeScreen,checkHomeScreenStatus,onHomeScreenAdded} from './tma.mjs'
 
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
@@ -539,6 +539,7 @@ function mountShell(){
       </div>
     </div>
   </header>
+  <div class="homeHint" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
 
   <main class="wrap bookShell" id="baths">
     <section class="roomPane">
@@ -1045,17 +1046,93 @@ function showMenu(){
     ${b('openFullSite','Открыть полную компьютерную версию '+i('ext',16),'fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
     ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
     ${b('terms','Условия записи')}
-    ${b('install','На главный экран '+i('download',16),'onlyWeb')}
+    ${b('install','На главный экран '+i('download',16))}
     <a href="${pageHref('owner')}">Кабинет владельца ${i('lock',16)}</a>
   </div>`,'smallDialog')
 }
 
+const HOME_HINT_KEY='hvoya-home-hint:v1'
+let homeHintClosed=false, homeHintBound=false
+function isHomeHintDismissed(){
+  if(homeHintClosed)return true
+  try{return localStorage.getItem(HOME_HINT_KEY)==='1'||localStorage.getItem('hvoya-home-added:v1')==='1'}catch{return false}
+}
+function hideHomeHint(persist=true){
+  if(persist){
+    homeHintClosed=true
+    try{localStorage.setItem(HOME_HINT_KEY,'1')}catch{}
+  }
+  const el=$('#homeHint')
+  if(el){el.hidden=true;el.classList.remove('isVisible')}
+}
+onHomeScreenAdded(()=>hideHomeHint(true))
+
+async function maybeShowHomeHint(){
+  if(!isTma()||isHomeHintDismissed())return
+  const plat=tmaPlatform()
+  if(plat!=='ios'&&plat!=='android'&&!matchMedia('(max-width:860px)').matches)return
+  const status=await checkHomeScreenStatus()
+  if(status==='added'||isHomeHintDismissed())return
+  const el=$('#homeHint')
+  if(!el)return
+  const isIos=plat==='ios'
+  const nativeAdd=canAddToHomeScreen()
+  const title=isIos?'На экран «Домой»':'Сохранить на экран'
+  const sub=isIos
+    ?(nativeAdd?'Нажмите сюда или ••• → Поделиться → На экран «Домой»':'Нажмите ••• → Поделиться → На экран «Домой»')
+    :(nativeAdd?'Нажмите сюда или ••• → На главный экран':'Нажмите ••• → Добавить на главный экран')
+  el.innerHTML=`<button type="button" class="homeHintBody" data-act="homeHintTap">
+      <span class="homeHintIc">${i('download',15)}</span>
+      <span class="homeHintTxt"><b>${title}</b><small>${sub}</small></span>
+    </button>
+    <button type="button" class="homeHintClose" data-act="dismissHomeHint" aria-label="Скрыть подсказку" title="Скрыть">${i('close',13)}</button>`
+  if(!homeHintBound){
+    homeHintBound=true
+    window.addEventListener('scroll',()=>{
+      const box=$('#homeHint')
+      if(box&&!box.hidden)box.classList.toggle('isHiddenScroll',window.scrollY>36)
+    },{passive:true})
+  }
+  setTimeout(()=>{
+    const box=$('#homeHint')
+    if(!box||isHomeHintDismissed()||dlg.open)return
+    box.hidden=false
+    box.classList.toggle('isHiddenScroll',window.scrollY>36)
+    requestAnimationFrame(()=>box.classList.add('isVisible'))
+  },420)
+}
+
 async function installApp(){
-  if(isTma())return toast('Приложение уже открыто в Telegram')
+  hideHomeHint(true)
+  if(isTma()){
+    if(canAddToHomeScreen()&&addToHomeScreen()){
+      close()
+      toast('Открываем добавление ярлыка на экран…')
+      return
+    }
+    const plat=tmaPlatform()
+    const isIos=plat==='ios'
+    const stepsHtml=isIos
+      ?`<ol class="installSteps">
+          <li>Нажмите <b>•••</b> в правом верхнем углу экрана</li>
+          <li>Выберите <b>«Поделиться»</b> или <b>«Добавить на экран»</b></li>
+          <li>Нажмите <b>«На экран „Домой“»</b> → <b>«Добавить»</b></li>
+        </ol>`
+      :`<ol class="installSteps">
+          <li>Нажмите <b>•••</b> в правом верхнем углу экрана</li>
+          <li>Выберите <b>«Добавить на главный экран»</b></li>
+          <li>Подтвердите добавление иконки «${esc(data.config.name)}»</li>
+        </ol>`
+    show(titleBar('На экран телефона')+`<div class="pad flow">
+      <p>Сохраните «${esc(data.config.name)}» на рабочий стол, чтобы открывать бронирование в 1 касание без поиска бота.</p>
+      <div class="note">${stepsHtml}</div>
+      ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
+    return
+  }
   if(install){install.prompt();await install.userChoice;install=null;return}
   show(titleBar('На главный экран')+`<div class="pad flow">
     <p>Добавьте «${esc(data.config.name)}» на экран телефона, чтобы открывать бронирование как отдельное приложение.</p>
-    <div class="note"><strong>iPhone (Safari):</strong> «Поделиться» -> «На экран Домой».<br><br><strong>Android (Chrome):</strong> меню браузера -> «Установить приложение».</div>
+    <div class="note"><strong>iPhone (Safari):</strong> «Поделиться» → «На экран Домой».<br><br><strong>Android (Chrome):</strong> меню браузера → «Установить приложение».</div>
     ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
 }
 
@@ -1198,6 +1275,8 @@ onAction(async(act,btn,event)=>{
   if(act==='menu')return showMenu()
   if(act==='tabBook'){haptic('light');window.scrollTo({top:0,behavior:'smooth'});return}
   if(act==='install')return installApp()
+  if(act==='dismissHomeHint'){haptic('light');hideHomeHint(true);return}
+  if(act==='homeHintTap'){haptic('light');return installApp()}
   if(act==='toggleMotion'){haptic('light');motionPaused=!motionPaused;return updateUI(false)}
   if(act==='tour'){haptic('light');return ctx.tour()}
   if(act==='chat'){haptic('light');return (await loadChat()).open()}
@@ -1250,4 +1329,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
-load(true).then(()=>{checkHashShortcut();setTimeout(warmSiblingPosters,1200)}).catch(errorPage)
+load(true).then(()=>{checkHashShortcut();maybeShowHomeHint();setTimeout(warmSiblingPosters,1200)}).catch(errorPage)

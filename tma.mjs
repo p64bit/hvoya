@@ -2,7 +2,8 @@
 let initialized=false,active=false,backBound=false,tgRef=null,themeBound=false,mainBound=false,mainHandler=null
 let savedBackCb=null,backVisible=false,lastMainOpts=null,sdkRequested=false
 const THEME_KEY='hvoya-theme:v1'
-const themeListeners=new Set()
+const themeListeners=new Set(), homeAddedListeners=new Set()
+export function onHomeScreenAdded(fn){if(typeof fn==='function')homeAddedListeners.add(fn);return ()=>homeAddedListeners.delete(fn)}
 export function onThemeChange(fn){if(typeof fn==='function')themeListeners.add(fn);return ()=>themeListeners.delete(fn)}
 const TG_SDK_URL='https://telegram.org/js/telegram-web-app.js'
 
@@ -74,6 +75,10 @@ function bindSdk(tg){
         if(!savedTheme()&&(tg.colorScheme==='dark'||tg.colorScheme==='light'))applyTheme(tg.colorScheme,false)
       })
     }
+    tg.onEvent?.('homeScreenAdded',()=>{
+      try{localStorage.setItem('hvoya-home-added:v1','1')}catch{}
+      for(const fn of homeAddedListeners){try{fn()}catch{}}
+    })
     if(savedBackCb&&tg.BackButton&&!backBound){
       backBound=true
       tg.BackButton.onClick(()=>savedBackCb())
@@ -279,4 +284,41 @@ export function openExternalUrl(url){
   const win=globalThis.open?.(href,'_blank','noopener,noreferrer')
   if(!win&&globalThis.location)globalThis.location.href=href
   return true
+}
+
+export function tmaPlatform(){
+  const p=String(detectSdk()?.platform||parseHashCtx()?.platform||'').toLowerCase()
+  if(p&&p!=='unknown')return p
+  const ua=globalThis.navigator?.userAgent||''
+  if(/iPad|iPhone|iPod/i.test(ua)||(globalThis.navigator?.platform==='MacIntel'&&globalThis.navigator?.maxTouchPoints>1))return 'ios'
+  if(/Android/i.test(ua))return 'android'
+  return ''
+}
+
+export function canAddToHomeScreen(){
+  const tg=tgRef||detectSdk()
+  return Boolean(tg&&typeof tg.addToHomeScreen==='function')
+}
+
+export function addToHomeScreen(){
+  const tg=tgRef||detectSdk()
+  if(!tg||typeof tg.addToHomeScreen!=='function')return false
+  try{tg.addToHomeScreen();return true}catch{return false}
+}
+
+export function checkHomeScreenStatus(){
+  try{if(localStorage.getItem('hvoya-home-added:v1')==='1')return Promise.resolve('added')}catch{}
+  const tg=tgRef||detectSdk()
+  if(!tg||typeof tg.checkHomeScreenStatus!=='function')return Promise.resolve('unsupported')
+  return new Promise(resolve=>{
+    let settled=false
+    const done=v=>{if(!settled){settled=true;resolve(v||'unknown')}}
+    try{
+      tg.checkHomeScreenStatus(status=>{
+        if(status==='added'){try{localStorage.setItem('hvoya-home-added:v1','1')}catch{}}
+        done(status||'unknown')
+      })
+      setTimeout(()=>done('unknown'),1200)
+    }catch{done('unknown')}
+  })
 }
