@@ -522,7 +522,6 @@ export function createBooking(ctx){
         <p class="sub">${saved?'Бронь доступна в разделе «Мои брони» в этом браузере.':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
         ${!x.cancelled?b('cancelSuccess',i('phone',16)+'Отменить бронь','outline wide danger'):''}
-        ${ctx.data().demo?`<a class="outline wide" href="${pageHref('owner')}">${i('lock',17)} Открыть в кабинете владельца</a>`:''}
         ${b('close','Готово','solid wide')}
       </div>`,'booking')
   }

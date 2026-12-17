@@ -904,7 +904,7 @@ function syncRoomMedia(r,minD){
           <div class="clubLinks">
             ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
             ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}
-            ${b('copyGuestLink','Скопировать ссылку для гостей','textLink')}<a href="${pageHref('owner')}">Кабинет владельца</a>
+            ${b('copyGuestLink','Скопировать ссылку для гостей','textLink')}
           </div>
         </div>
       </div>`
@@ -1102,7 +1102,7 @@ function renderMenuPanel(){
       </section>
 
       <footer class="smFooter smFade" style="--sm-f:1">
-        <p class="smSecLbl">Клуб и управление</p>
+        <p class="smSecLbl">Клуб и контакты</p>
         <div class="smClubBox">
           <strong>${esc(c.address)}</strong>
           <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
@@ -1111,7 +1111,6 @@ function renderMenuPanel(){
         </div>
         <div class="smBottomLinks">
           <button type="button" class="smQuietLink" data-act="terms">Условия записи</button>
-          <a class="smQuietLink smOwnerLink" href="${pageHref('owner')}">${i('lock',14)}<span>Кабинет владельца</span></a>
         </div>
       </footer>
     </div>`

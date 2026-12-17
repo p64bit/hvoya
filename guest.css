@@ -572,7 +572,7 @@ html.menuOpen body{overflow:hidden}
 .smGroupRow .ic{color:var(--smoke);flex-shrink:0}
 .smGroupRow:hover .ic{color:var(--accent)}
 
-/* Zone 3: Quiet Club & Owner Footer */
+/* Zone 3: Quiet Club & Contacts Footer */
 .smFooter{
   margin-top:auto;padding-top:16px;border-top:1px solid var(--line);
   display:flex;flex-direction:column;gap:10px;
@@ -593,8 +593,6 @@ html.menuOpen body{overflow:hidden}
   font-size:13px;font-weight:520;color:var(--smoke);transition:color .16s;
 }
 .smQuietLink:hover{color:var(--ink)}
-.smOwnerLink{color:var(--ink);font-weight:560}
-.smOwnerLink .ic{color:var(--accent)}
 
 @media(prefers-reduced-motion:reduce){
   .smBackdrop,.smPrelayer,.smPanel,.smNavItem,.smFade{transition:none!important}
