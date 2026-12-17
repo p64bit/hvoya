@@ -1,13 +1,13 @@
 import {$,$$,esc,button as b,iconBtn,brand,api,show,titleBar,dlg,toast,copyText,close,setDialogHook,calendar,addMonth,when,shortDate,errorPage,onAction,prettyPhone,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural,DAY} from './domain.mjs'
+import {dateOf,plusDay,dateLabel,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,weekend,dayOf,plural,DAY,yandexMapLinks} from './domain.mjs'
 import {createBooking,loadProfile,receiptCount,consumeTgAuthHash} from './booking.mjs'
 import {initTma,syncBackButton,hideMainButton,isTma,currentTheme,toggleTheme,haptic,onThemeChange,openExternalUrl,tmaPlatform,canAddToHomeScreen,addToHomeScreen,checkHomeScreenStatus,onHomeScreenAdded,onSdkReady} from './tma.mjs'
 
 const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
-let activeMediaKey='', lastCarKey='', lastRoomsKey='', prevTotal=null, brushMode=false, activePosterReady=true, lastDayDir=0, gridDragArmed=false
+let activeMediaKey='', lastCarKey='', lastRoomsKey='', lastMapKey='', prevTotal=null, brushMode=false, activePosterReady=true, lastDayDir=0, gridDragArmed=false
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
@@ -630,6 +630,7 @@ function mountShell(){
   const c=data.config
   activeMediaKey=''
   lastRoomsKey=''
+  lastMapKey=''
   mounted=true
   app.innerHTML=`<div class="homeHintBar" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
   <header class="appBar">
@@ -639,6 +640,7 @@ function mountShell(){
         <span id="authSlot"></span>
         ${b('chat',i('chat',18)+'<span>Помощник</span>','deskOnlyBtn')}
         ${b('mine',i('book',18)+'<span>Мои брони</span>','deskOnlyBtn')}
+        ${iconBtn('openMap','pin','Яндекс Карты и маршрут','mapTopBtn')}
         ${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}
         ${iconBtn('menu','menu','Меню и контакты')}
       </div>
@@ -706,6 +708,8 @@ function mountShell(){
       </div>
 
       <div class="deskBookBar" id="deskBookBar"></div>
+
+      <div class="paneBlock locationPane" id="locationPane" aria-label="Расположение на Яндекс Картах"></div>
     </section>
   </main>
 
@@ -1053,7 +1057,8 @@ function syncRoomMedia(r,minD){
           <p class="dim">${esc(c.about)}</p>
           <div class="clubLinks">
             ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
-            ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}
+            ${b('openYandexRoute',i('pin',13)+' Маршрут в Яндекс Картах','textLink')}
+            ${b('openMap','Показать карту','textLink')}
             ${b('copyGuestLink','Скопировать ссылку для друзей','textLink')}
           </div>
         </div>
@@ -1191,6 +1196,33 @@ function updateUI(autoPickSlot=false){
   const eStrip=$('#extraStrip')
   if(eStrip)eStrip.innerHTML=renderExtrasHTML(r)
 
+  // 6b. Embedded Yandex Maps Location & 1-Tap Route Block (cached via lastMapKey -> 0 iframe reloads!)
+  const locEl=$('#locationPane')
+  if(locEl){
+    const ym=yandexMapLinks(c)
+    const mKey=`${c.name}|${c.address}|${ym.widgetUrl}|${ym.routeUrl}|${c.open}-${c.close}`
+    if(mKey!==lastMapKey||!locEl.children.length){
+      lastMapKey=mKey
+      locEl.innerHTML=`<div class="blockHead">
+          <span class="locPinIc" aria-hidden="true">${i('pin',14)}</span>
+          <h2>Как добраться</h2>
+          ${b('openMap','Крупнее '+i('expand',13),'locExpandBtn')}
+        </div>
+        <div class="locMeta">
+          <strong>${esc(c.address)}</strong>
+          <span>Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}${c.phone?' · '+prettyPhone(c.phone):''}</span>
+        </div>
+        ${ym.widgetUrl?`<div class="ymapWrap">
+          <iframe class="ymapFrame" src="${esc(ym.widgetUrl)}" title="Яндекс Карты · ${esc(c.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          <span class="ymapBadge">Яндекс Карты</span>
+        </div>`:''}
+        <div class="locActs">
+          ${ym.routeUrl?b('openYandexRoute',i('pin',16)+'<span>Построить маршрут</span>','solid locRouteBtn'):''}
+          ${ym.pointUrl?b('openYandexMap',`<span>Открыть в Яндекс Картах</span>${i('ext',15)}`,'outline locOpenBtn'):''}
+        </div>`
+    }
+  }
+
   // 7. Desktop & Mobile Checkout bars
   const totalChanged=prevTotal!==null&&sum&&prevTotal!==sum.total
   prevTotal=sum?sum.total:null
@@ -1243,6 +1275,32 @@ function drawPicker(){
   show(head+`<div class="pad">${body}</div>`,'smallDialog')
 }
 
+function openMapModal(){
+  if(!data)return
+  closeMenu(true)
+  const c=data.config, ym=yandexMapLinks(c)
+  haptic('light')
+  show(titleBar('Как добраться')+`<div class="pad flow mapModalBody">
+    <div class="locMeta">
+      <strong>${esc(c.name)}</strong>
+      <span>${esc(c.address)}</span>
+      <span>Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}${c.reviews?.enabled&&c.reviews.rating?` · ★ ${Number(c.reviews.rating).toFixed(1)}`:''}</span>
+    </div>
+    ${ym.widgetUrl?`<div class="ymapWrap isModal">
+      <iframe class="ymapFrame" src="${esc(ym.widgetUrl)}" title="Яндекс Карты · ${esc(c.name)}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <span class="ymapBadge">Яндекс Карты</span>
+    </div>`:''}
+    <div class="flow">
+      ${ym.routeUrl?b('openYandexRoute',i('pin',17)+'<span>Построить маршрут в Яндекс Картах</span>','solid wide'):''}
+      ${ym.pointUrl?b('openYandexMap',`<span>Открыть точку в Яндекс Картах</span>${i('ext',16)}`,'outline wide'):''}
+      <div class="pair">
+        ${c.address?b('copyClubAddr',i('send',15)+' Скопировать адрес','light'):''}
+        ${c.phone?`<a class="light" href="tel:${esc(c.phone)}">${i('phone',15)} Позвонить</a>`:''}
+      </div>
+    </div>
+  </div>`,'smallDialog')
+}
+
 function renderMenuPanel(){
   const panel=$('#smPanel')
   if(!panel||!data)return
@@ -1281,7 +1339,7 @@ function renderMenuPanel(){
           <strong>${esc(c.address)}</strong>
           <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
           ${ratingLine(c)}
-          ${(()=>{const tgH=c.assistant?.managerTelegram&&!c.assistant.managerTelegram.includes('hvoya_manager')?c.assistant.managerTelegram:'';const tgU=tgH?(tgH.startsWith('http')?tgH:'https://t.me/'+encodeURIComponent(tgH.replace(/^@+/,''))):'';return (c.phone||c.map||c.vk||tgU)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${tgU?`<a href="${esc(tgU)}" target="_blank" rel="noopener noreferrer">Telegram ${i('ext',13)}</a>`:''}${c.vk?`<a href="${esc(c.vk)}" target="_blank" rel="noopener noreferrer">VK ${i('ext',13)}</a>`:''}${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}</div>`:''})()}
+          ${(()=>{const tgH=c.assistant?.managerTelegram&&!c.assistant.managerTelegram.includes('hvoya_manager')?c.assistant.managerTelegram:'';const tgU=tgH?(tgH.startsWith('http')?tgH:'https://t.me/'+encodeURIComponent(tgH.replace(/^@+/,''))):'';return (c.phone||c.map||c.vk||tgU)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${tgU?`<a href="${esc(tgU)}" target="_blank" rel="noopener noreferrer">Telegram ${i('ext',13)}</a>`:''}${c.vk?`<a href="${esc(c.vk)}" target="_blank" rel="noopener noreferrer">VK ${i('ext',13)}</a>`:''}${b('openMap',i('pin',14)+' Карта','smInlineBtn')}${b('openYandexRoute','Маршрут '+i('ext',13),'smInlineBtn')}</div>`:''})()}
         </div>
         <div class="smBottomLinks">
           <button type="button" class="smQuietLink" data-act="terms">Условия записи</button>
@@ -1563,6 +1621,23 @@ onAction(async(act,btn,event)=>{
     syncMenuTheme()
     toast(next==='dark'?'Тёмная тема':'Светлая тема')
     return
+  }
+  if(act==='openMap')return openMapModal()
+  if(act==='openYandexRoute'){
+    haptic('light')
+    const ym=yandexMapLinks(data.config)
+    if(ym.routeUrl)return openExternalUrl(ym.routeUrl)
+    return
+  }
+  if(act==='openYandexMap'){
+    haptic('light')
+    const ym=yandexMapLinks(data.config)
+    if(ym.pointUrl)return openExternalUrl(ym.pointUrl)
+    return
+  }
+  if(act==='copyClubAddr'){
+    haptic('light')
+    return copyText(data.config.address,'Адрес скопирован',data.config.address)
   }
   if(act==='menu')return menuOpen?closeMenu():showMenu()
   if(act==='tabBook'){haptic('light');closeMenu(true);window.scrollTo({top:0,behavior:'smooth'});return}

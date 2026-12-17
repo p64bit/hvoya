@@ -1,4 +1,4 @@
-import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints} from './domain.mjs'
+import {verify,ensure,integer,dayOf,dateOf,plusDay,localNow,DAY,STEP,roomOf,slots,minimum,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints,parseCoords} from './domain.mjs'
 import {readPresetFromEnv,applyPreset,presetHash} from './preset.mjs'
 import {tmaStartParam} from './tma.mjs'
 
@@ -262,7 +262,11 @@ const INLINE_VENUE={
         "enabled": true
       }
     ]
-  }
+  },
+  "coords": [
+    61.7026,
+    30.6909
+  ]
 }
 let seedConfig=null, memState=null, memPhotos={}, memStaff=false
 let KEY='hvoya-gh-demo:v2:default', AUTH_KEY='hvoya-gh-staff:v2:default', PHOTO_KEY='hvoya-gh-photos:v2:default'
@@ -511,6 +515,7 @@ async function handleApi(route,data){
     }
     cfg.loyalty=normalizeLoyalty(cfg.loyalty)
     if(cfg.assistant)cfg.assistant=normalizeAssistant(cfg.assistant)
+    const pc=parseCoords(cfg.coords);if(pc)cfg.coords=pc;else if(cfg.coords===''||cfg.coords===null)delete cfg.coords
     st.config=cfg;st.version+=1;saveState(st);return {ok:true,version:st.version}
   }
   if(route==='owner/photo'){

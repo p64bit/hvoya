@@ -788,3 +788,24 @@ html.menuOpen body{overflow:hidden}
 [data-theme="dark"] .dateCarousel button.st-few:not(.on):not(:disabled) b{color:#FDE68A}
 [data-theme="dark"] .dateCarousel button.st-busy:not(.on):not(:disabled){border-color:rgba(239,68,68,.38);background:repeating-linear-gradient(135deg,rgba(239,68,68,.06),rgba(239,68,68,.06) 4px,rgba(239,68,68,.15) 4px,rgba(239,68,68,.15) 8px)}
 .dateCarousel button.on .stripDot{box-shadow:0 0 0 1.5px var(--cta-bg)}
+
+/* === V28: Embedded Yandex Maps Location & Route === */
+.locPinIc{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;background:rgba(169,132,86,.16);color:#8A6130;border:1px solid rgba(169,132,86,.32)}
+[data-theme="dark"] .locPinIc{background:#2B2318;color:#E7C48B;border-color:rgba(201,169,126,.34)}
+.locExpandBtn{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--linen);color:var(--smoke);font-size:12px;font-weight:550;white-space:nowrap}
+.locExpandBtn:hover{border-color:var(--accent);color:var(--ink)}
+.locMeta{display:flex;flex-direction:column;gap:2px}
+.locMeta strong{font-size:14px;line-height:1.3;color:var(--ink)}
+.locMeta span{font-size:12.5px;color:var(--smoke);line-height:1.3}
+.ymapWrap{position:relative;width:100%;height:224px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#121316}
+.ymapWrap.isModal{height:270px}
+.ymapFrame{width:100%;height:100%;border:0;display:block}
+.ymapBadge{position:absolute;left:10px;bottom:10px;z-index:2;padding:4px 8px;border-radius:8px;background:rgba(11,11,13,.76);color:#F5F5F7;font-size:11px;font-weight:580;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);pointer-events:none}
+.locActs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.locRouteBtn,.locOpenBtn{min-height:42px;padding:8px 12px;font-size:13.5px;border-radius:11px}
+.smInlineBtn{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:560;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.smInlineBtn:hover{color:var(--accent)}
+@media(max-width:480px){
+  .locActs{grid-template-columns:1fr}
+  .ymapWrap{height:208px}
+}

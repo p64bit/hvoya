@@ -343,3 +343,56 @@ export function decodeCalPayload(token){
     return {config:c,items,demo:Boolean(raw.d)}
   }catch{return null}
 }
+
+export function parseCoords(raw){
+  if(Array.isArray(raw)&&raw.length===2){
+    const a=Number(raw[0]), b=Number(raw[1])
+    if(Number.isFinite(a)&&Number.isFinite(b)&&a>=-90&&a<=90&&b>=-180&&b<=180)return [Math.round(a*1e6)/1e6,Math.round(b*1e6)/1e6]
+  }
+  const s=String(raw??'').trim()
+  if(!s)return null
+  const ll=s.match(/(?:ll|pt)=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i)
+  if(ll){
+    const lon=Number(ll[1]), lat=Number(ll[2])
+    if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180)return [Math.round(lat*1e6)/1e6,Math.round(lon*1e6)/1e6]
+  }
+  const pair=s.match(/(-?\d{1,2}\.\d{3,8})\s*[,;\s]+\s*(-?\d{1,3}\.\d{3,8})/)
+  if(pair){
+    const lat=Number(pair[1]), lon=Number(pair[2])
+    if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180)return [Math.round(lat*1e6)/1e6,Math.round(lon*1e6)/1e6]
+  }
+  return null
+}
+export function yandexMapLinks(c){
+  const mapStr=String(c?.map||'').trim()
+  const addr=String(c?.address||'').trim()
+  const coords=parseCoords(c?.coords)||parseCoords(mapStr)
+  const oidM=mapStr.match(/yandex\.(?:ru|com)\/maps\/(?:[^\s/?#]+\/)*?org\/(?:[^/?#\s"]+\/)?(\d{5,16})/i)
+  const oid=oidM?oidM[1]:''
+  const lat=coords?coords[0]:null, lon=coords?coords[1]:null
+  let widgetUrl=''
+  if(coords&&oid){
+    widgetUrl=`https://yandex.ru/map-widget/v1/?ll=${lon}%2C${lat}&z=15&mode=poi&poi%5Bpoint%5D=${lon}%2C${lat}&poi%5Buri%5D=ymapsbm1%3A%2F%2Forg%3Foid%3D${oid}`
+  }else if(coords){
+    widgetUrl=`https://yandex.ru/map-widget/v1/?ll=${lon}%2C${lat}&z=15&pt=${lon}%2C${lat}%2Cpm2rdm&mode=whatshere&whatshere%5Bpoint%5D=${lon}%2C${lat}&whatshere%5Bzoom%5D=15`
+  }else if(addr){
+    widgetUrl=`https://yandex.ru/map-widget/v1/?mode=search&text=${encodeURIComponent(addr)}&z=14`
+  }
+  let routeUrl=''
+  if(coords){
+    routeUrl=`https://yandex.ru/maps/?rtext=~${lat}%2C${lon}&rtt=auto`
+  }else if(addr){
+    routeUrl=`https://yandex.ru/maps/?mode=routes&rtext=~${encodeURIComponent(addr)}&rtt=auto`
+  }else if(mapStr){
+    routeUrl=mapStr
+  }
+  let pointUrl=''
+  if(mapStr&&/^https:\/\//i.test(mapStr)){
+    pointUrl=mapStr
+  }else if(coords){
+    pointUrl=`https://yandex.ru/maps/?ll=${lon}%2C${lat}&z=16&pt=${lon}%2C${lat}%2Cpm2rdm`
+  }else if(addr){
+    pointUrl=`https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`
+  }
+  return {hasCoords:Boolean(coords),lat,lon,oid,widgetUrl,routeUrl,pointUrl}
+}

@@ -1,6 +1,6 @@
 import { $, $$,esc,button as b,iconBtn,api,toast,copyText,dlg,show,close,titleBar,stepper,lineItems,receipt,when,shortDate,prettyPhone,stamp,formError,changeLabel,urlOf,mediaUrl,pageHref } from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural,androidCalendarIntent,encodeCalPayload,normalizeLoyalty,calcEarnedPoints,calcLoyaltyBalance,maxRedeemablePoints} from './domain.mjs'
+import {dateLabel,dayOf,dateOf,plusDay,weekDay,guests,hours,hhmm,rub,least,maxParty,roomOf,minimum,slots,quote,choices,weekend,activePromo,normalizePromo,buildIcs,buildIcsMulti,plural,androidCalendarIntent,encodeCalPayload,normalizeLoyalty,calcEarnedPoints,calcLoyaltyBalance,maxRedeemablePoints,yandexMapLinks} from './domain.mjs'
 import {tmaUser,haptic,canRequestPhone,requestTelegramPhone,syncMainButton,hideMainButton,isTma,openExternalUrl} from './tma.mjs'
 
 const cacheKey=()=>{
@@ -724,6 +724,7 @@ export function createBooking(ctx){
         ${isPending&&estPts>0?`<p class="sub loyEarnHint">После подтверждения начислим <b>+${estPts} ${plural(estPts,'балл','балла','баллов')}</b> в профиль.</p>`:''}
         <p class="sub">${saved?'Статус брони всегда виден в разделе «Мои брони» и в «Профиле».':'Сохраните номер брони. Этот браузер не разрешает запоминать записи.'}</p>
         ${!x.cancelled?`<div class="pair">${b('ics',i('calendar',18)+'В календарь','outline')}${b('shareTicket',i('send',18)+'Поделиться','light')}</div>`:''}
+        ${!x.cancelled&&yandexMapLinks(c).routeUrl?b('openRoute',i('pin',17)+'Построить маршрут в Яндекс Картах','outline wide'):''}
         ${!x.cancelled?b('cancelSuccess',i('phone',16)+'Отменить бронь','outline wide danger'):''}
         ${isPending&&ctx.data().demo?b('sendBotLead',i('send',16)+'Отправить уведомление в бот','light wide'):''}
         ${b('close','Готово','solid wide')}
@@ -847,6 +848,7 @@ export function createBooking(ctx){
               ${b('rebook',i('refresh',15)+'Записаться снова','light',`data-index="${j}"`)}
               ${!x.cancelled?b('shareMine',i('send',15)+'Поделиться','outline',`data-index="${j}"`):''}
               ${!x.cancelled&&x.end>now?b('calendarFile',i('calendar',15)+'В календарь','outline',`data-index="${j}"`):''}
+              ${!x.cancelled&&x.end>now&&yandexMapLinks(c).routeUrl?b('openRoute',i('pin',15)+'Маршрут','outline'):''}
               ${!x.cancelled&&x.end>now?b('cancelMine',i('phone',15)+'Отменить','outline danger',`data-index="${j}"`):''}
             </div>
           </div>`}).join('')}
@@ -979,6 +981,7 @@ export function createBooking(ctx){
       btn.setAttribute('aria-pressed',String(idx<0))
       return
     }
+    if(act==='openRoute'){haptic('light');const ym=yandexMapLinks(ctx.data().config);if(ym.routeUrl)return openExternalUrl(ym.routeUrl);return}
     if(act==='copyAddr'){
       const addr=ctx.data().config.address
       return copyText(addr,'Адрес скопирован',addr)

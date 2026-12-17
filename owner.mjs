@@ -1,6 +1,6 @@
 import {$,$$,iconBtn,button as b,brand,api,esc,show,titleBar,dlg,toast,copyText,close,setDialogHook,formError,calendar,addMonth,changeLabel,shortDate,prettyPhone,stamp,receipt,lineItems,errorPage,onAction,urlOf,rootPath,mediaUrl,pageHref} from './ui.mjs'
 import {icon as i} from './icons.mjs'
-import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints} from './domain.mjs'
+import {localNow,dayOf,dateOf,plusDay,dateLabel,weekDay,DAY,STEP,guests,hours,hhmm,rub,quote,slots,minimum,roomOf,zones,activePromo,normalizeLoyalty,normalizeAssistant,calcEarnedPoints,parseCoords} from './domain.mjs'
 import {initTma,syncBackButton,currentTheme,toggleTheme,onThemeChange,openExternalUrl,setClosingConfirmation} from './tma.mjs'
 import {encodePreset} from './preset.mjs'
 import {qrSvg} from './qr.mjs'
@@ -790,6 +790,7 @@ function settings(){
     <div class="pair">${field('Название','name',c.name,'text','required maxlength="40"')}${field('Заголовок','headline',c.headline,'text','required maxlength="65"')}</div>
     ${field('Где находится баня','address',c.address,'text','required maxlength="150"')}
     <div class="pair">${field('Телефон','phone',c.phone,'tel','placeholder="+7" maxlength="32"')}${field('Ссылка на карту','map',c.map,'url','placeholder="https://yandex.ru/maps/…" maxlength="550"')}</div>
+    ${field('Координаты для Яндекс Карт (широта, долгота)','coords',Array.isArray(c.coords)?c.coords.join(', '):'','text','placeholder="56.291982, 44.100672" maxlength="64"')}
     ${area('Как добраться и другие сведения','locationNote',c.locationNote,420)}
     ${area('Что включено в стоимость','about',c.about,450)}
     </fieldset>
@@ -965,6 +966,7 @@ function settings(){
       })
     }else{
       for(const k of ['name','headline','address','map','phone','about','locationNote','timezone'])draft[k]=v[k]
+      const pc=parseCoords(v.coords)||parseCoords(v.map);if(pc)draft.coords=pc;else delete draft.coords
       for(const k of ['open','close','evening','lead','clean','hotLead','horizon'])draft[k]=+v[k]
       draft.specialDays=v.specialDays.split(/[,\s;]+/g).filter(Boolean)
       draft.closedDays=weekdays.map((_,k)=>k).filter(k=>!!v['day'+k])
