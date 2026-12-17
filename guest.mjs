@@ -52,18 +52,31 @@ function syncTabBadge(){
   el.hidden=n===0
 }
 
+let menuOpen=false, menuLastFocus=null
+function syncMenuTheme(){
+  const tBtn=$('#smPanel [data-act="toggleTheme"]')
+  if(!tBtn)return
+  const dark=currentTheme()==='dark'
+  const ic=$('.smTileIc',tBtn), lbl=$('.smTileLbl',tBtn)
+  if(ic)ic.innerHTML=i(dark?'sun':'moon',18)
+  if(lbl)lbl.textContent=dark?'Светлая тема':'Тёмная тема'
+}
 onThemeChange(next=>{
   const tb=$('.themeBtn')
   if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',20);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
+  syncMenuTheme()
 })
 initTma({onBack:()=>{
-  if(!dlg.open)return
-  const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
-  if(backBtn)backBtn.click()
-  else close()
+  if(dlg.open){
+    const backBtn=$('.bar [data-act]:not([data-act="close"])',dlg)
+    if(backBtn)backBtn.click()
+    else close()
+    return
+  }
+  if(menuOpen)closeMenu()
 }})
 setDialogHook(open=>{
-  syncBackButton(open)
+  syncBackButton(open||menuOpen)
   document.documentElement.classList.toggle('modalOpen',open)
   if(!open){hideMainButton();syncTabBadge()}
 })
@@ -630,7 +643,15 @@ function mountShell(){
     ${b('tabBook',`${i('calendar',20)}<span>Запись</span>`,'tabBtn on')}
     ${b('chat',`${i('chat',20)}<span>Помощник</span>`,'tabBtn')}
     ${b('mine',`${i('book',20)}<span>Брони</span><em id="tabMineCount" class="tabBadge" hidden>0</em>`,'tabBtn')}
-  </nav>`
+  </nav>
+  <div class="smBackdrop" id="smBackdrop" data-act="closeMenu" aria-hidden="true"></div>
+  <div class="smScope" id="smScope" aria-hidden="true">
+    <div class="smPrelayers" aria-hidden="true">
+      <div class="smPrelayer l1"></div>
+      <div class="smPrelayer l2"></div>
+    </div>
+    <aside class="smPanel" id="smPanel" role="dialog" aria-modal="true" aria-label="Меню и контакты"></aside>
+  </div>`
   bindRoomSwipe()
   bindKeyboardNav()
   bindGridDrag()
@@ -1048,27 +1069,88 @@ function drawPicker(){
   show(head+`<div class="pad">${body}</div>`,'smallDialog')
 }
 
-function showMenu(){
-  const c=data.config, prof=loadProfile()
+function renderMenuPanel(){
+  const panel=$('#smPanel')
+  if(!panel||!data)return
+  const c=data.config, prof=loadProfile(), dark=currentTheme()==='dark', cnt=savedBookingCount()
   const fullUrl=new URL(pageHref(),location.href).href
-  show(titleBar(c.name)+`<div class="pad flow menuList">
-    <div class="note stack">
-      <strong>${esc(c.address)}</strong>
-      <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
-      ${ratingLine(c)}
-      ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
-      ${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">Открыть на карте ${i('ext',14)}</a>`:''}
+  const profileSub=prof.verified?(prof.name.split(' ')[0]||prof.telegram||'Подключён'):'Войти'
+  panel.innerHTML=`<div class="smTop">
+      <span class="smEyebrow">МЕНЮ · ${esc(c.name)}</span>
+      <button type="button" class="smCloseBtn" data-act="closeMenu" aria-label="Закрыть меню">Закрыть ${i('close',13)}</button>
     </div>
-    ${b('auth',(prof.verified?'Профиль: '+esc(prof.name):'Войти через Telegram / телефон')+' '+i('guests',18))}
-    ${b('chat','Помощник по расписанию '+i('chat',18))}
-    ${b('mine','Мои брони '+i('book',18))}
-    ${b('copyGuestLink','Скопировать ссылку для гостей '+i('send',16))}
-    ${b('openFullSite','Открыть полную компьютерную версию '+i('ext',16),'fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
-    ${b('toggleTheme',(currentTheme()==='dark'?'Светлая тема ':'Тёмная тема ')+i(currentTheme()==='dark'?'sun':'moon',17))}
-    ${b('terms','Условия записи')}
-    ${b('install','На главный экран '+i('download',16))}
-    <a href="${pageHref('owner')}">Кабинет владельца ${i('lock',16)}</a>
-  </div>`,'smallDialog')
+    <div class="smScroll">
+      <section class="smBlock">
+        <p class="smSecLbl">Основное</p>
+        <nav class="smNav" aria-label="Основные разделы">
+          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:0" data-act="auth"><span class="smNum">01</span><span class="smLabel">Профиль</span><span class="smMetaPill ${prof.verified?'isOn':''}">${esc(profileSub)}</span></button></div>
+          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:1" data-act="chat"><span class="smNum">02</span><span class="smLabel">Помощник</span><span class="smMetaTxt">подбор времени</span></button></div>
+          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:2" data-act="mine"><span class="smNum">03</span><span class="smLabel">Мои брони</span>${cnt?`<span class="smCountPill">${cnt>9?'9+':cnt}</span>`:'<span class="smMetaTxt">история</span>'}</button></div>
+        </nav>
+      </section>
+
+      <section class="smBlock smFade" style="--sm-f:0">
+        <p class="smSecLbl">Приложение и доступ</p>
+        <div class="smUtilGrid">
+          <button type="button" class="smTile" data-act="toggleTheme"><span class="smTileIc">${i(dark?'sun':'moon',18)}</span><span class="smTileLbl">${dark?'Светлая тема':'Тёмная тема'}</span></button>
+          <button type="button" class="smTile" data-act="install"><span class="smTileIc">${i('download',18)}</span><span class="smTileLbl">На главный экран</span></button>
+        </div>
+        <div class="smLinkGroup">
+          ${b('copyGuestLink',`<span>Скопировать ссылку для гостей</span>${i('send',15)}`,'smGroupRow')}
+          ${b('openFullSite',`<span>Открыть полную компьютерную версию</span>${i('ext',15)}`,'smGroupRow fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
+        </div>
+      </section>
+
+      <footer class="smFooter smFade" style="--sm-f:1">
+        <p class="smSecLbl">Клуб и управление</p>
+        <div class="smClubBox">
+          <strong>${esc(c.address)}</strong>
+          <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
+          ${ratingLine(c)}
+          ${(c.phone||c.map)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${c.map?`<a href="${esc(c.map)}" target="_blank" rel="noopener noreferrer">На карте ${i('ext',13)}</a>`:''}</div>`:''}
+        </div>
+        <div class="smBottomLinks">
+          <button type="button" class="smQuietLink" data-act="terms">Условия записи</button>
+          <a class="smQuietLink smOwnerLink" href="${pageHref('owner')}">${i('lock',14)}<span>Кабинет владельца</span></a>
+        </div>
+      </footer>
+    </div>`
+}
+
+function closeMenu(instant=false){
+  if(!menuOpen)return
+  menuOpen=false
+  const scope=$('#smScope'), backdrop=$('#smBackdrop'), menuBtn=$('[data-act="menu"]')
+  if(scope){
+    scope.classList.remove('isOpen')
+    scope.setAttribute('aria-hidden','true')
+  }
+  if(backdrop)backdrop.classList.remove('isOpen')
+  if(menuBtn)menuBtn.setAttribute('aria-expanded','false')
+  document.documentElement.classList.remove('menuOpen')
+  syncBackButton(dlg.open)
+  if(!instant&&menuLastFocus?.isConnected)menuLastFocus.focus({preventScroll:true})
+  menuLastFocus=null
+}
+
+function showMenu(){
+  if(dlg.open)close()
+  if(!$('#smScope'))mountShell()
+  renderMenuPanel()
+  const scope=$('#smScope'), backdrop=$('#smBackdrop'), menuBtn=$('[data-act="menu"]')
+  if(!scope)return
+  menuLastFocus=document.activeElement
+  menuOpen=true
+  document.documentElement.classList.add('menuOpen')
+  if(menuBtn)menuBtn.setAttribute('aria-expanded','true')
+  scope.setAttribute('aria-hidden','false')
+  void scope.offsetWidth
+  scope.classList.add('isOpen')
+  if(backdrop)backdrop.classList.add('isOpen')
+  syncBackButton(true)
+  haptic('light')
+  const closeBtn=$('.smCloseBtn',scope)
+  if(closeBtn)closeBtn.focus({preventScroll:true})
 }
 
 const HOME_HINT_KEY='hvoya-home-hint:v1'
@@ -1273,29 +1355,30 @@ onAction(async(act,btn,event)=>{
     const r=activeRoom()
     return book.directCheckout(r.id,{date:sel.date,people:sel.people,duration:sel.duration,start:sel.start,blocks:sel.blocks.map(x=>({...x})),extras:{...sel.extras}})
   }
-  if(act==='openFullSite'){haptic('light');return openExternalUrl(value||pageHref())}
+  if(act==='closeMenu'){haptic('light');closeMenu();return}
+  if(act==='openFullSite'){haptic('light');closeMenu(true);return openExternalUrl(value||pageHref())}
   if(act==='copyGuestLink'){
     haptic('light')
     const link=new URL(pageHref(),location.href).href
     return copyText(link,'Ссылка для гостей скопирована',link)
   }
-  if(act==='auth'){haptic('light');return book.openAuth()}
+  if(act==='auth'){haptic('light');closeMenu(true);return book.openAuth()}
   if(act==='toggleTheme'){
     const next=toggleTheme()
     const tb=$('.themeBtn')
     if(tb){tb.innerHTML=i(next==='dark'?'sun':'moon',20);tb.setAttribute('aria-label',next==='dark'?'Светлая тема':'Тёмная тема')}
-    if(dlg.open&&$('.menuList',dlg))showMenu()
+    syncMenuTheme()
     toast(next==='dark'?'Тёмная тема':'Светлая тема')
     return
   }
-  if(act==='menu')return showMenu()
-  if(act==='tabBook'){haptic('light');window.scrollTo({top:0,behavior:'smooth'});return}
-  if(act==='install')return installApp()
+  if(act==='menu')return menuOpen?closeMenu():showMenu()
+  if(act==='tabBook'){haptic('light');closeMenu(true);window.scrollTo({top:0,behavior:'smooth'});return}
+  if(act==='install'){closeMenu(true);return installApp()}
   if(act==='dismissHomeHint'){haptic('light');hideHomeHint(true);return}
   if(act==='homeHintTap'){haptic('light');return installApp()}
   if(act==='toggleMotion'){haptic('light');motionPaused=!motionPaused;return updateUI(false)}
-  if(act==='tour'){haptic('light');return ctx.tour()}
-  if(act==='chat'){haptic('light');return (await loadChat()).open()}
+  if(act==='tour'){haptic('light');closeMenu(true);return ctx.tour()}
+  if(act==='chat'){haptic('light');closeMenu(true);return (await loadChat()).open()}
   if(act==='month'&&pick){pick.month=addMonth(pick.month,+step);return drawPicker()}
   if(act==='day'&&pick){pick.copy.date=value;const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='step'&&pick){
@@ -1313,8 +1396,8 @@ onAction(async(act,btn,event)=>{
     if(value)opts.date=value
     return book.start(room,opts)
   }
-  if(act==='mine'){haptic('light');return book.mine()}
-  if(act==='terms')return book.terms()
+  if(act==='mine'){haptic('light');closeMenu(true);return book.mine()}
+  if(act==='terms'){closeMenu(true);return book.terms()}
   if(act.startsWith('chat'))return (await loadChat()).click(act,btn)
   return book.click(act,btn,event)
 })
@@ -1349,6 +1432,7 @@ function checkHashShortcut(){
     book.mine()
   }
 }
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen&&!dlg.open){e.preventDefault();closeMenu()}})
 window.addEventListener('hashchange',checkHashShortcut)
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e})
 setInterval(()=>{if(!document.hidden&&!dlg.open&&data)load(false).catch(()=>{})},25000)
