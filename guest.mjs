@@ -395,11 +395,11 @@ function renderCinemaScheduleHTML(r,avail){
   for(let h=c.open;h<c.close;h++)hoursList.push(h*60)
 
   const isSpecDay=c.specialDays.includes(sel.date)
-  const rateNote=isWknd
-    ?`${isSpecDay?'Праздничный тариф':'Выходной'} · ${rub(r.weekend)}/ч`
+  const ratePills=isWknd
+    ?`<span class="ratePill isWarm">${isSpecDay?'Праздник':'Выходной'} · <b>${rub(r.weekend)}</b>/ч</span>`
     :r.weekday===r.eveningRate
-      ?`${rub(r.weekday)}/ч`
-      :`${rub(r.weekday)}/ч · с ${hhmm(evMin)} ${rub(r.eveningRate)}/ч`
+      ?`<span class="ratePill">Тариф · <b>${rub(r.weekday)}</b>/ч</span>`
+      :`<span class="ratePill">Днём <b>${rub(r.weekday)}</b>/ч</span><span class="ratePill isWarm">с ${hhmm(evMin)} · <b>${rub(r.eveningRate)}</b>/ч</span>`
 
   const dayBlocks=blocksForDate(sel.date)
   const dayExtraBusy=busyFromBlocks(r,sel.date,dayBlocks)
@@ -427,10 +427,7 @@ function renderCinemaScheduleHTML(r,avail){
 
     let tag=''
     if(inSel){
-      if(ownerBlk.duration<=minD&&isLast)tag='убрать'
-      else if(isFirst&&ownerBlk.duration>1)tag='начало'
-      else if(isLast&&ownerBlk.duration>minD)tag='−1 ч'
-      else if(isLast)tag=`до ${hhmm(m+60)}`
+      if(isLast&&ownerBlk.duration>minD)tag='−1 ч'
     }else if(isExt)tag='+1 ч'
     else if(blk==='clean')tag='уборка'
     else if(blk==='busy')tag='занято'
@@ -473,11 +470,14 @@ function renderCinemaScheduleHTML(r,avail){
   const allDayLbl=allDayOn?'Снять день':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
 
   return `<div class="schedHead">
-    <div><strong>Расписание · ${shortDate(sel.date)}</strong><span class="schedRate">${rateNote}</span></div>
-    ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
+    <div class="rateRow">${ratePills}</div>
+    <div class="schedHeadActs">
+      ${b('toggleBrush',brushMode?'Готово':'Выбрать',brushMode?'brushBtn on':'brushBtn',`aria-pressed="${brushMode}" title="${brushMode?'Завершить выделение проведением':'Режим выделения нескольких часов проведением пальца'}"`)}
+      ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
+    </div>
   </div>
-  <div class="schedLegend"><span><i class="lgSel"></i>Выбрано</span><span><i class="lgFree"></i>Свободно</span><span><i class="lgBusy"></i>Занято</span></div>
-  <div class="schedGrid" role="group" aria-label="Выбор часов: нажмите или проведите пальцем">${cells}</div>
+  ${brushMode?'<p class="brushBanner">Проведите пальцем по часам, чтобы выбрать или снять · затем нажмите «Готово»</p>':''}
+  <div class="schedGrid ${brushMode?'isBrushMode':''}" role="group" aria-label="Выбор часов">${cells}</div>
   ${renderSelectedPlanHTML()}
   ${bottomBox}`
 }
@@ -622,13 +622,13 @@ function mountShell(){
             <button type="button" class="clearSelBtn" data-act="clearBlocks" aria-label="Убрать все выбранные дни" title="Убрать все дни">${i('close',13)}</button>
           </div>
         </div>
+        <div class="ctrlRow" id="ctrlRow"></div>
         <div class="dateCarouselWrap">
           ${iconBtn('scrollDates','left','Предыдущие дни','carArrow','data-dir="-1"')}
           <div class="dateCarousel" id="dateCarousel" role="listbox" aria-label="Лента дат"></div>
           ${iconBtn('scrollDates','right','Следующие дни','carArrow','data-dir="1"')}
           ${iconBtn('openCal','calendar','Полный календарь','carCalBtn')}
         </div>
-        <div class="ctrlRow" id="ctrlRow"></div>
       </div>
 
       <div class="paneBlock">
@@ -728,12 +728,27 @@ function bindGridDrag(){
     return el?.closest?.('.slotCell[data-value]')||null
   }
 
+  function clearHold(state){
+    if(state?.holdTimer){clearTimeout(state.holdTimer);state.holdTimer=null}
+  }
+
+  function onTouchMoveGuard(e){
+    if(drag?.armed&&e.cancelable)e.preventDefault()
+  }
+
   function onMove(e){
     if(!drag||e.pointerId!==drag.pointerId)return
+    const dist=Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)
+    if(!drag.armed){
+      if(dist>=8){
+        clearHold(drag)
+        finish(e,true)
+      }
+      return
+    }
     const cell=cellAtPoint(e.clientX,e.clientY)
     const curM=cell?+cell.dataset.value:drag.lastM
-    const dist=Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)
-    if(!drag.moved&&(curM!==drag.startM||dist>=12)){
+    if(!drag.moved&&(curM!==drag.startM||dist>=10)){
       drag.moved=true
     }
     if(!drag.moved)return
@@ -749,14 +764,16 @@ function bindGridDrag(){
   }
 
   function finish(e,cancelled=false){
-    if(!drag||e.pointerId!==drag.pointerId)return
+    if(!drag||(e&&e.pointerId!==drag.pointerId))return
     const state=drag
     drag=null
+    clearHold(state)
     window.removeEventListener('pointermove',onMove)
     window.removeEventListener('pointerup',onUp)
     window.removeEventListener('pointercancel',onCancel)
+    window.removeEventListener('touchmove',onTouchMoveGuard)
     const grid=$('.schedGrid',host)
-    if(grid)grid.classList.remove('isDragging')
+    if(grid){grid.classList.remove('isDragging');grid.classList.remove('isBrushArmed')}
     if(cancelled){
       if(state.moved)updateUI(false)
       return
@@ -781,20 +798,34 @@ function bindGridDrag(){
     const startM=+cell.dataset.value
     const curDay=blocksForDate(sel.date)
     const alreadyOn=curDay.some(b=>startM>=b.start&&startM<b.start+b.duration*60)
+    const immediate=(e.pointerType==='mouse')||brushMode
     drag={
       pointerId:e.pointerId,
       startM,
       lastM:startM,
       mode:alreadyOn?'remove':'add',
+      armed:immediate,
+      holdTimer:null,
       moved:false,
       previewApplied:false,
       startX:e.clientX,
       startY:e.clientY,
       baseBlocks:curDay.map(b=>({...b}))
     }
+    if(!immediate){
+      drag.holdTimer=setTimeout(()=>{
+        if(!drag)return
+        drag.armed=true
+        drag.holdTimer=null
+        haptic('medium')
+        const grid=$('.schedGrid',host)
+        if(grid)grid.classList.add('isBrushArmed')
+      },240)
+    }
     window.addEventListener('pointermove',onMove,{passive:false})
     window.addEventListener('pointerup',onUp)
     window.addEventListener('pointercancel',onCancel)
+    window.addEventListener('touchmove',onTouchMoveGuard,{passive:false})
   })
 }
 
@@ -873,43 +904,54 @@ function syncRoomMedia(r,minD){
   const btn=$('#roomPhotoBtn')
   if(btn){btn.dataset.room=r.id;btn.setAttribute('aria-label','Подробнее · '+r.name)}
   const cap=$('#roomCap')
-  if(cap)cap.innerHTML=`${i('guests',14)} до ${r.capacity} чел. · от ${minD} ч`
+  if(cap)cap.innerHTML=`${i('guests',14)} до ${r.capacity} · от ${minD} ч`
   const ov=$('#roomOverlay')
   if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
   const acts=$('#roomMediaActs')
-  if(acts)acts.innerHTML=`${gal.length>1?`<span class="mediaPill photoCount">${pIdx+1}/${gal.length}</span>`:''}${clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''}${b('details','О бане','mediaPill',`data-room="${r.id}"`)}`
+  if(acts)acts.innerHTML=clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''
   const gPrev=$('#galPrev'), gNext=$('#galNext')
   if(gPrev)gPrev.hidden=gal.length<2
   if(gNext)gNext.hidden=gal.length<2
   const dots=$('#hallDots')
   if(dots)dots.innerHTML=gal.length>1?gal.map((_,k)=>`<i class="${k===pIdx?'on':''}"></i>`).join(''):''
 
-  // Only swap media DOM node when room/photo/play state actually changes!
   if(key!==activeMediaKey){
     activeMediaKey=key
     const slot=$('#roomMediaSlot')
     if(slot){
-      slot.innerHTML=`<img class="roomPoster" src="${poster}" width="960" height="540" fetchpriority="high" alt="${esc(r.name)}">`+(useVid
+      const prevPosterSrc=$('.roomPoster.isReady',slot)?.getAttribute('src')||''
+      const underHtml=prevPosterSrc&&prevPosterSrc!==poster?`<img class="roomPosterPrev" src="${esc(prevPosterSrc)}" alt="" aria-hidden="true">`:''
+      activePosterReady=warmedDone.has(poster)
+      slot.innerHTML=`${underHtml}<img class="roomPoster${activePosterReady?' isReady':''}" src="${poster}" width="960" height="540" fetchpriority="high" decoding="async" alt="${esc(r.name)}">`+(useVid
         ?`<video class="roomLiveVid" muted loop playsinline preload="none" aria-label="${esc(r.name)}"></video>`
         :'')
+      const pImg=$('.roomPoster',slot)
       const rv=$('.roomLiveVid',slot)
-      if(rv){
-        const startVid=()=>{
-          if(!rv.isConnected||activeMediaKey!==key)return
-          const reveal=()=>{rv.classList.add('isReady')}
-          rv.addEventListener('loadeddata',reveal,{once:true})
-          rv.addEventListener('playing',reveal,{once:true})
-          rv.src=clip
-          rv.muted=true
-          rv.play().catch(()=>{})
+      const startVid=()=>{
+        if(!rv||!rv.isConnected||activeMediaKey!==key)return
+        const reveal=()=>{rv.classList.add('isReady')}
+        rv.addEventListener('loadeddata',reveal,{once:true})
+        rv.addEventListener('playing',reveal,{once:true})
+        rv.src=clip
+        rv.muted=true
+        rv.play().catch(()=>{})
+      }
+      const onPosterReady=()=>{
+        if(!pImg||!pImg.isConnected||activeMediaKey!==key)return
+        activePosterReady=true
+        warmedDone.add(poster)
+        pImg.classList.add('isReady')
+        const prevEl=$('.roomPosterPrev',slot)
+        if(prevEl)setTimeout(()=>prevEl.remove(),260)
+        if(rv)requestAnimationFrame(startVid)
+      }
+      if(pImg){
+        if(pImg.complete&&pImg.naturalWidth>0){
+          onPosterReady()
+        }else{
+          pImg.addEventListener('load',onPosterReady,{once:true})
+          pImg.addEventListener('error',()=>{activePosterReady=true;pImg.classList.add('isReady')},{once:true})
         }
-        const pImg=$('.roomPoster',slot)
-        if(pImg&&!pImg.complete){
-          let fired=false
-          const go=()=>{if(!fired){fired=true;requestAnimationFrame(startVid)}}
-          pImg.addEventListener('load',go,{once:true})
-          setTimeout(go,220)
-        }else requestAnimationFrame(startVid)
       }
     }
     const dd=$('#deskDetails')
@@ -1197,9 +1239,8 @@ async function maybeShowHomeHint(immediate=false){
   const el=$('#homeHint')
   if(!el)return
   const isIos=plat==='ios'
-  const nativeAdd=canAddToHomeScreen()
-  const title=isIos?(nativeAdd?'На экран «Домой» · 1 тап':'На экран «Домой»'):(nativeAdd?'Сохранить на экран · 1 тап':'Сохранить на экран')
-  const sub=isIos?'••• → Поделиться → На экран «Домой»':'••• → Добавить на главный экран'
+  const title='Установить как приложение'
+  const sub=isIos?'Отдельная иконка «Хвоя Бани» без Telegram':'Отдельное приложение «Хвоя Бани» на экран'
   el.innerHTML=`<div class="wrap homeHintIn">
       <button type="button" class="homeHintBody" data-act="homeHintTap">
         <span class="homeHintIc">${i('download',14)}</span>
@@ -1222,26 +1263,25 @@ async function installApp(){
   hideHomeHint(true)
   const plat=tmaPlatform(), isIos=plat==='ios', isAndroid=plat==='android'
   if(isTma()){
-    if(canAddToHomeScreen()&&addToHomeScreen()){
-      close()
-      toast('Открываем добавление ярлыка на экран…')
-      return
-    }
+    const standaloneUrl=new URL(pageHref(),location.href)
+    standaloneUrl.searchParams.set('install','1')
     const stepsHtml=isIos
       ?`<ol class="installSteps">
-          <li>Нажмите <b>•••</b> в правом верхнем углу экрана</li>
-          <li>Выберите <b>«Поделиться»</b> или <b>«Добавить на экран»</b></li>
-          <li>Нажмите <b>«На экран „Домой“»</b> → <b>«Добавить»</b></li>
+          <li>Нажмите кнопку ниже · откроется <b>Safari</b></li>
+          <li>Внизу Safari нажмите <b>«Поделиться»</b> → <b>«На экран „Домой“»</b></li>
+          <li>Появится отдельная иконка <b>«Хвоя Бани»</b> с логотипом, открывается сразу без Telegram</li>
         </ol>`
       :`<ol class="installSteps">
-          <li>Нажмите <b>•••</b> в правом верхнем углу Telegram</li>
-          <li>Выберите <b>«Добавить на главный экран»</b></li>
-          <li>Подтвердите добавление иконки «${esc(data.config.name)}» на рабочий стол Android</li>
+          <li>Нажмите кнопку ниже · откроется <b>Chrome</b></li>
+          <li>Нажмите <b>«Установить приложение»</b> (или <b>⋮ → Добавить на главный экран</b>)</li>
+          <li>Появится отдельное приложение <b>«Хвоя Бани»</b> без привязки к Telegram</li>
         </ol>`
-    show(titleBar(isIos?'На экран «Домой» (iPhone)':'На главный экран (Android)')+`<div class="pad flow">
-      <p>Сохраните «${esc(data.config.name)}» на рабочий стол, чтобы открывать бронирование в 1 касание.</p>
+    show(titleBar('Установить как приложение')+`<div class="pad flow">
+      <p>Чтобы «Хвоя Бани» открывалась как самостоятельное приложение (без возврата в Telegram), установите её через ${isIos?'Safari':'Chrome'}:</p>
       <div class="note">${stepsHtml}</div>
-      ${b('close','Понятно','solid wide')}</div>`,'smallDialog')
+      ${b('openStandaloneInstall',i('download',17)+'Открыть в '+(isIos?'Safari':'Chrome')+' и установить','solid wide',`data-value="${esc(standaloneUrl.href)}"`)}
+      ${canAddToHomeScreen()?b('tgQuickShortcut','Или быстрый ярлык через Telegram','textLink'):''}
+    </div>`,'smallDialog')
     return
   }
   if(install){install.prompt();await install.userChoice;install=null;return}
@@ -1273,7 +1313,7 @@ async function load(paint=true){
 onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
   if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
-  if(act==='photoStep'){return stepPhoto(Number(dir||1))}
+  if(act==='photoStep'){swipeSuppressClick=Date.now()+280;return stepPhoto(Number(dir||1))}
   if(act==='pickDay'){
     haptic('light')
     sel.date=value
@@ -1326,6 +1366,11 @@ onAction(async(act,btn,event)=>{
     return updateUI(false)
   }
   if(act==='cinemaTap'){if(Date.now()<dragSuppressClick)return;return handleCinemaTap(+value)}
+  if(act==='toggleBrush'){
+    haptic('light')
+    brushMode=!brushMode
+    return updateUI(false)
+  }
   if(act==='pickAllDay'){
     haptic('light')
     const r=activeRoom()
@@ -1396,6 +1441,8 @@ onAction(async(act,btn,event)=>{
   if(act==='menu')return menuOpen?closeMenu():showMenu()
   if(act==='tabBook'){haptic('light');closeMenu(true);window.scrollTo({top:0,behavior:'smooth'});return}
   if(act==='install'){closeMenu(true);return installApp()}
+  if(act==='openStandaloneInstall'){haptic('light');close();return openExternalUrl(value||pageHref())}
+  if(act==='tgQuickShortcut'){haptic('light');close();addToHomeScreen();toast('Открываем добавление ярлыка…');return}
   if(act==='dismissHomeHint'){haptic('light');hideHomeHint(true);return}
   if(act==='homeHintTap'){haptic('light');return installApp()}
   if(act==='toggleMotion'){haptic('light');motionPaused=!motionPaused;return updateUI(false)}
@@ -1412,7 +1459,7 @@ onAction(async(act,btn,event)=>{
   if(act==='pickDone'&&pick){const p=pick;pick=null;close();return p.done(p.copy)}
   if(act==='pickBack'&&pick){const fn=pick.back;pick=null;return fn()}
   if(act==='section'){if(value==='contacts')return showMenu();return goTo(value)}
-  if(act==='details'){if(Date.now()<swipeSuppressClick)return;return book.detail(room,sel.photoIdx)}
+  if(act==='details'){if(Date.now()<swipeSuppressClick||!activePosterReady)return;return book.detail(room,sel.photoIdx)}
   if(act==='choose'){
     const opts={}
     if(value)opts.date=value
@@ -1424,13 +1471,18 @@ onAction(async(act,btn,event)=>{
   return book.click(act,btn,event)
 })
 
-const warmedUrls=new Set()
+const warmedUrls=new Set(), warmedDone=new Set()
 function preloadImg(src){
-  if(!src||warmedUrls.has(src))return
+  if(!src||warmedUrls.has(src))return Promise.resolve()
   warmedUrls.add(src)
-  const im=new Image()
-  im.decoding='async'
-  im.src=src
+  return new Promise(resolve=>{
+    const im=new Image()
+    im.decoding='async'
+    const done=()=>{warmedDone.add(src);resolve()}
+    im.onload=()=>im.decode?im.decode().then(done,done):done()
+    im.onerror=done
+    im.src=src
+  })
 }
 function warmRoomGallery(rm){
   if(!rm)return
@@ -1441,12 +1493,17 @@ function warmSiblingPosters(){
   if(warmed||!data)return
   warmed=true
   const cur=activeRoom()
-  warmRoomGallery(cur)
-  for(const rm of data.config.rooms){
-    if(!rm.enabled||rm.id===cur?.id)continue
-    const first=roomGallery(rm)[0]
-    if(first)preloadImg(img(first))
+  const enabled=data.config.rooms.filter(r=>r.enabled)
+  const queue=[]
+  if(cur)for(const sl of roomGallery(cur))queue.push(img(sl))
+  for(const rm of enabled)if(rm.id!==cur?.id){const f=roomGallery(rm)[0];if(f)queue.push(img(f))}
+  for(const rm of enabled)if(rm.id!==cur?.id){for(const sl of roomGallery(rm).slice(1))queue.push(img(sl))}
+  const step=async idx=>{
+    if(idx>=queue.length)return
+    await preloadImg(queue[idx])
+    setTimeout(()=>step(idx+1),60)
   }
+  step(0)
 }
 function checkHashShortcut(){
   if(location.hash==='#mine'&&data){
@@ -1462,4 +1519,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
-load(true).then(()=>{checkHashShortcut();maybeShowHomeHint();setTimeout(warmSiblingPosters,1200)}).catch(errorPage)
+load(true).then(()=>{
+  checkHashShortcut()
+  maybeShowHomeHint()
+  if(!isTma()&&new URLSearchParams(location.search).get('install')==='1'){
+    try{const u=new URL(location.href);u.searchParams.delete('install');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch{}
+    setTimeout(()=>installApp(),350)
+  }
+  setTimeout(warmSiblingPosters,450)
+}).catch(errorPage)

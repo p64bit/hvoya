@@ -42,8 +42,8 @@
       "allowsHot": true,
       "gallery": [
         "steam",
-        "steam-2",
-        "hero"
+        "hero",
+        "services"
       ]
     },
     {
@@ -71,8 +71,8 @@
       "allowsHot": false,
       "gallery": [
         "forest",
-        "forest-2",
-        "services"
+        "steam-2",
+        "services-2"
       ]
     },
     {
@@ -101,7 +101,7 @@
       "gallery": [
         "large",
         "large-2",
-        "services-2"
+        "services"
       ]
     }
   ],

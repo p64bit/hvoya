@@ -387,8 +387,9 @@ function addVisit(id=scope,start,change=null){
 let dirty=false
 function settings(){
   const c=data.config,editPrice=current==='prices'
-  const card=r=>`<fieldset class="roomEdit">
-    <div class="roomHead"><img alt="" src="${mediaUrl(r.photo,data.version)}"><h2>${esc(r.name)}</h2>${ck('Принимать брони',r.id+'-enabled',r.enabled)}</div>
+  const photoChoices=[['steam','Парная у озера'],['forest','Сруб в лесу'],['large','Большая с чаном'],['steam-2','Уютная парная'],['hero','Вид на озеро'],['services','Комната отдыха']]
+  const card=(r,openDesc=false)=>`<fieldset class="roomEdit roomCardEdit" data-roomid="${esc(r.id)}">
+    <div class="roomHead"><img alt="" src="${mediaUrl((Array.isArray(r.gallery)&&r.gallery[0])||r.photo,data.version)}"><h2>${esc(r.name||'Новая баня')}</h2><div class="roomHeadActs">${ck('Принимать брони',r.id+'-enabled',r.enabled)}<button type="button" class="textLink danger" data-remove-room="${esc(r.id)}">Удалить</button></div></div>
     <div class="priceFields">
       ${num('Будни, ₽/ч',r.id+'-weekday',r.weekday,1)}
       ${num('Вечер, ₽/ч',r.id+'-eveningRate',r.eveningRate,1)}
@@ -400,10 +401,11 @@ function settings(){
       ${num('Мин. в выходные, ч',r.id+'-weekMin',r.weekMin,1,24)}
       ${ck('Можно добавить чан',r.id+'-allowsHot',r.allowsHot)}
     </div>
-    <details class="describe"><summary>Название и описание</summary><div class="flow">
-      <div class="pair">${field('Название',r.id+'-name',r.name,'text','required maxlength="35"')}${field('Главная особенность',r.id+'-feature',r.feature,'text','required maxlength="40"')}</div>
+    <details class="describe" ${openDesc?'open':''}><summary>Название, фото и описание</summary><div class="flow">
+      <div class="pair">${field('Название',r.id+'-name',r.name,'text','required maxlength="35" placeholder="Например, Кедровая"')}${field('Главная особенность',r.id+'-feature',r.feature,'text','required maxlength="40" placeholder="Например, Русская парная и купель"')}</div>
+      ${select('Базовая обложка (своё фото можно загрузить во вкладке «Фотографии»)',r.id+'-photo',photoChoices.map(([sl,lbl])=>option(sl,lbl,r.photo===sl)).join('')+(photoChoices.some(([sl])=>sl===r.photo)?'':option(r.photo,'Загруженная обложка',true)))}
       ${area('Что ждёт гостей',r.id+'-description',r.description,400)}
-      ${area('Особенности, по одной на строку',r.id+'-features',r.features.join('\n'),450)}
+      ${area('Особенности, по одной на строку',r.id+'-features',(r.features||[]).join('\n'),450)}
       ${r.id==='lake'?ck('Включить живые видео-обложки залов','lake-tour',r.tour):''}
     </div></details>
   </fieldset>`
@@ -483,8 +485,8 @@ function settings(){
         ${b('showQr',i('expand',17)+'QR-код для ресепшен','solid')}
       </div>
     </fieldset>`
-  $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1></div>
-    <form class="settingsForm"><div class="roomEdits">${editPrice?c.rooms.map(card).join('')+extraCard:mainSettings}</div>
+  $('#board').innerHTML=`<div class="ownerTitle"><h1>${editPrice?'Бани и цены':'Настройки'}</h1>${editPrice?`<div>${b('addRoom',i('plus',17)+'Добавить баню','solid')}</div>`:''}</div>
+    <form class="settingsForm"><div class="roomEdits">${editPrice?`<div id="roomsList" class="flow">${c.rooms.map(r=>card(r,false)).join('')}</div>`+extraCard:mainSettings}</div>
     <div class="savePanel"><div><h3>${editPrice?'Изменение цен':'Настройки клуба'}</h3>
       <p class="sub">${editPrice?'Новые тарифы применяются только к новым и переносимым записям. Цена сохранённых броней не изменится.':'После сохранения изменения появятся на гостевой странице. Чтобы их увидеть, обновите её.'}</p>
       <p class="error" role="alert"></p><button class="solid wide" type="submit">Сохранить</button>
@@ -493,6 +495,26 @@ function settings(){
   dirty=false
   form.oninput=()=>dirty=true
   if(editPrice){
+    const roomsList=$('#roomsList',form)
+    const addRoomBtn=$('[data-act="addRoom"]')
+    if(addRoomBtn&&roomsList)addRoomBtn.onclick=()=>{
+      const cur=$$('.roomCardEdit',roomsList)
+      if(cur.length>=12)return toast('Максимум 12 бань')
+      const id='room_'+Math.random().toString(36).slice(2,7)
+      const fresh={id,name:'Новая баня '+(cur.length+1),enabled:true,photo:'steam',tour:false,description:'Уютная парная на дровах с комнатой отдыха и террасой.',feature:'Русская парная',features:['Русская парная','Комната отдыха','Терраса'],capacity:6,included:4,extraGuest:500,min:2,weekMin:2,weekday:2500,eveningRate:3000,weekend:3500,allowsHot:true,gallery:['steam','services']}
+      roomsList.insertAdjacentHTML('beforeend',card(fresh,true))
+      dirty=true
+      const el=roomsList.lastElementChild
+      el?.scrollIntoView({behavior:'smooth',block:'start'})
+      el?.querySelector(`input[name="${id}-name"]`)?.focus({preventScroll:true})
+    }
+    if(roomsList)roomsList.addEventListener('click',e=>{
+      const rm=e.target.closest('[data-remove-room]')
+      if(!rm)return
+      if($$('.roomCardEdit',roomsList).length<=1)return toast('Оставьте хотя бы одну баню')
+      rm.closest('.roomCardEdit')?.remove()
+      dirty=true
+    })
     const exList=$('#extrasList',form)
     const addBtn=$('[data-act="addExtra"]',form)
     if(addBtn&&exList)addBtn.onclick=()=>{
@@ -515,13 +537,35 @@ function settings(){
   submitForm(form,'Сохраняем…',async v=>{
     const draft=structuredClone(c)
     if(editPrice){
-      for(const r of draft.rooms){
-        for(const k of ['name','feature','description'])r[k]=v[r.id+'-'+k]
-        r.features=v[r.id+'-features'].split('\n').map(s=>s.trim()).filter(Boolean)
-        for(const k of ['min','weekMin','weekday','eveningRate','weekend','capacity','included','extraGuest'])r[k]=+v[r.id+'-'+k]
-        for(const k of ['enabled','allowsHot'])r[k]=!!v[r.id+'-'+k]
-        if(r.id==='lake')r.tour=!!v['lake-tour']
-      }
+      const roomEls=$$('#roomsList .roomCardEdit',form)
+      const prevById=new Map(c.rooms.map(r=>[r.id,r]))
+      draft.rooms=roomEls.map(el=>{
+        const id=el.dataset.roomid
+        const prev=prevById.get(id)
+        const photo=String(v[id+'-photo']||prev?.photo||'steam').trim()
+        const prevGal=Array.isArray(prev?.gallery)&&prev.gallery.length?[...prev.gallery]:[photo]
+        const gallery=prev&&prev.photo===photo?prevGal:[photo,...prevGal.filter(s=>s!==photo)].slice(0,8)
+        return {
+          id,
+          name:String(v[id+'-name']||'').trim(),
+          feature:String(v[id+'-feature']||'').trim(),
+          description:String(v[id+'-description']||'').trim(),
+          features:String(v[id+'-features']||'').split('\n').map(s=>s.trim()).filter(Boolean),
+          photo,
+          gallery,
+          min:+v[id+'-min'],
+          weekMin:+v[id+'-weekMin'],
+          weekday:+v[id+'-weekday'],
+          eveningRate:+v[id+'-eveningRate'],
+          weekend:+v[id+'-weekend'],
+          capacity:+v[id+'-capacity'],
+          included:+v[id+'-included'],
+          extraGuest:+v[id+'-extraGuest'],
+          enabled:!!v[id+'-enabled'],
+          allowsHot:!!v[id+'-allowsHot'],
+          tour:id==='lake'?!!v['lake-tour']:Boolean(prev?.tour)
+        }
+      })
       const rows=$$('#extrasList .extraPriceRow',form)
       draft.extras=rows.map(row=>{
         const id=row.dataset.exid
@@ -885,7 +929,7 @@ onAction(async(act,btn)=>{
     const link=act==='copyClubTg'?tg:web
     return copyText(link,act==='copyClubTg'?'TG-ссылка клуба скопирована':'Веб-ссылка клуба скопирована',link)
   }
-  if(act==='openFullSite'){return openExternalUrl(new URL(pageHref(),location.href).href)}
+  if(act==='openFullSite'){return openExternalUrl(new URL(pageHref('owner'),location.href).href)}
   if(act==='copyGuestLink'){
     const link=new URL(pageHref(),location.href).href
     return copyText(link,'Ссылка для гостей скопирована',link)
@@ -938,7 +982,7 @@ function photos(){
     <div class="photoAdmin">${target.map(t=>`<section class="roomEdit" data-slot="${t.slot}" ${t.roomId?`data-room="${t.roomId}"`:''}>
       <h2>${esc(t.title)}</h2><img src="${mediaUrl(t.gallery[0]||t.slot,data.version)}" alt="${esc(t.title)}">
       <p class="sub">${t.hint}</p>
-      <div class="photoPick"><label class="solid">Заменить обложку<input type="file" data-kind="cover" accept="image/jpeg,image/png,image/webp" aria-label="Заменить обложку · ${esc(t.title)}"></label>${b('choosePhoto','Из галереи','light')}${b('original','Вернуть образец','outline')}</div>
+      <div class="photoPick"><label class="solid">Заменить обложку<input type="file" data-kind="cover" accept="image/jpeg,image/png,image/webp" aria-label="Заменить обложку · ${esc(t.title)}"></label>${b('choosePhoto','Из галереи','light')}${['hero','forest','large','steam'].includes(t.slot)?b('original','Вернуть образец','outline'):''}</div>
       ${t.roomId?`<div class="roomGalAdmin">
         <div class="row"><strong>Фото в карточке бани (${t.gallery.length}/8)</strong><label class="outline addGalBtn">${i('plus',15)} Добавить фото<input type="file" data-kind="gallery" multiple accept="image/jpeg,image/png,image/webp" aria-label="Добавить фото в ${esc(t.title)}"></label></div>
         <div class="galThumbStrip">${t.gallery.map((sl,idx)=>`<div class="galThumb ${idx===0?'isMain':''}"><img src="${mediaUrl(sl,data.version)}" alt="Фото ${idx+1}">${idx===0?'<span class="galMainTag">Главное</span>':`<button type="button" class="galFirstBtn" data-first-photo="${esc(sl)}" aria-label="Сделать фото ${idx+1} главным" title="Сделать главным">★</button>`}${t.gallery.length>1?`<button type="button" class="galDelBtn" data-del-photo="${esc(sl)}" aria-label="Удалить фото ${idx+1}" title="Удалить фото">${i('close',13)}</button>`:''}</div>`).join('')}</div>
@@ -966,11 +1010,16 @@ function photos(){
     const preview=(pic,reset)=>{
       show(writePanel(reset?'Вернуть исходное фото?':'Использовать это фото?',`<img class="previewShot" src="${pic}" alt="Предпросмотр"><p class="sub">Изменение увидят гости после обновления страницы.</p>`,'Сохранить фотографию'))
       submitForm($('#actionForm'),'Сохраняем…',async()=>{
-        await api('owner/photo',{slot,reset,version:data.version,photo:reset?undefined:pic})
+        const isBuiltIn=['hero','forest','large','steam'].includes(slot)
+        if(!reset&&roomId&&!isBuiltIn){
+          await api('owner/photo',{action:'setCover',room:roomId,version:data.version,photo:pic})
+        }else{
+          await api('owner/photo',{slot,reset,version:data.version,photo:reset?undefined:pic})
+        }
         await updateDone('Фотография изменена')
       })
     }
-    $('[data-act=original]',section).onclick=()=>preview(urlOf('assets/'+slot+'.webp')+'?original=1',true)
+    const origBtn=$('[data-act=original]',section);if(origBtn)origBtn.onclick=()=>preview(urlOf('assets/'+slot+'.webp')+'?original=1',true)
     $('[data-act=choosePhoto]',section).onclick=()=>{
       const labels=['Баня у озера','Парная с окном','Сруб в лесу','Сауна с чаном']
       show(titleBar('Выберите образец')+`<div class="pad photoSamples">${target.map((t,idx)=>`<button type="button" data-sample="${t.slot}"><img src="${urlOf('assets/'+t.slot+'.webp')}?original=1" alt=""><span>${labels[idx]||esc(t.title)}</span></button>`).join('')}</div>`)

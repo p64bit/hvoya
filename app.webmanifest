@@ -1,22 +1,22 @@
 {
   "id": "/hvoya/",
-  "name": "Хвоя · Бани у озера",
-  "short_name": "Хвоя",
+  "name": "Хвоя Бани",
+  "short_name": "Хвоя Бани",
   "lang": "ru",
   "description": "Выберите баню, дату и время и сохраните бронь.",
   "scope": "/hvoya/",
   "start_url": "/hvoya/",
   "display": "standalone",
-  "theme_color": "#141518",
+  "theme_color": "#0B0B0D",
   "background_color": "#0B0B0D",
   "icons": [
     {
-      "src": "/hvoya/assets/app-192.png",
+      "src": "./assets/app-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/hvoya/assets/app-512.png",
+      "src": "./assets/app-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -25,7 +25,7 @@
   "shortcuts": [
     {
       "name": "Мои брони",
-      "url": "/hvoya/#mine"
+      "url": "./#mine"
     }
   ]
 }

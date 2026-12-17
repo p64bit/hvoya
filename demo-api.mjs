@@ -47,8 +47,8 @@ const INLINE_VENUE={
       "allowsHot": true,
       "gallery": [
         "steam",
-        "steam-2",
-        "hero"
+        "hero",
+        "services"
       ]
     },
     {
@@ -76,8 +76,8 @@ const INLINE_VENUE={
       "allowsHot": false,
       "gallery": [
         "forest",
-        "forest-2",
-        "services"
+        "steam-2",
+        "services-2"
       ]
     },
     {
@@ -106,7 +106,7 @@ const INLINE_VENUE={
       "gallery": [
         "large",
         "large-2",
-        "services-2"
+        "services"
       ]
     }
   ],
@@ -282,6 +282,12 @@ function loadState(){
           if(!Array.isArray(r.gallery)||!r.gallery.length){
             const def=seedConfig.rooms.find(x=>x.id===r.id)
             r.gallery=Array.isArray(def?.gallery)&&def.gallery.length?[...def.gallery]:[r.photo]
+          }else if(r.id==='forest'&&r.gallery.join(',')==='forest,forest-2,services'){
+            r.gallery=['forest','steam-2','services-2']
+          }else if(r.id==='lake'&&r.gallery.join(',')==='steam,steam-2,hero'){
+            r.gallery=['steam','hero','services']
+          }else if(r.id==='terrace'&&r.gallery.join(',')==='large,large-2,services-2'){
+            r.gallery=['large','large-2','services']
           }
         }
       }
@@ -451,6 +457,13 @@ async function handleApi(route,data){
     ensure(integer(cfg.lead,0,1440)&&cfg.lead%STEP===0&&integer(cfg.hotLead,0,1440)&&cfg.hotLead%STEP===0,'Подготовка задаётся с шагом 30 мин')
     ensure(Array.isArray(cfg.closedDays)&&new Set(cfg.closedDays).size<7,'Оставьте хотя бы один рабочий день')
     ensure(Array.isArray(cfg.specialDays)&&cfg.specialDays.every(d=>Number.isFinite(dayOf(d))),'Проверьте формат дат праздников (ГГГГ-ММ-ДД)')
+    ensure(cfg.rooms.length>=1&&cfg.rooms.length<=12,'Список бань · от 1 до 12 позиций')
+    const nextRoomIds=new Set(cfg.rooms.map(r=>r.id))
+    for(const pr of st.config.rooms||[]){
+      if(!nextRoomIds.has(pr.id)){
+        ensure(!st.entries.some(e=>!e.cancelled&&e.room===pr.id&&e.end>now),'Нельзя удалить баню «'+pr.name+'», пока на неё есть предстоящие брони.')
+      }
+    }
     ensure(cfg.rooms.some(r=>r.enabled),'Оставьте хотя бы одну включённую баню')
     ensure(new Set(cfg.rooms.map(r=>String(r.name||'').trim().toLowerCase())).size===cfg.rooms.length,'Названия бань должны отличаться')
     for(const r of cfg.rooms){
@@ -500,6 +513,17 @@ async function handleApi(route,data){
       const next=[data.slot,...cur.filter(s=>s!==data.slot)]
       r.gallery=next
       st.version+=1;saveState(st);return {ok:true,version:st.version,gallery:next}
+    }
+    if(data.action==='setCover'){
+      const r=roomOf(c,data.room)
+      ensure(r,'Баня не найдена')
+      ensure(typeof data.photo==='string'&&data.photo.startsWith('data:image/'),'Нужно фото')
+      const slot='g-'+rndId().toLowerCase().slice(0,10)
+      map[slot]=data.photo;savePhotos(map)
+      const cur=Array.isArray(r.gallery)&&r.gallery.length?[...r.gallery]:[r.photo]
+      const next=[slot,...cur.filter(s=>s!==slot)].slice(0,8)
+      r.photo=slot;r.gallery=next
+      st.version+=1;saveState(st);return {ok:true,version:st.version,slot,gallery:next}
     }
     if(!['hero','forest','large','steam'].includes(data.slot))fail('Выберите обложку',400)
     if(data.reset===true)delete map[data.slot]

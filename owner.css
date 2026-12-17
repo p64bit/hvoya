@@ -359,3 +359,5 @@ body{background:var(--linen)}
   .kbDbGrid{grid-template-columns:1fr}
   .kbTestRow{flex-direction:column;align-items:stretch}
 }
+
+.roomHeadActs{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}

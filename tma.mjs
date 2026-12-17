@@ -163,17 +163,21 @@ function savedTheme(){
   }catch{return ''}
 }
 
+let themeInitialized=false
 export function currentTheme(){
-  const cur=document.documentElement?.dataset?.theme
-  if(cur==='dark'||cur==='light')return cur
+  if(themeInitialized){
+    const cur=document.documentElement?.dataset?.theme
+    if(cur==='dark'||cur==='light')return cur
+  }
   const pref=savedTheme()
   if(pref)return pref
   const tgScheme=(tgRef||detectSdk())?.colorScheme||parseHashCtx()?.colorScheme
   if(tgScheme==='dark'||tgScheme==='light')return tgScheme
-  return 'light'
+  return 'dark'
 }
 
 export function applyTheme(theme,persist=false){
+  themeInitialized=true
   const next=theme==='dark'?'dark':'light'
   document.documentElement.dataset.theme=next
   if(persist){
