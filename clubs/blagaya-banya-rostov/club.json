@@ -1,0 +1,154 @@
+{
+  "name": "Благая баня",
+  "headline": "Бани на дровах · Ростов-на-Дону",
+  "logo": "./clubs/blagaya-banya-rostov/logo.webp",
+  "clubPhoto": "./clubs/blagaya-banya-rostov/photo-09.webp",
+  "address": "Ростов-на-Дону, Октябрьский район, Благая улица, 11",
+  "phone": "+79888908811",
+  "vk": "",
+  "map": "https://yandex.ru/maps/org/173461972544/",
+  "coords": [
+    47.254184,
+    39.670288
+  ],
+  "about": "Режим работы: ежедневно, 09:00–00:00. Рейтинг 5.0 на Яндекс Картах (312 оценок).",
+  "locationNote": "Ростов-на-Дону, Октябрьский район, Благая улица, 11 · рейтинг 5.0 (312 оценок на Яндекс Картах).",
+  "timezone": "Europe/Moscow",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 9,
+  "close": 24,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/blagaya-banya-rostov/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Благая баня» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 2200,
+      "eveningRate": 2200,
+      "weekend": 2200,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/blagaya-banya-rostov/photo-01.webp",
+        "./clubs/blagaya-banya-rostov/photo-02.webp",
+        "./clubs/blagaya-banya-rostov/photo-03.webp",
+        "./clubs/blagaya-banya-rostov/photo-04.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал",
+      "enabled": true,
+      "photo": "./clubs/blagaya-banya-rostov/photo-05.webp",
+      "tour": false,
+      "description": "Просторный зал «Благая баня» для компании до 15 гостей.",
+      "feature": "До 15 гостей",
+      "features": [
+        "Парная на дровах",
+        "Зона отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 15,
+      "included": 8,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 2200,
+      "eveningRate": 2200,
+      "weekend": 2200,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/blagaya-banya-rostov/photo-05.webp",
+        "./clubs/blagaya-banya-rostov/photo-06.webp",
+        "./clubs/blagaya-banya-rostov/photo-07.webp",
+        "./clubs/blagaya-banya-rostov/photo-08.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Чан / купель",
+      "detail": "Подготовим к началу вашего сеанса.",
+      "price": 3000,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 5.0,
+    "count": 312,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Ирина Нам",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Сегодня с мужем и моей мамой посетили эту баню, остались под очень хорошим впечатлением как от самой бани, купели и атмосферы, так и от самого владельца. Очень чуткий, внимательный к пожеланиям клиентоориентированный мужчина. Особенно находимся под в"
+      },
+      {
+        "author": "Анжела Синицына",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Хожу в эту баню постоянно, нравится очень здесь. Уютно (фонарики горят, бассейн журчит, птички поют, качеля большая- можно лежать, много лежаков и кресло подвесное, на столе скатерть в русском стиле, чистые тапочки, фен) , приветливый персонал- все п"
+      },
+      {
+        "author": "Юля Черновол",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Вчера удалось посетить это место, была впервые. Очень уютно, чисто, хороший персонал. Баня на дровах, жар хороший, есть прекрасная купель, место для отдыха на улице и в помещении. Просторная парилка, есть средства гигиены, тапки, и холодильник. Я час"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Благая баня». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@Blagaya_11",
+    "managerPhone": "+79888908811",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}

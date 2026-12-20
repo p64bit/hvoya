@@ -1,0 +1,154 @@
+{
+  "name": "Буль-Буль",
+  "headline": "Круглосуточные бани · Уфа",
+  "logo": "./clubs/bul-bul-ufa/logo.webp",
+  "clubPhoto": "./clubs/bul-bul-ufa/photo-09.webp",
+  "address": "Республика Башкортостан, Уфа, жилой район Зелёная Роща",
+  "phone": "+79610490137",
+  "vk": "https://vk.ru/saunabanyaufa",
+  "map": "https://yandex.ru/maps/org/1218560501/",
+  "coords": [
+    54.715019,
+    55.994264
+  ],
+  "about": "Режим работы: ежедневно, круглосуточно. Рейтинг 4.3 на Яндекс Картах (236 оценок).",
+  "locationNote": "Республика Башкортостан, Уфа, жилой район Зелёная Роща · рейтинг 4.3 (236 оценок на Яндекс Картах).",
+  "timezone": "Asia/Yekaterinburg",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 0,
+  "close": 24,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/bul-bul-ufa/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Буль-Буль» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 500,
+      "eveningRate": 1200,
+      "weekend": 2000,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/bul-bul-ufa/photo-01.webp",
+        "./clubs/bul-bul-ufa/photo-02.webp",
+        "./clubs/bul-bul-ufa/photo-03.webp",
+        "./clubs/bul-bul-ufa/photo-04.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал",
+      "enabled": true,
+      "photo": "./clubs/bul-bul-ufa/photo-05.webp",
+      "tour": false,
+      "description": "Просторный зал «Буль-Буль» для компании до 8 гостей.",
+      "feature": "До 8 гостей",
+      "features": [
+        "Парная на дровах",
+        "Зона отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 8,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 1200,
+      "eveningRate": 2000,
+      "weekend": 2000,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/bul-bul-ufa/photo-05.webp",
+        "./clubs/bul-bul-ufa/photo-06.webp",
+        "./clubs/bul-bul-ufa/photo-07.webp",
+        "./clubs/bul-bul-ufa/photo-08.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Чан / купель",
+      "detail": "Подготовим к началу вашего сеанса.",
+      "price": 3000,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 4.3,
+    "count": 236,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Вероника Кузнецова",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Отмечали с подругами предновогодний корпоратив в сауне «Буль-Буль» 14 декабря · получили море удовольствия! 🎄✨ Атмосфера праздничная, всё чисто и уютно. Хорошо попарились, от души покупались в бассейне, отдохнули в зоне отдыха. Персонал приветливый и"
+      },
+      {
+        "author": "Артем К.",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Отдыхали с друзьями в сауне вашей, очень всем понравилось, чисто,уютно, вежливый персонал, спасибо администрации, а как по новогоднему у вас, рекомендую!!!!"
+      },
+      {
+        "author": "Vilek Vilek",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Отдых в «Буль-Буле» удался на все 100%! 💦 Брали номер с бассейном · отличный вариант для компании друзей: просторно, есть где расслабиться. Чисто, уютно, бассейн теплый, парная жаркая. Персонал · молодцы, всё на высшем уровне! Обязательно вернемся! 🔥"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Буль-Буль». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@set_saun_ufa",
+    "managerPhone": "+79610490137",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}
