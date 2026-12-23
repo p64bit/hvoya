@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js?v=7"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=5">
+  <link rel="stylesheet" href="./styles.css?v=7">
 </head>
 <body id="top">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -70,7 +70,7 @@
 
     <section class="hero-stage">
       <div class="hero-media-wrap">
-        <img class="hero-bg-img" src="./assets/hero_cinema.jpg" alt="Уральский банный чан Легенда Урала на дровах">
+        <img class="hero-bg-img" src="./assets/hero_cinema.webp" alt="Уральский банный чан Легенда Урала на дровах">
         <div class="hero-wind-sway" aria-hidden="true"></div>
         <div class="hero-steam" aria-hidden="true"></div>
         <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
@@ -112,8 +112,8 @@
             </div>
 
             <div class="stage-frame">
-              <img id="stageImgA" class="stage-img is-active" src="./assets/chan_stove.jpg" alt="Предпросмотр банного чана">
-              <img id="stageImgB" class="stage-img" src="./assets/chan_stove.jpg" alt="">
+              <img id="stageImgA" class="stage-img is-active" src="./assets/chan_stove.webp" alt="Предпросмотр банного чана">
+              <img id="stageImgB" class="stage-img" src="./assets/chan_stove.webp" alt="">
             </div>
 
             <div class="stage-modes">
@@ -226,9 +226,9 @@
               <h2 class="sec-title" style="font-size:28px;">Участок до и после чана</h2>
             </div>
             <div class="ba-wrap" id="baWrap">
-              <img class="ba-img" src="./assets/chan_stove.jpg" alt="Терраса после установки банного чана">
+              <img class="ba-img" src="./assets/chan_stove.webp" alt="Терраса после установки банного чана">
               <div class="ba-before-clip" id="baClip">
-                <img id="baBeforeImg" src="./assets/scene_empty.jpg" alt="Пустая терраса до установки чана">
+                <img id="baBeforeImg" src="./assets/scene_empty.webp" alt="Пустая терраса до установки чана">
               </div>
               <div class="ba-line" id="baLine"></div>
               <div class="ba-handle" id="baHandle">↔</div>
@@ -296,20 +296,20 @@
   <div class="app-toast" id="appToast" role="status"></div>
   <script>
     window.__LEGENDA_SCENES__ = {
-      empty: './assets/scene_empty.jpg',
-      embed: './assets/chan_embed.jpg',
-      stand: './assets/chan_stand.jpg',
-      wind: './assets/chan_wind.jpg',
-      stove: './assets/chan_stove.jpg',
-      welded: './assets/chan_welded.jpg',
-      led: './assets/chan_led_night.jpg',
-      cover: './assets/chan_cover.jpg'
+      empty: './assets/scene_empty.webp',
+      embed: './assets/chan_embed.webp',
+      stand: './assets/chan_stand.webp',
+      wind: './assets/chan_wind.webp',
+      stove: './assets/chan_stove.webp',
+      welded: './assets/chan_welded.webp',
+      led: './assets/chan_led_night.webp',
+      cover: './assets/chan_cover.webp'
     };
     window.__LEGENDA_REAL__ = {
       winter: './assets/real_winter_forest.jpg',
       iremel: './assets/real_iremel_matte.png'
     };
   </script>
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
