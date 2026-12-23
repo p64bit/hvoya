@@ -32,7 +32,7 @@
   ];
 
   const REAL_CAPTIONS = {
-    winter: 'Парение в хвойном лесу · лиственница и дымоход',
+    winter: 'Парение в хвойном лесу · сибирская лиственница и дымоход',
     iremel: 'Малый чан «Иремель» · чёрный матовый корпус и лестница',
   };
 
@@ -81,9 +81,11 @@
     const btn = $('#themeToggleBtn');
     if (btn) btn.textContent = t === 'dark' ? '☀ Светлая' : '☾ Тёмная';
     try {
-      const hex = t === 'dark' ? '#0f0e0d' : '#f8f3ed';
-      tg?.setHeaderColor?.(hex);
-      tg?.setBackgroundColor?.(hex);
+      if (isInsideTg && tg) {
+        const hex = t === 'dark' ? '#0f0e0d' : '#f8f3ed';
+        tg.setHeaderColor?.(hex);
+        tg.setBackgroundColor?.(hex);
+      }
     } catch {}
   }
   $('#themeToggleBtn')?.addEventListener('click', () => {
@@ -108,54 +110,78 @@
     scrollBar.style.transform = `scaleX(${h > 0 ? Math.min(1, Math.max(0, window.scrollY / h)) : 0})`;
   }, { passive: true });
 
+  // === EXACT 1-TO-1 02_mebel-demo GSAP STAGGERED MENU ===
   function initStaggeredMenu() {
     const scope = $('#smScope');
     const panel = $('#smPanel');
     const backdrop = $('#smBackdrop');
     const preLayers = $$('#smPreLayers .sm-prelayer');
     const toggleBtn = $('#smToggleBtn');
-    const closeBtn = $('#smCloseInside');
+    const closeInside = $('#smCloseInside');
+    const textInner = $('#smToggleText');
+    const plusH = $('#smPlusH');
     const plusV = $('#smPlusV');
     if (!scope || !panel || !toggleBtn) return;
 
-    let open = false;
-    const g = window.gsap;
-    if (g) g.set([panel, ...preLayers], { xPercent: 100 });
+    let isOpen = false;
+    const hasGsap = typeof window.gsap !== 'undefined';
+
+    if (hasGsap) {
+      window.gsap.set([panel, ...preLayers], { xPercent: 100 });
+    } else {
+      [panel, ...preLayers].forEach((el) => {
+        el.style.transition = 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)';
+        el.style.transform = 'translateX(100%)';
+      });
+    }
 
     function setOpen(next) {
-      if (next === open) return;
-      open = next;
+      if (next === isOpen) return;
+      isOpen = next;
       haptic();
-      scope.classList.toggle('is-open', open);
-      backdrop?.classList.toggle('is-open', open);
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      scope.setAttribute('aria-hidden', String(!isOpen));
+      scope.classList.toggle('is-open', isOpen);
+      backdrop?.classList.toggle('is-open', isOpen);
+
       const labels = $$('.sm-label', panel);
-      if (g) {
-        g.killTweensOf([panel, ...preLayers, ...labels]);
-        if (open) {
-          g.set(labels, { yPercent: 110, rotate: 3 });
+      if (hasGsap) {
+        const g = window.gsap;
+        g.killTweensOf([panel, ...preLayers, ...labels, textInner, plusH, plusV]);
+        if (isOpen) {
+          scope.classList.add('is-visible');
+          g.set(labels, { yPercent: 120, rotate: 4 });
           const tl = g.timeline();
-          preLayers.forEach((l, i) => tl.to(l, { xPercent: 0, duration: 0.48, ease: 'power4.out' }, i * 0.06));
-          tl.to(panel, { xPercent: 0, duration: 0.62, ease: 'power4.out' }, 0.14);
-          tl.to(labels, { yPercent: 0, rotate: 0, duration: 0.65, stagger: 0.055, ease: 'power4.out' }, 0.24);
-          if (plusV) g.to(plusV, { rotate: 90, opacity: 0, duration: 0.25 });
+          preLayers.forEach((layer, idx) => tl.to(layer, { xPercent: 0, duration: 0.52, ease: 'power4.out' }, idx * 0.07));
+          tl.to(panel, { xPercent: 0, duration: 0.68, ease: 'power4.out' }, 0.14);
+          tl.to(labels, { yPercent: 0, rotate: 0, duration: 0.8, ease: 'power4.out', stagger: 0.06 }, 0.24);
+          if (textInner) g.to(textInner, { yPercent: -50, duration: 0.42, ease: 'power4.out' });
+          if (plusH) g.to(plusH, { rotate: 45, duration: 0.42, ease: 'power4.out' });
+          if (plusV) g.to(plusV, { rotate: 135, duration: 0.42, ease: 'power4.out' });
         } else {
-          const tl = g.timeline();
-          tl.to(panel, { xPercent: 100, duration: 0.42, ease: 'power3.in' }, 0);
-          preLayers.slice().reverse().forEach((l, i) => tl.to(l, { xPercent: 100, duration: 0.36, ease: 'power3.in' }, 0.05 + i * 0.04));
-          if (plusV) g.to(plusV, { rotate: 0, opacity: 1, duration: 0.25 });
+          g.to([...preLayers, panel], {
+            xPercent: 100,
+            duration: 0.36,
+            ease: 'power3.in',
+            stagger: { each: 0.04, from: 'end' },
+            onComplete: () => { if (!isOpen) scope.classList.remove('is-visible'); },
+          });
+          if (textInner) g.to(textInner, { yPercent: 0, duration: 0.36, ease: 'power3.out' });
+          if (plusH) g.to(plusH, { rotate: 0, duration: 0.36, ease: 'power3.out' });
+          if (plusV) g.to(plusV, { rotate: 0, duration: 0.36, ease: 'power3.out' });
         }
       } else {
-        const tx = open ? 'translateX(0)' : 'translateX(100%)';
-        panel.style.transform = tx;
-        preLayers.forEach((l) => { l.style.transform = tx; });
+        if (isOpen) scope.classList.add('is-visible');
+        [panel, ...preLayers].forEach((el) => { el.style.transform = isOpen ? 'translateX(0)' : 'translateX(100%)'; });
+        if (!isOpen) setTimeout(() => { if (!isOpen) scope.classList.remove('is-visible'); }, 420);
       }
     }
 
-    toggleBtn.addEventListener('click', () => setOpen(!open));
-    closeBtn?.addEventListener('click', () => setOpen(false));
+    toggleBtn.addEventListener('click', () => setOpen(!isOpen));
+    closeInside?.addEventListener('click', () => setOpen(false));
     backdrop?.addEventListener('click', () => setOpen(false));
-    $$('.sm-link', panel).forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+    panel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) setOpen(false); });
   }
 
   function bindTabs(containerSel) {
@@ -394,5 +420,5 @@
   renderCalc();
   initRealPhotos();
   initBA();
-  window.addEventListener('load', initStaggeredMenu);
+  initStaggeredMenu();
 })();

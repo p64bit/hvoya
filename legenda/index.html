@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=5">
 </head>
 <body id="top">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
 
-  <!-- RIGHT-SIDE GSAP STAGGERED MENU (1-to-1 mebel-demo) -->
+  <!-- RIGHT-SIDE GSAP STAGGERED MENU (Exact 1-to-1 reverse-engineered from 02_mebel-demo) -->
   <div class="sm-backdrop" id="smBackdrop" aria-hidden="true"></div>
   <div class="sm-scope" id="smScope" aria-hidden="true">
     <div class="sm-prelayers" id="smPreLayers" aria-hidden="true">
@@ -43,20 +43,24 @@
   </div>
 
   <div class="app-shell">
-    <!-- HEADER WITH REAL LOGO + THEME + MOBILE TOGGLE + TG + STAGGERED MENU -->
     <header class="site-header">
       <div class="wide-wrap header-row">
         <a href="#top" class="brand-logo-wrap" aria-label="Легенда Урала">
           <img class="brand-logo-img" src="./refs/logo.png" alt="Легенда Урала">
         </a>
         <div class="header-actions">
-          <button type="button" class="icon-pill" id="mobileSimBtn" title="Переключить мобильный вид Telegram Mini App">📱 Мобильная</button>
+          <button type="button" class="icon-pill" id="mobileSimBtn" title="Переключить мобильный вид">📱 Мобильная</button>
           <button type="button" class="icon-pill" id="themeToggleBtn" title="Сменить тему">☀ Светлая</button>
           <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order"><span class="hide-xs">Telegram</span> ✈</a>
-          <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false">
-            <span class="hide-xs">Меню</span>
-            <span class="sm-toggle-icon" aria-hidden="true">
-              <span class="sm-plus-h"></span>
+          <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel">
+            <span class="sm-toggle-text-wrap hide-xs">
+              <span class="sm-toggle-text-inner" id="smToggleText">
+                <span>Меню</span>
+                <span>Закрыть</span>
+              </span>
+            </span>
+            <span class="sm-toggle-icon" id="smToggleIcon" aria-hidden="true">
+              <span class="sm-plus-h" id="smPlusH"></span>
               <span class="sm-plus-v" id="smPlusV"></span>
             </span>
           </button>
@@ -64,7 +68,6 @@
       </div>
     </header>
 
-    <!-- CLEAN EDITORIAL HERO (Unobstructed Vat + Living Wind & Steam Motion) -->
     <section class="hero-stage">
       <div class="hero-media-wrap">
         <img class="hero-bg-img" src="./assets/hero_cinema.jpg" alt="Уральский банный чан Легенда Урала на дровах">
@@ -92,7 +95,6 @@
       </div>
     </section>
 
-    <!-- COMPACT MULTI-TAB CONFIGURATOR HUB WITH COUPLED 3D DRUM (#calc) -->
     <section class="sec" id="calc">
       <div class="wide-wrap">
         <div class="sec-head">
@@ -104,14 +106,16 @@
 
         <div class="calc-hub">
           <div class="stage-col">
+            <div class="stage-meta-bar">
+              <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
+              <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
+            </div>
+
             <div class="stage-frame">
               <img id="stageImgA" class="stage-img is-active" src="./assets/chan_stove.jpg" alt="Предпросмотр банного чана">
               <img id="stageImgB" class="stage-img" src="./assets/chan_stove.jpg" alt="">
-              <div class="stage-hud">
-                <span class="hud-pill is-live" id="hudScene">На стационарной печи</span>
-                <span class="hud-pill" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
-              </div>
             </div>
+
             <div class="stage-modes">
               <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
               <button class="mode-pill" type="button" data-mode="led">Вечер LED</button>
@@ -127,7 +131,6 @@
               <button class="hub-tab" type="button" data-tab="order">3. Доставка</button>
             </div>
 
-            <!-- PANE 1: SIZE + STEEL + INTEGRATED 3D DRUM FOR HEATING/MOUNTING -->
             <div class="hub-pane is-active" data-pane="base">
               <div class="seg-grid">
                 <button class="seg-btn" type="button" data-model="iremel"><strong>Иремель</strong><small>2-4 · 1100 л</small></button>
@@ -139,7 +142,6 @@
                 <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong><small>Пищевая</small></button>
               </div>
 
-              <!-- COUPLED 3D DRUM: Spins heating/mounting -> switches live photo + price! -->
               <div class="drum-box">
                 <div class="drum-top">
                   <span class="drum-label">Тип установки и нагрева · свайп или клик</span>
@@ -159,7 +161,6 @@
               </div>
             </div>
 
-            <!-- PANE 2: ACCESSORIES -->
             <div class="hub-pane" data-pane="opts">
               <div class="opts-grid">
                 <button class="opt-card" type="button" data-opt="cover"><span>Термокрышка</span><span class="opt-p">17 000 ₽</span></button>
@@ -173,7 +174,6 @@
               </div>
             </div>
 
-            <!-- PANE 3: DELIVERY -->
             <div class="hub-pane" data-pane="order">
               <select id="citySelect" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;">
                 <option>Екатеринбург / Челябинск</option>
@@ -188,7 +188,6 @@
               <p style="margin:0;font-size:12.5px;color:var(--ink-3);">Кнопка Telegram ниже сразу подставит выбранную комплектацию и город в сообщение менеджеру.</p>
             </div>
 
-            <!-- LIVE TOTAL + TG CTA -->
             <div class="summary-strip">
               <div>
                 <small>Итого по каталогу</small>
@@ -201,7 +200,6 @@
       </div>
     </section>
 
-    <!-- BENTO 2-IN-1: REAL PHOTOS FROM LEGENDAURALA.RU + BEFORE/AFTER (#widgets) -->
     <section class="sec sec-alt" id="widgets">
       <div class="wide-wrap">
         <div class="bento-widgets">
@@ -218,8 +216,8 @@
             </div>
             <div class="real-photo-frame">
               <img id="realPhotoImg" src="./assets/real_winter_forest.jpg" alt="Парение в банном чане Легенда Урала зимой в сосновом лесу">
-              <span class="ba-label left" id="realPhotoCap">Парение в хвойном лесу · лиственница и дымоход</span>
             </div>
+            <p class="real-photo-caption" id="realPhotoCap">Парение в хвойном лесу · сибирская лиственница и дымоход</p>
           </div>
 
           <div class="widget-card">
@@ -228,21 +226,20 @@
               <h2 class="sec-title" style="font-size:28px;">Участок до и после чана</h2>
             </div>
             <div class="ba-wrap" id="baWrap">
-              <img class="ba-img" src="./assets/chan_stove.jpg" alt="После установки банного чана">
+              <img class="ba-img" src="./assets/chan_stove.jpg" alt="Терраса после установки банного чана">
               <div class="ba-before-clip" id="baClip">
-                <img id="baBeforeImg" src="./assets/scene_empty.jpg" alt="Пустая терраса">
+                <img id="baBeforeImg" src="./assets/scene_empty.jpg" alt="Пустая терраса до установки чана">
               </div>
               <div class="ba-line" id="baLine"></div>
               <div class="ba-handle" id="baHandle">↔</div>
-              <span class="ba-label left">До</span>
-              <span class="ba-label right">После</span>
+              <span class="ba-label left">До · пустая терраса</span>
+              <span class="ba-label right">После · с чаном</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- UNIFIED COMPACT INFO HUB (Craft / Steps / FAQ in 1 tabbed widget) -->
     <section class="sec" id="info-hub">
       <div class="wide-wrap">
         <div class="hub-panel" id="infoHubTabs">
@@ -287,7 +284,6 @@
       </div>
     </footer>
 
-    <!-- STICKY MOBILE / TELEGRAM MINI APP BOTTOM DOCK -->
     <div class="tg-bottom-bar" id="tgBottomBar">
       <div>
         <div style="font-size:11px;color:var(--ink-3);">Ваш расчёт</div>
@@ -314,6 +310,6 @@
       iremel: './assets/real_iremel_matte.png'
     };
   </script>
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
