@@ -413,3 +413,377 @@ section[id] { scroll-margin-top: 72px; }
   color: var(--ink) !important;
   font-weight: 700;
 }
+
+/* === v8 FRONTEND DESIGN STUDIO SYSTEM === */
+:root {
+  --bg: #0C1411;
+  --surface: #131E1A;
+  --surface-2: #1A2822;
+  --ink: #F2F5F1;
+  --ink-2: #B6C3BC;
+  --ink-3: #7E9087;
+  --line: rgba(242, 245, 241, 0.10);
+  --line-strong: rgba(242, 245, 241, 0.19);
+  --accent: #C9914A;
+  --accent-hi: #DAA45F;
+  --accent-ink: #0C1411;
+  --pine: #1F4A38;
+  --tg: #2AABEE;
+  --dark-bg: #0E1814;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --font-serif: 'Unbounded', 'Golos Text', sans-serif;
+  --font-head: 'Unbounded', 'Golos Text', sans-serif;
+  --font-body: 'Golos Text', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Golos Text', system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="light"] {
+  --bg: #F1F4F0;
+  --surface: #FFFFFF;
+  --surface-2: #E5ECE6;
+  --ink: #101D17;
+  --ink-2: #3A4D44;
+  --ink-3: #64766D;
+  --line: rgba(16, 29, 23, 0.10);
+  --line-strong: rgba(16, 29, 23, 0.18);
+  --accent: #1F4A38;
+  --accent-hi: #295E48;
+  --accent-ink: #FFFFFF;
+  --dark-bg: #101D17;
+}
+
+body {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* Single orchestrated hero entrance */
+@keyframes heroSettle {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-bottom-dock {
+  animation: heroSettle 0.65s var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-bottom-dock, .hero-bg-img, .hero-steam, .hero-wind-sway {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Distinctive Ural Architectural Typography */
+.hero-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: clamp(26px, 7.2vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-style: normal;
+}
+.hero-subline {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: rgba(242, 245, 241, 0.84);
+  max-width: 34ch;
+}
+.sec-title {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: clamp(20px, 5.4vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  margin-top: 0;
+}
+.sec-sub {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 58ch;
+}
+
+/* Buttons: tactile contrast, oiled larch on dark / deep spruce on light */
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: 10px;
+  letter-spacing: -0.01em;
+}
+.btn-primary:hover {
+  background: var(--accent-hi);
+}
+.btn-tg {
+  border-radius: 10px;
+  font-weight: 600;
+}
+.btn-outline {
+  border-radius: 10px;
+  border-color: var(--line-strong);
+}
+
+/* Trust Strip: Architectural hairline grid */
+.trust-strip {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.trust-cell strong {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.trust-cell span {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* Configurator: Crisp elevated stage, calm controls, glowing brass/spruce drum */
+.stage-frame {
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+}
+.meta-badge {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 8px;
+}
+.meta-badge.is-live {
+  background: rgba(201, 145, 74, 0.16);
+  border-color: rgba(201, 145, 74, 0.42);
+  color: #E7B776;
+}
+[data-theme="light"] .meta-badge.is-live {
+  background: rgba(31, 74, 56, 0.10);
+  border-color: rgba(31, 74, 56, 0.28);
+  color: #1F4A38;
+}
+.mode-pill {
+  border-radius: 10px;
+  font-weight: 500;
+}
+.mode-pill.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.hub-panel {
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.hub-tab {
+  font-weight: 500;
+  border-radius: 8px;
+}
+.hub-tab.is-active {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.seg-btn {
+  border-radius: 10px;
+}
+.seg-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(201, 145, 74, 0.12);
+}
+[data-theme="light"] .seg-btn.is-active {
+  background: rgba(31, 74, 56, 0.08);
+}
+.drum-label {
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.pwheel-focus-pill {
+  border: 1.5px solid rgba(201, 145, 74, 0.65);
+  background: rgba(201, 145, 74, 0.11);
+  box-shadow: 0 0 20px rgba(201, 145, 74, 0.18);
+  border-radius: 12px;
+}
+[data-theme="light"] .pwheel-focus-pill {
+  border: 1.5px solid rgba(31, 74, 56, 0.45);
+  background: rgba(31, 74, 56, 0.07);
+  box-shadow: 0 2px 12px rgba(31, 74, 56, 0.10);
+}
+.drum-price, #sumTotal, .model-price, .heat-card-price {
+  font-family: var(--font-head);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* Break SaaS-card kit: Editorial hairline sections for Models, Craft, FAQ, Steps */
+.sec-alt {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.model-card {
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.model-card.is-hit {
+  border-color: var(--accent);
+  background: rgba(201, 145, 74, 0.06);
+}
+[data-theme="light"] .model-card.is-hit {
+  background: rgba(31, 74, 56, 0.04);
+}
+.model-name {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.hit-tag {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: 6px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.heat-card {
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  overflow: hidden;
+}
+.heat-card-top h3, .craft-card h3, .step-tile h3 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Craft: Hairline editorial list (not boxed SaaS cards) */
+.craft-grid {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.craft-card {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 18px 0;
+  box-shadow: none;
+}
+.craft-tag {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+/* Steps: Genuine sequential numbers styled with Unbounded */
+.step-tile {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 16px 0;
+  box-shadow: none;
+}
+.step-num {
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--pine);
+  color: #F2F5F1;
+  border-radius: 8px;
+}
+
+/* FAQ: Hairline accordion (no card box per question) */
+.faq-list {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.faq-item {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.faq-q {
+  padding: 16px 2px;
+  font-weight: 600;
+}
+.faq-a {
+  padding: 0 2px 16px;
+  color: var(--ink-2);
+}
+
+/* Gift Banner & Final CTA: Signature Ural Spruce surface */
+.gift-banner, .final-cta-card {
+  background: linear-gradient(135deg, #163327 0%, #0F231B 100%);
+  border: 1px solid rgba(201, 145, 74, 0.28);
+  border-radius: 14px;
+  color: #F2F5F1;
+}
+.gift-banner p, .final-cta-card p {
+  color: rgba(242, 245, 241, 0.82);
+}
+.final-cta-card h2 {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: clamp(20px, 5.2vw, 28px);
+  letter-spacing: -0.025em;
+  color: #F2F5F1;
+}
+.final-cta-card .btn-outline {
+  color: #F2F5F1;
+  border-color: rgba(242, 245, 241, 0.28);
+}
+
+/* Staggered Menu typography & sentence case */
+.sm-eyebrow {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.sm-label {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.sm-num {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* Before/After labels: clean sentence case */
+.ba-label {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 8px;
+}

@@ -31,8 +31,8 @@
   ];
 
   const BA_PRESETS = {
-    terrace: { before: 'empty', after: 'stove', left: 'До · пустая терраса', right: 'После · с чаном' },
-    night: { before: 'stove', after: 'led', left: 'День · огонь и пар', right: 'Вечер · LED RGB' },
+    terrace: { before: 'empty', after: 'stove', left: 'Пустая терраса', right: 'С чаном' },
+    night: { before: 'stove', after: 'led', left: 'День, огонь и пар', right: 'Вечер, LED RGB' },
     cover: { before: 'stove', after: 'cover', left: 'Открытый чан', right: 'С термокрышкой' },
   };
 
@@ -265,12 +265,12 @@
     const hudScene = $('#hudScene');
     const hudModel = $('#hudModel');
     if (hudScene) {
-      if (state.sceneOverride === 'led') hudScene.textContent = 'Вечерний режим · LED RGB';
+      if (state.sceneOverride === 'led') hudScene.textContent = 'Вечерний режим, LED RGB';
       else if (state.sceneOverride === 'cover') hudScene.textContent = 'С термокрышкой';
       else if (state.sceneOverride === 'empty') hudScene.textContent = 'Участок до установки';
       else hudScene.textContent = h.name;
     }
-    if (hudModel) hudModel.textContent = `${m.name} · ${m.people} · ${m.volume}`;
+    if (hudModel) hudModel.textContent = `${m.name}, ${m.people}, ${m.volume}`;
 
     setStageScene(state.sceneOverride || h.scene);
 
@@ -285,12 +285,12 @@
     const steelShort = state.steel === 'aisi304' ? 'AISI 304' : 'AISI 430';
     const finalSpec = $('#finalSpecSummary');
     if (finalSpec) {
-      const optCount = state.opts.size ? ` · +${state.opts.size} опц.` : '';
-      finalSpec.textContent = `${m.name} (${m.people}) · ${steelShort} · ${h.name}${optCount} · от ${fmt(total)} ₽`;
+      const optCount = state.opts.size ? `, +${state.opts.size} опц.` : '';
+      finalSpec.textContent = `${m.name} (${m.people}), ${steelShort}, ${h.name}${optCount}, от ${fmt(total)} ₽`;
     }
 
     const mainBtn = $('#tgMainBtnText');
-    if (mainBtn) mainBtn.textContent = `Отправить расчёт в Telegram · от ${fmt(total)} ₽`;
+    if (mainBtn) mainBtn.textContent = `Отправить расчёт в Telegram, от ${fmt(total)} ₽`;
 
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
@@ -310,7 +310,7 @@
 
     if (isInsideTg && tg && tg.MainButton) {
       try {
-        tg.MainButton.setText(`Отправить расчёт · от ${fmt(total)} ₽`);
+        tg.MainButton.setText(`Отправить расчёт, от ${fmt(total)} ₽`);
         tg.MainButton.show();
       } catch {}
     }
@@ -434,7 +434,7 @@
   $('#citySelect')?.addEventListener('change', (e) => { state.city = e.target.value; updateUI(); });
   $('#copySpecBtn')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(buildOrderText()); showToast('Расчёт скопирован в буфер'); }
-    catch { showToast('Готово · отправьте расчёт в Telegram'); }
+    catch { showToast('Готово, отправьте расчёт в Telegram'); }
   });
 
   const baWrap = $('#baWrap');
