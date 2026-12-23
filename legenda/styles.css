@@ -611,3 +611,26 @@ body.hide-bottom-bar .tg-bottom-bar {
   display: flex; flex-direction: column; gap: 6px; z-index: 6;
 }
 .pwheel-item { right: 44px; }
+
+/* v11: Place #hudScene right beside Конфигуратор heading on 1 clean row */
+.calc-head-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.calc-head-row .sec-title {
+  font-size: clamp(23px, 6vw, 38px);
+  white-space: nowrap;
+}
+.calc-head-row .meta-badge.is-live {
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  padding: 5px 10px;
+}
