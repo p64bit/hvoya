@@ -634,3 +634,178 @@ body.hide-bottom-bar .tg-bottom-bar {
   font-size: 11px;
   padding: 5px 10px;
 }
+
+/* === v11 NANO BANANA LUXURY REDESIGN: 3D TITANIUM DRUM & TACTILE OBSIDIAN BUTTONS === */
+.stage-modes .mode-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 12px; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, rgba(44, 39, 35, 0.92) 0%, rgba(22, 20, 18, 0.96) 100%);
+  border: 1px solid rgba(226, 168, 126, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 210, 0.08), 0 4px 12px rgba(0, 0, 0, 0.25);
+  color: #efe7df; font-size: 13px; font-weight: 600;
+  transition: transform 0.18s var(--ease), border-color 0.22s, box-shadow 0.22s, background 0.22s;
+}
+.stage-modes .mode-pill:active { transform: scale(0.97); }
+.stage-modes .mode-pill .pill-ico { opacity: 0.78; flex-shrink: 0; color: #d8a782; }
+.stage-modes .mode-pill.is-on {
+  background: linear-gradient(180deg, #b85a31 0%, #733015 100%);
+  border-color: rgba(255, 182, 134, 0.72);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(217, 85, 37, 0.36), inset 0 1px 0 rgba(255, 224, 196, 0.38);
+}
+.stage-modes .mode-pill.is-on .pill-ico { opacity: 1; color: #ffb37c; }
+[data-theme="light"] .stage-modes .mode-pill {
+  background: linear-gradient(180deg, #ffffff 0%, #f3ece4 100%);
+  border-color: rgba(140, 102, 74, 0.24);
+  color: #2b241f;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgba(32, 22, 14, 0.06);
+}
+[data-theme="light"] .stage-modes .mode-pill.is-on {
+  background: linear-gradient(180deg, #d95d2b 0%, #a93f16 100%);
+  border-color: rgba(217, 85, 37, 0.9); color: #fff;
+}
+
+/* Luxury Underline Tabs (replaces boxy pills) */
+#calcPanelTabs .hub-tabs {
+  background: transparent; padding: 0; border-radius: 0;
+  border-bottom: 1px solid rgba(226, 168, 126, 0.16);
+  gap: 0;
+}
+#calcPanelTabs .hub-tab {
+  position: relative; background: transparent; box-shadow: none;
+  border-radius: 0; padding: 10px 4px 12px;
+  font-size: 13px; font-weight: 600; color: var(--ink-3);
+}
+#calcPanelTabs .hub-tab.is-active {
+  background: transparent; box-shadow: none; color: var(--ink);
+}
+#calcPanelTabs .hub-tab.is-active::after {
+  content: ''; position: absolute; left: 8%; right: 8%; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, rgba(232, 118, 62, 0.2), #f28a52 50%, rgba(232, 118, 62, 0.2));
+  box-shadow: 0 0 10px rgba(242, 138, 82, 0.65);
+  border-radius: 2px;
+}
+
+/* Tactile Model & Steel Pills */
+.seg-btn {
+  padding: 10px 8px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(38, 34, 31, 0.9) 0%, rgba(22, 20, 18, 0.96) 100%);
+  border: 1px solid rgba(226, 168, 126, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 210, 0.06);
+  text-align: center;
+}
+.seg-btn.is-active {
+  background: linear-gradient(180deg, #b85a31 0%, #7d3417 100%);
+  border-color: rgba(255, 182, 134, 0.72);
+  box-shadow: 0 6px 18px rgba(217, 85, 37, 0.34), inset 0 1px 0 rgba(255, 224, 196, 0.34);
+}
+[data-theme="light"] .seg-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f4ede5 100%);
+  border-color: rgba(140, 102, 74, 0.22);
+}
+[data-theme="light"] .seg-btn.is-active {
+  background: linear-gradient(180deg, #d95d2b 0%, #a93f16 100%);
+  border-color: #d95525; color: #fff;
+}
+
+/* SCULPTURAL 3D TITANIUM CYLINDER DRUM */
+.drum-box.drum-luxury {
+  background: transparent; border: 0; padding: 4px 0 0; gap: 10px;
+}
+.drum-luxury .pwheel-stage {
+  position: relative; height: 154px; border-radius: 20px; overflow: visible;
+  display: grid; grid-template-columns: 34px 1fr 34px; align-items: stretch;
+  background: none;
+}
+/* Left knurled watch-bezel wheel */
+.drum-knurl-left {
+  position: relative; border-radius: 16px 4px 4px 16px;
+  background:
+    linear-gradient(180deg, rgba(8,7,6,0.88) 0%, rgba(40,36,33,0.18) 28%, rgba(255,228,200,0.14) 50%, rgba(30,27,24,0.22) 72%, rgba(6,5,5,0.92) 100%),
+    repeating-linear-gradient(180deg, #3a342f 0px, #3a342f 3px, #12100f 3px, #12100f 6px);
+  border: 1px solid rgba(226, 168, 126, 0.32);
+  border-right-color: rgba(0, 0, 0, 0.7);
+  box-shadow: inset 2px 0 6px rgba(255, 224, 196, 0.12), -3px 8px 18px rgba(0, 0, 0, 0.45);
+}
+.drum-knurl-notch {
+  position: absolute; left: 5px; right: 5px; top: 50%; height: 3px;
+  transform: translateY(-50%); border-radius: 2px;
+  background: #ff9c63; box-shadow: 0 0 10px rgba(255, 140, 74, 0.9);
+}
+/* Center brushed titanium barrel */
+.drum-barrel {
+  position: relative; overflow: hidden;
+  margin: 5px 0;
+  background: linear-gradient(180deg,
+    #0e0d0c 0%,
+    #24211e 18%,
+    #35302c 34%,
+    #25221f 50%,
+    #191715 74%,
+    #0b0a09 100%);
+  border-top: 1px solid rgba(255, 224, 196, 0.16);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow: inset 0 14px 20px rgba(0, 0, 0, 0.55), inset 0 -14px 20px rgba(0, 0, 0, 0.65);
+}
+/* Glowing copper center focus lens */
+.drum-focus-lens {
+  position: absolute; left: -6px; right: -6px; top: 50%; height: 48px;
+  transform: translateY(-50%); z-index: 4; pointer-events: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(217, 108, 56, 0.24) 0%, rgba(128, 48, 18, 0.18) 100%);
+  border: 1.5px solid rgba(242, 160, 108, 0.72);
+  box-shadow: 0 0 22px rgba(217, 85, 37, 0.34), inset 0 1px 0 rgba(255, 228, 200, 0.36);
+}
+.drum-luxury .pwheel-track {
+  position: relative; width: 100%; height: 100%; padding: 0; z-index: 5;
+}
+.drum-luxury .pwheel-item {
+  left: 8px; right: 8px; justify-content: center; text-align: center;
+  font-family: var(--font-serif); font-size: 20px; font-weight: 600;
+  color: rgba(244, 236, 228, 0.62); letter-spacing: 0.01em;
+}
+.drum-luxury .pwheel-item.is-center {
+  color: #fff6ee; font-size: 21px;
+  text-shadow: 0 1px 10px rgba(217, 85, 37, 0.45);
+}
+/* Right brushed titanium end-cap with subtle integrated ▲ / ▼ triggers */
+.drum-cap-right {
+  position: relative; border-radius: 4px 16px 16px 4px;
+  background: linear-gradient(180deg,
+    #0c0b0a 0%, #3a342f 26%, #524a42 46%, #2c2723 68%, #0a0908 100%);
+  border: 1px solid rgba(226, 168, 126, 0.32);
+  border-left-color: rgba(0, 0, 0, 0.75);
+  box-shadow: inset -2px 0 6px rgba(255, 224, 196, 0.14), 3px 8px 18px rgba(0, 0, 0, 0.45);
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: 16px 0;
+}
+.drum-cap-right .drum-step {
+  width: 26px; height: 28px; border-radius: 8px;
+  background: rgba(16, 14, 13, 0.48); border: 1px solid rgba(226, 168, 126, 0.22);
+  color: rgba(255, 236, 218, 0.85); font-size: 10px;
+}
+.drum-cap-right .drum-step:active {
+  background: var(--accent); color: #fff; border-color: #ffb37c;
+}
+/* Readout bar below cylinder */
+.drum-luxury .drum-readout {
+  justify-content: center; gap: 6px; padding-top: 2px; border-top: 0;
+  flex-wrap: wrap; text-align: center;
+}
+.drum-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #f07d44;
+  box-shadow: 0 0 8px rgba(240, 125, 68, 0.8); flex-shrink: 0;
+}
+.drum-sep { color: var(--ink-3); }
+
+/* Floating smoked-glass summary strip */
+.summary-strip {
+  background: linear-gradient(180deg, rgba(30, 27, 25, 0.96) 0%, rgba(16, 14, 13, 0.98) 100%);
+  border: 1px solid rgba(226, 168, 126, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 210, 0.08), 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.summary-strip .btn-tg {
+  background: linear-gradient(180deg, #2b6485 0%, #1d445c 100%);
+  border: 1px solid rgba(114, 186, 230, 0.45);
+  box-shadow: 0 4px 16px rgba(34, 158, 217, 0.24), inset 0 1px 0 rgba(190, 230, 255, 0.28);
+}
