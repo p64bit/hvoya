@@ -36,7 +36,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: hidden; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
   font-family: var(--font-body);
@@ -44,7 +44,7 @@ body {
   line-height: 1.48;
   color: var(--ink);
   background: var(--bg);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s, color 0.25s;
 }
@@ -373,3 +373,43 @@ body.is-tg-webapp .tg-main-dock { display: none; }
 
 .app-toast { position: fixed; left: 50%; bottom: 78px; transform: translate(-50%, 16px); padding: 10px 16px; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; z-index: 130; transition: all 0.28s var(--ease); white-space: nowrap; }
 .app-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* v7 Fixes: Always-visible Fixed Header + Clean Centered 3D Drum with Glowing Active Frame */
+.app-shell { padding-top: 60px; }
+body.is-mobile-sim .app-shell { padding-top: 0; }
+.site-header {
+  position: fixed !important; top: 0; left: 0; right: 0; width: 100%; z-index: 90;
+}
+body.is-mobile-sim .site-header {
+  position: sticky !important; top: 0;
+}
+section[id] { scroll-margin-top: 72px; }
+
+.pwheel-stage {
+  height: 156px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at center, rgba(232, 104, 56, 0.08) 0%, transparent 72%) !important;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+}
+.pwheel-focus-pill {
+  position: absolute; left: 8px; right: 8px; top: 50%; height: 48px; transform: translateY(-50%);
+  border-radius: 13px; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgba(232, 104, 56, 0.16) 0%, rgba(232, 104, 56, 0.06) 100%);
+  border: 1px solid rgba(232, 104, 56, 0.52);
+  box-shadow: 0 6px 24px rgba(232, 104, 56, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+[data-theme="light"] .pwheel-focus-pill {
+  background: linear-gradient(180deg, rgba(217, 85, 37, 0.12) 0%, rgba(217, 85, 37, 0.04) 100%);
+  border-color: rgba(217, 85, 37, 0.45);
+}
+.pwheel-track { padding-left: 0 !important; z-index: 2; }
+.pwheel-item {
+  left: 14px !important; right: 14px !important;
+  justify-content: center; text-align: center;
+  font-size: 21px;
+}
+.pwheel-item.is-center {
+  color: var(--ink) !important;
+  font-weight: 700;
+}
