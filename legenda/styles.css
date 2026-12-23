@@ -597,3 +597,17 @@ body.hide-bottom-bar .tg-bottom-bar {
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.5);
 }
+
+/* v7 Minimalist Polish: bigger model spec badge + floating drum arrows */
+.stage-meta-bar { gap: 8px; margin-bottom: 10px; }
+#hudModel {
+  font-size: 13.5px; font-weight: 700; padding: 6px 13px; letter-spacing: 0.01em;
+}
+#hudScene {
+  font-size: 12px; font-weight: 700; padding: 6px 12px;
+}
+.drum-arrows-float {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 6px; z-index: 6;
+}
+.pwheel-item { right: 44px; }
