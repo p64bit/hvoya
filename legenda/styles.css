@@ -544,3 +544,31 @@ body.is-tg-webapp #mobileSimBtn { display: none !important; }
 body.has-tg-mainbtn .tg-bottom-bar {
   display: none !important;
 }
+
+/* v7 Polish: icon-only theme toggle, crisp Telegram SVG, exact 02_mebel-demo staggered menu */
+.icon-pill.is-icon-only { width: 34px; padding: 0; }
+.tg-ico { flex-shrink: 0; }
+.theme-ico { display: block; }
+.sm-prelayers, .sm-panel { width: min(520px, 92vw); }
+.sm-close-inside { background: var(--ink); color: var(--bg); border: 0; border-radius: var(--r-pill); padding: 7px 14px; font-size: 12.5px; font-weight: 700; }
+.sm-label {
+  font-family: var(--font-head); font-size: clamp(24px, 3vw, 34px); font-weight: 800;
+  line-height: 1.08; letter-spacing: -0.025em;
+  transition: color 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.sm-link:hover .sm-label { color: var(--accent); transform: translateX(8px); }
+.sm-scope.no-gsap .sm-prelayer:nth-child(1) { transform: translateX(100%); transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.08s; }
+.sm-scope.no-gsap .sm-prelayer:nth-child(2) { transform: translateX(100%); transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.04s; }
+.sm-scope.no-gsap .sm-panel { transform: translateX(100%); transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0s; }
+.sm-scope.no-gsap.is-open .sm-prelayer:nth-child(1) { transform: translateX(0); transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0s; }
+.sm-scope.no-gsap.is-open .sm-prelayer:nth-child(2) { transform: translateX(0); transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.07s; }
+.sm-scope.no-gsap.is-open .sm-panel { transform: translateX(0); transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.16s; }
+.sm-scope.no-gsap .sm-label { transform: translateY(120%) rotate(4deg); opacity: 0; transition: transform 0.35s ease, opacity 0.25s ease; }
+.sm-scope.no-gsap.is-open .sm-label { transform: translateY(0) rotate(0deg); opacity: 1; transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease; }
+.sm-scope.no-gsap.is-open .sm-nav-list li:nth-child(1) .sm-label { transition-delay: 0.26s; }
+.sm-scope.no-gsap.is-open .sm-nav-list li:nth-child(2) .sm-label { transition-delay: 0.33s; }
+.sm-scope.no-gsap.is-open .sm-nav-list li:nth-child(3) .sm-label { transition-delay: 0.40s; }
+.sm-scope.no-gsap.is-open .sm-nav-list li:nth-child(4) .sm-label { transition-delay: 0.47s; }
+.sm-toggle-btn.is-open .sm-plus-h { transform: translateY(-50%) rotate(45deg); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.sm-toggle-btn.is-open .sm-plus-v { transform: translateX(-50%) rotate(135deg); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.sm-plus-h, .sm-plus-v { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }

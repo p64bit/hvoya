@@ -100,7 +100,9 @@
     state.theme = t;
     document.documentElement.setAttribute('data-theme', t);
     const btn = $('#themeToggleBtn');
-    if (btn) btn.textContent = t === 'dark' ? '☀ Светлая' : '☾ Тёмная';
+    const SUN_SVG = '<svg class="theme-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    const MOON_SVG = '<svg class="theme-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    if (btn) btn.innerHTML = t === 'dark' ? SUN_SVG : MOON_SVG;
     try {
       if (isInsideTg && tg) {
         const hex = t === 'dark' ? '#0f0e0d' : '#f8f3ed';
@@ -201,7 +203,7 @@
     toggleBtn.addEventListener('click', () => setOpen(!isOpen));
     closeInside?.addEventListener('click', () => setOpen(false));
     backdrop?.addEventListener('click', () => setOpen(false));
-    panel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    panel.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', () => setOpen(false)));
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) setOpen(false); });
   }
 
@@ -455,4 +457,22 @@
   }
   if ('requestIdleCallback' in window) requestIdleCallback(preloadAllScenes, { timeout: 1200 });
   else setTimeout(preloadAllScenes, 600);
+
+  // Direct tap-to-call handler for Telegram Mini App & mobile browsers
+  $$('a[href^="tel:"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      haptic();
+      const raw = a.getAttribute('href') || 'tel:+79085772797';
+      const num = '+7 (908) 577-27-97';
+      try { navigator.clipboard?.writeText?.('+79085772797'); } catch {}
+      if (isInsideTg && tg) {
+        e.preventDefault();
+        try { window.location.href = raw; } catch {}
+        showToast('Вызов ' + num);
+        return;
+      }
+      showToast('Номер ' + num + ' скопирован');
+    });
+  });
+
 })();
