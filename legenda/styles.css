@@ -383,14 +383,6 @@ body.is-mobile-sim .stage-col { position: static; }
   font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3);
 }
-.drum-arrows { display: flex; gap: 5px; }
-.drum-step {
-  width: 28px; height: 26px; border-radius: 8px; border: 1px solid var(--line-strong);
-  background: var(--surface); color: var(--ink); font-size: 11px; display: grid; place-items: center;
-  transition: border-color 0.2s, color 0.2s;
-}
-.drum-step:hover { border-color: var(--accent); color: var(--accent); }
-
 .pwheel-stage {
   position: relative; height: 158px; overflow: hidden; display: flex; align-items: center;
   cursor: grab; user-select: none; touch-action: none;
@@ -576,12 +568,6 @@ body.has-tg-mainbtn .tg-bottom-bar {
 /* v9 QA Director Final Polish (P1 + P2 + P3) */
 section[id], #calc, #widgets, #info-hub {
   scroll-margin-top: 72px;
-}
-.drum-step {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  font-size: 13px;
 }
 .hub-tab {
   white-space: nowrap;

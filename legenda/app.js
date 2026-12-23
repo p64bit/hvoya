@@ -321,9 +321,7 @@
       return el;
     });
 
-    $('#drumPrev')?.addEventListener('click', () => stepHeat(-1));
-    $('#drumNext')?.addEventListener('click', () => stepHeat(1));
-
+        
     let lock = 0;
     stage.addEventListener('wheel', (e) => {
       e.preventDefault();
