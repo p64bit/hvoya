@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <title>Легенда Урала · Конфигуратор банных чанов</title>
+  <title>Легенда Урала · Банные чаны от производителя</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
-  <script src="vendor/gsap.min.js" defer></script>
-  <link rel="stylesheet" href="./styles.css?v=11">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
-<body id="top">
+<body id="top" class="is-tg-frame">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
 
-  <!-- RIGHT-SIDE GSAP STAGGERED MENU (Exact 1-to-1 reverse-engineered from 02_mebel-demo) -->
   <div class="sm-backdrop" id="smBackdrop" aria-hidden="true"></div>
   <div class="sm-scope" id="smScope" aria-hidden="true">
     <div class="sm-prelayers" id="smPreLayers" aria-hidden="true">
@@ -27,290 +27,428 @@
       </div>
       <nav>
         <ul class="sm-nav-list">
-          <li><a href="#top" class="sm-link"><span class="sm-num">01</span><span class="sm-label">Главная</span></a></li>
-          <li><a href="#calc" class="sm-link"><span class="sm-num">02</span><span class="sm-label">Конфигуратор</span></a></li>
-          <li><a href="#widgets" class="sm-link"><span class="sm-num">03</span><span class="sm-label">Фото и <span class="nowrap">До / После</span></span></a></li>
-          <li><a href="#info-hub" class="sm-link"><span class="sm-num">04</span><span class="sm-label">О производстве</span></a></li>
+          <li><a href="#top" class="sm-link"><span class="sm-num">01</span><span class="sm-label">Главный экран</span></a></li>
+          <li><a href="#calc" class="sm-link"><span class="sm-num">02</span><span class="sm-label">Конфигуратор и барабан</span></a></li>
+          <li><a href="#models" class="sm-link"><span class="sm-num">03</span><span class="sm-label">3 модели чанов</span></a></li>
+          <li><a href="#heating" class="sm-link"><span class="sm-num">04</span><span class="sm-label">5 типов нагрева</span></a></li>
+          <li><a href="#before-after" class="sm-link"><span class="sm-num">05</span><span class="sm-label">До и после · Фото</span></a></li>
+          <li><a href="#craft" class="sm-link"><span class="sm-num">06</span><span class="sm-label">Сталь и лиственница</span></a></li>
+          <li><a href="#options" class="sm-link"><span class="sm-num">07</span><span class="sm-label">Аксессуары (8)</span></a></li>
+          <li><a href="#steps" class="sm-link"><span class="sm-num">08</span><span class="sm-label">Доставка и вопросы</span></a></li>
         </ul>
       </nav>
       <div class="sm-footer">
         <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="sm-tg-btn js-tg-order">Написать в Telegram ↗</a>
-        <a href="tel:+79085772797" target="_top" data-phone="+79085772797" class="btn btn-outline js-phone-call" style="width:100%;">Позвонить · +7 (908) 577-27-97</a>
+        <a href="tel:+79085772797" class="btn btn-outline" style="width:100%;">+7 (908) 577-27-97</a>
         <p class="sm-meta">Собственное производство · Доставка по всей России · legendaurala.ru</p>
       </div>
     </aside>
   </div>
 
-  <div class="app-shell">
-    <header class="site-header">
-      <div class="wide-wrap header-row">
-        <a href="#top" class="brand-logo-wrap" aria-label="Легенда Урала">
-          <img class="brand-logo-img" src="./refs/logo.png" alt="Легенда Урала">
-        </a>
-        <div class="header-actions">
-          <button type="button" class="icon-pill" id="mobileSimBtn" title="Переключить мобильный вид">📱 Мобильная</button>
-          <button type="button" class="icon-pill is-icon-only" id="themeToggleBtn" title="Сменить тему" aria-label="Сменить тему"><svg class="theme-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-          <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order"><svg class="tg-ico" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M21.9 4.2c.2-.9-.6-1.6-1.4-1.3L2.6 9.8c-.9.3-.9 1.6.1 1.9l4.5 1.4 1.7 5.4c.3.8 1.3 1 1.9.4l2.5-2.5 4.7 3.4c.7.5 1.7.1 1.9-.8L21.9 4.2zM9.2 13.7l8.3-5.2-6.4 6.2-.3 2.9-1.6-3.9z"/></svg><span>Telegram</span></a>
-          <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel">
-            <span class="sm-toggle-text-wrap hide-xs">
-              <span class="sm-toggle-text-inner" id="smToggleText">
-                <span>Меню</span>
-                <span>Закрыть</span>
+  <div class="tg-frame-shell">
+    <div class="tg-chrome-bar">
+      <span class="tg-chrome-left">Закрыть</span>
+      <div class="tg-chrome-center">
+        <strong>Легенда Урала</strong>
+        <small>мини-приложение</small>
+      </div>
+      <button type="button" class="tg-chrome-right" id="frameToggleBtn" title="Развернуть на весь экран">Во весь экран</button>
+    </div>
+
+    <div class="app-shell">
+      <header class="site-header">
+        <div class="wide-wrap header-row">
+          <a href="#top" class="brand-logo-wrap" aria-label="Легенда Урала">
+            <img class="brand-logo-img" src="refs/logo.png" alt="Легенда Урала">
+          </a>
+          <div class="header-actions">
+            <button type="button" class="icon-pill" id="themeToggleBtn" title="Сменить тему">☀ Светлая</button>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order"><span class="hide-xs">Telegram</span> ✈</a>
+            <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel">
+              <span class="sm-toggle-text-wrap hide-xs">
+                <span class="sm-toggle-text-inner" id="smToggleText"><span>Меню</span><span>Закрыть</span></span>
               </span>
-            </span>
-            <span class="sm-toggle-icon" id="smToggleIcon" aria-hidden="true">
-              <span class="sm-plus-h" id="smPlusH"></span>
-              <span class="sm-plus-v" id="smPlusV"></span>
-            </span>
-          </button>
+              <span class="sm-toggle-icon" id="smToggleIcon" aria-hidden="true">
+                <span class="sm-plus-h" id="smPlusH"></span>
+                <span class="sm-plus-v" id="smPlusV"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section class="hero-stage">
+        <div class="hero-media-wrap">
+          <img class="hero-bg-img" src="assets/hero_cinema.jpg" alt="Уральский банный чан Легенда Урала на дровах">
+          <div class="hero-wind-sway" aria-hidden="true"></div>
+          <div class="hero-steam" aria-hidden="true"></div>
+          <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
+          <div class="hero-scrim-top" aria-hidden="true"></div>
+          <div class="hero-scrim-bottom" aria-hidden="true"></div>
+        </div>
+        <div class="wide-wrap hero-top-row">
+          <span class="hero-chip"><span class="hero-dot"></span>Лестница или дымоход в подарок</span>
+          <span class="hero-chip">30 лет службы · Доставка по РФ</span>
+        </div>
+        <div class="wide-wrap hero-bottom-dock">
+          <div class="hero-copy">
+            <h1 class="hero-title">Банные чаны<br><em>Легенда Урала</em></h1>
+            <p class="hero-subline">AISI 304 / 430 · Сибирская лиственница · От 85 000 ₽</p>
+          </div>
+          <div class="hero-cta-group">
+            <a href="#calc" class="btn btn-primary">Собрать чан</a>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Написать в Telegram</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="trust-strip">
+        <div class="wide-wrap trust-grid">
+          <div class="trust-cell"><strong>30 лет</strong><span>Срок службы чаши и швов</span></div>
+          <div class="trust-cell"><strong>AISI 304 / 430</strong><span>Пищевая и техническая сталь 2 мм</span></div>
+          <div class="trust-cell"><strong>2-10 мест</strong><span>Объём от 1 100 до 1 900 литров</span></div>
+          <div class="trust-cell"><strong>2 минуты</strong><span>Рассрочка онлайн по всей РФ</span></div>
         </div>
       </div>
-    </header>
 
-    <section class="hero-stage">
-      <div class="hero-media-wrap">
-        <img class="hero-bg-img" fetchpriority="high" src="./assets/hero_cinema.webp?v=10" alt="Уральский банный чан Легенда Урала на дровах">
-        <div class="hero-wind-sway" aria-hidden="true"></div>
-        <div class="hero-steam" aria-hidden="true"></div>
-        <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
-        <div class="hero-scrim-top" aria-hidden="true"></div>
-        <div class="hero-scrim-bottom" aria-hidden="true"></div>
-      </div>
-
-      <div class="wide-wrap hero-top-row">
-        <span class="hero-chip"><span class="hero-dot"></span>Лестница или дымоход в подарок</span>
-        <span class="hero-chip">30 лет службы · Доставка по РФ</span>
-      </div>
-
-      <div class="wide-wrap hero-bottom-dock">
-        <div class="hero-copy">
-          <h1 class="hero-title">Банные чаны<br><em>Легенда Урала</em></h1>
-          <p class="hero-subline">AISI 304 / 430 · Сибирская лиственница · <span class="nowrap">От 85&nbsp;000&nbsp;₽</span></p>
-        </div>
-        <div class="hero-cta-group">
-          <a href="#calc" class="btn btn-primary">Собрать чан</a>
-          <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Написать в Telegram</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="sec" id="calc">
-      <div class="wide-wrap">
-        <div class="sec-head calc-head-row">
-          <h2 class="sec-title">Конфигуратор</h2>
-          <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
-        </div>
-
-        <div class="calc-hub">
-          <div class="stage-col">
-            <div class="stage-meta-bar">
-              <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
-            </div>
-
-            <div class="stage-frame">
-              <img id="stageImgA" class="stage-img is-active" src="./assets/chan_stove.webp?v=10" alt="Предпросмотр банного чана">
-              <img id="stageImgB" class="stage-img" src="./assets/chan_stove.webp?v=10" alt="">
-            </div>
-
-            <div class="stage-modes">
-              <button class="mode-pill is-on" type="button" data-mode="auto"><svg class="pill-ico" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12.8 2.3c.3 2.5-1.2 4.3-2.6 5.8-1.5 1.6-2.7 3.2-2.7 5.6 0 2.9 2.2 5.3 5 5.3 2.9 0 5.1-2.2 5.1-5.2 0-2.2-1.1-4.1-2.4-5.4-.1 1.3-.7 2.2-1.6 2.8.5-2.6.5-6.1-.8-8.9z"/></svg><span>Нагрев</span></button>
-              <button class="mode-pill" type="button" data-mode="led"><svg class="pill-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Вечер LED</span></button>
-              <button class="mode-pill" type="button" data-mode="cover"><svg class="pill-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 17h16M5 17a7 7 0 0 1 14 0M12 7V5M10 5h4"/></svg><span>Термокрышка</span></button>
-              <button class="mode-pill" type="button" data-mode="empty"><svg class="pill-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16l-1.5 6h-13L4 12zM4 4l16 16"/></svg><span>Без чана</span></button>
+      <section class="sec" id="calc">
+        <div class="wide-wrap">
+          <div class="sec-head">
+            <div>
+              <span class="kicker">Фото-конфигуратор</span>
+              <h2 class="sec-title">Крутите барабан и смотрите цену сразу</h2>
             </div>
           </div>
 
-          <div class="hub-panel" id="calcPanelTabs">
-            <div class="hub-tabs" role="tablist">
-              <button class="hub-tab is-active" type="button" data-tab="base">1. Чаша</button>
-              <button class="hub-tab" type="button" data-tab="opts">2. Опции</button>
-              <button class="hub-tab" type="button" data-tab="order">3. Доставка</button>
+          <div class="calc-hub">
+            <div class="stage-col">
+              <div class="stage-meta-bar">
+                <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
+                <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
+              </div>
+              <div class="stage-frame">
+                <img id="stageImgA" class="stage-img is-active" src="assets/chan_stove.jpg" alt="Предпросмотр банного чана">
+                <img id="stageImgB" class="stage-img" src="assets/chan_stove.jpg" alt="">
+              </div>
+              <div class="stage-modes">
+                <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
+                <button class="mode-pill" type="button" data-mode="led">Вечер LED</button>
+                <button class="mode-pill" type="button" data-mode="cover">Термокрышка</button>
+                <button class="mode-pill" type="button" data-mode="empty">Без чана</button>
+              </div>
             </div>
 
-            <div class="hub-pane is-active" data-pane="base">
-              <div class="seg-grid">
-                <button class="seg-btn" type="button" data-model="iremel"><strong>Иремель</strong><small>2-4 · 1100 л</small></button>
-                <button class="seg-btn is-active" type="button" data-model="taganay"><strong>Таганай</strong><small>4-6 · 1400 л</small></button>
-                <button class="seg-btn" type="button" data-model="semigor"><strong>Семигор</strong><small>7-10 · 1900 л</small></button>
+            <div class="hub-panel" id="calcPanelTabs">
+              <div class="hub-tabs" role="tablist">
+                <button class="hub-tab is-active" type="button" data-tab="base">1. Чаша</button>
+                <button class="hub-tab" type="button" data-tab="opts">2. Опции (8)</button>
+                <button class="hub-tab" type="button" data-tab="order">3. Доставка</button>
               </div>
-              <div class="seg-grid cols-2">
-                <button class="seg-btn" type="button" data-steel="aisi430"><strong>AISI 430</strong><small>Техническая</small></button>
-                <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong><small>Пищевая</small></button>
-              </div>
-
-              <div class="drum-box drum-luxury">
-                <div class="pwheel-stage" id="heatDrumStage">
-                  <div class="drum-knurl-left" aria-hidden="true">
-                    <span class="drum-knurl-notch"></span>
+              <div class="hub-pane is-active" data-pane="base">
+                <div class="seg-grid">
+                  <button class="seg-btn" type="button" data-model="iremel"><strong>Иремель</strong><small>2-4 · 1100 л</small></button>
+                  <button class="seg-btn is-active" type="button" data-model="taganay"><strong>Таганай</strong><small>4-6 · 1400 л</small></button>
+                  <button class="seg-btn" type="button" data-model="semigor"><strong>Семигор</strong><small>7-10 · 1900 л</small></button>
+                </div>
+                <div class="seg-grid cols-2">
+                  <button class="seg-btn" type="button" data-steel="aisi430"><strong>AISI 430</strong><small>Техническая</small></button>
+                  <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong><small>Пищевая</small></button>
+                </div>
+                <div class="drum-box">
+                  <div class="drum-top">
+                    <span class="drum-label">Тип установки и нагрева · свайп или клик</span>
+                    <div class="drum-arrows">
+                      <button type="button" class="drum-step" id="drumPrev" aria-label="Предыдущий тип">▲</button>
+                      <button type="button" class="drum-step" id="drumNext" aria-label="Следующий тип">▼</button>
+                    </div>
                   </div>
-                  <div class="drum-barrel">
-                    <div class="drum-focus-lens" aria-hidden="true"></div>
+                  <div class="pwheel-stage" id="heatDrumStage">
+                    <div class="pwheel-arrow" aria-hidden="true">→</div>
                     <div class="pwheel-track" id="heatDrumTrack"></div>
                   </div>
-                  <div class="drum-cap-right">
-                    <button type="button" class="drum-step" id="drumPrev" aria-label="Выше">▲</button>
-                    <button type="button" class="drum-step" id="drumNext" aria-label="Ниже">▼</button>
+                  <div class="drum-readout">
+                    <span id="drumDesc" class="drum-desc">Быстрый нагрев + дымоход</span>
+                    <strong id="drumPrice" class="drum-price">от 174 500 ₽</strong>
                   </div>
                 </div>
-                <div class="drum-readout">
-                  <span class="drum-dot" aria-hidden="true"></span>
-                  <span id="drumDesc" class="drum-desc">Быстрый нагрев + дымоход</span>
-                  <span class="drum-sep" aria-hidden="true">·</span>
-                  <strong id="drumPrice" class="drum-price">от 174 500 ₽</strong>
+              </div>
+              <div class="hub-pane" data-pane="opts">
+                <div class="opts-grid">
+                  <button class="opt-card" type="button" data-opt="cover"><span>Термокрышка</span><span class="opt-p">17 000 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="led"><span>Подсветка LED RGB</span><span class="opt-p">9 800 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="table_post"><span>Столик на опоре</span><span class="opt-p">9 800 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="stairs_metal"><span>Лестница с площадкой</span><span class="opt-p">15 600 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="stairs_wood"><span>Лестница с поручнем</span><span class="opt-p">6 500 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="table_float"><span>Плавающий столик</span><span class="opt-p">2 700 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="paddle"><span>Весло</span><span class="opt-p">3 500 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="emblem"><span>Эмблема заказчика</span><span class="opt-p">6 500 ₽</span></button>
                 </div>
               </div>
-            </div>
-
-            <div class="hub-pane" data-pane="opts">
-              <div class="opts-grid">
-                <button class="opt-card" type="button" data-opt="cover"><span>Термокрышка</span><span class="opt-p">17 000 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="led"><span>Подсветка LED RGB</span><span class="opt-p">9 800 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="table_post"><span>Столик на опоре</span><span class="opt-p">9 800 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="stairs_metal"><span>Лестница с площадкой</span><span class="opt-p">15 600 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="stairs_wood"><span>Лестница с поручнем</span><span class="opt-p">6 500 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="table_float"><span>Плавающий столик</span><span class="opt-p">2 700 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="paddle"><span>Весло</span><span class="opt-p">3 500 ₽</span></button>
-                <button class="opt-card" type="button" data-opt="emblem"><span>Эмблема заказчика</span><span class="opt-p">6 500 ₽</span></button>
+              <div class="hub-pane" data-pane="order">
+                <select id="citySelect" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;">
+                  <option>Екатеринбург / Челябинск</option>
+                  <option>Москва и область</option>
+                  <option>Санкт-Петербург</option>
+                  <option>Нижний Новгород / Казань</option>
+                  <option>Самара / Саратов</option>
+                  <option>Тюмень / Курган</option>
+                  <option>Новосибирск и Сибирь</option>
+                </select>
+                <button type="button" class="btn btn-outline" id="copySpecBtn" style="width:100%;">Скопировать расчёт текстом</button>
+                <p style="margin:0;font-size:12.5px;color:var(--ink-3);">Кнопка Telegram сразу подставит выбранную модель, печь, опции и город в сообщение менеджеру.</p>
               </div>
-            </div>
-
-            <div class="hub-pane" data-pane="order">
-              <select id="citySelect" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;">
-                <option>Екатеринбург / Челябинск</option>
-                <option>Москва и область</option>
-                <option>Санкт-Петербург</option>
-                <option>Нижний Новгород / Казань</option>
-                <option>Самара / Саратов</option>
-                <option>Тюмень / Курган</option>
-                <option>Новосибирск и Сибирь</option>
-              </select>
-              <button type="button" class="btn btn-outline" id="copySpecBtn" style="width:100%;">Скопировать расчёт текстом</button>
-              <a href="tel:+79085772797" target="_top" data-phone="+79085772797" class="btn btn-outline js-phone-call" style="width:100%;">Позвонить · +7 (908) 577-27-97</a>
-              <p style="margin:0;font-size:12.5px;color:var(--ink-3);">Кнопка Telegram ниже сразу подставит выбранную комплектацию и город в сообщение менеджеру.</p>
-            </div>
-
-            <div class="summary-strip">
-              <div>
-                <small>Итого</small>
-                <strong id="sumTotal">от 174 500 ₽</strong>
+              <div class="summary-strip">
+                <div><small>Итого по каталогу</small><strong id="sumTotal">от 174 500 ₽</strong></div>
+                <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order">В Telegram ✈</a>
               </div>
-              <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order"><svg class="tg-ico" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M21.9 4.2c.2-.9-.6-1.6-1.4-1.3L2.6 9.8c-.9.3-.9 1.6.1 1.9l4.5 1.4 1.7 5.4c.3.8 1.3 1 1.9.4l2.5-2.5 4.7 3.4c.7.5 1.7.1 1.9-.8L21.9 4.2zM9.2 13.7l8.3-5.2-6.4 6.2-.3 2.9-1.6-3.9z"/></svg><span>Telegram</span></a>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="sec sec-alt" id="widgets">
-      <div class="wide-wrap">
-        <div class="bento-widgets">
-          <div class="widget-card">
-            <div class="widget-head-row">
-              <div>
-                <span class="kicker">Реальные фото</span>
-                <h2 class="sec-title" style="font-size:28px;">Атмосфера и отделка</h2>
-              </div>
-              <div class="photo-pills">
-                <button type="button" class="mode-pill is-on" data-real="winter">Зимой в лесу</button>
-                <button type="button" class="mode-pill" data-real="iremel">Матовый Иремель</button>
-              </div>
-            </div>
-            <div class="real-photo-frame">
-              <img id="realPhotoImg" loading="lazy" src="./assets/real_winter_forest.webp?v=7" alt="Парение в банном чане Легенда Урала зимой в сосновом лесу">
-            </div>
-            <p class="real-photo-caption" id="realPhotoCap">Парение в хвойном лесу · сибирская лиственница и дымоход</p>
-          </div>
-
-          <div class="widget-card">
+      <section class="sec sec-alt" id="models">
+        <div class="wide-wrap">
+          <div class="sec-head">
             <div>
-              <span class="kicker">До и после</span>
-              <h2 class="sec-title" style="font-size:28px;">Участок до и после чана</h2>
+              <span class="kicker">Модельный ряд</span>
+              <h2 class="sec-title">Три размера чаши под любую компанию</h2>
+              <p class="sec-sub">Восьмигранные и десятигранные чаши с удобным наклоном спинки и отделкой из сибирской лиственницы.</p>
             </div>
-            <div class="ba-wrap" id="baWrap">
-              <img class="ba-img" src="./assets/chan_stove.webp?v=10" alt="Терраса после установки банного чана">
-              <div class="ba-before-clip" id="baClip">
-                <img id="baBeforeImg" loading="lazy" src="./assets/scene_empty.webp?v=10" alt="Пустая терраса до установки чана">
+          </div>
+          <div class="models-grid">
+            <article class="model-card">
+              <div class="model-top"><h3 class="model-name">Иремель</h3><span class="meta-badge">8 граней</span></div>
+              <div class="model-specs">
+                <div class="spec-pill"><small>Вместимость</small><strong>2-4 человека</strong></div>
+                <div class="spec-pill"><small>Объём воды</small><strong>1 100 литров</strong></div>
+                <div class="spec-pill"><small>Габариты</small><strong>1800 × 920 мм</strong></div>
+                <div class="spec-pill"><small>Сталь</small><strong>AISI 430 / 304</strong></div>
               </div>
-              <div class="ba-line" id="baLine"></div>
-              <div class="ba-handle" id="baHandle">↔</div>
-              <span class="ba-label left">До</span>
-              <span class="ba-label right">После</span>
+              <div class="model-foot"><span class="model-price">от 85 000 ₽</span><button type="button" class="btn btn-outline btn-sm js-pick-model" data-pick-model="iremel">Выбрать</button></div>
+            </article>
+            <article class="model-card is-hit">
+              <div class="model-top"><h3 class="model-name">Таганай</h3><span class="hit-tag">Хит продаж</span></div>
+              <div class="model-specs">
+                <div class="spec-pill"><small>Вместимость</small><strong>4-6 человек</strong></div>
+                <div class="spec-pill"><small>Объём воды</small><strong>1 400 литров</strong></div>
+                <div class="spec-pill"><small>Габариты</small><strong>2000 × 970 мм</strong></div>
+                <div class="spec-pill"><small>Сталь</small><strong>AISI 430 / 304</strong></div>
+              </div>
+              <div class="model-foot"><span class="model-price">от 85 000 ₽</span><button type="button" class="btn btn-primary btn-sm js-pick-model" data-pick-model="taganay">Выбрать</button></div>
+            </article>
+            <article class="model-card">
+              <div class="model-top"><h3 class="model-name">Семигор</h3><span class="meta-badge">10 граней</span></div>
+              <div class="model-specs">
+                <div class="spec-pill"><small>Вместимость</small><strong>7-10 человек</strong></div>
+                <div class="spec-pill"><small>Объём воды</small><strong>1 900 литров</strong></div>
+                <div class="spec-pill"><small>Габариты</small><strong>2350 × 1150 мм</strong></div>
+                <div class="spec-pill"><small>Сталь</small><strong>AISI 430 / 304</strong></div>
+              </div>
+              <div class="model-foot"><span class="model-price">от 140 000 ₽</span><button type="button" class="btn btn-outline btn-sm js-pick-model" data-pick-model="semigor">Выбрать</button></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="heating">
+        <div class="wide-wrap">
+          <div class="sec-head">
+            <div>
+              <span class="kicker">5 вариантов установки</span>
+              <h2 class="sec-title">От встраивания в террасу до приварной печи</h2>
+              <p class="sec-sub">Нажмите «Примерить», чтобы сразу переключить конфигуратор и увидеть точную стоимость.</p>
+            </div>
+          </div>
+          <div class="heat-cards">
+            <article class="heat-card">
+              <img class="heat-card-img" src="assets/chan_embed.jpg" alt="Чан для встраивания">
+              <div class="heat-card-body">
+                <div class="heat-card-top"><h3>Для встраивания</h3><span class="heat-card-price">от 85 000 ₽</span></div>
+                <p class="heat-card-desc">Чистая чаша под подиум, террасу или индивидуальную отделку на вашем участке.</p>
+                <div class="heat-card-foot"><span class="heat-tag">AISI 430 / 304</span><button type="button" class="btn btn-outline btn-sm js-pick-heat" data-pick-heat="embed">Примерить</button></div>
+              </div>
+            </article>
+            <article class="heat-card">
+              <img class="heat-card-img" src="assets/chan_stand.jpg" alt="Чан на подставке">
+              <div class="heat-card-body">
+                <div class="heat-card-top"><h3>На подставке</h3><span class="heat-card-price">от 117 000 ₽</span></div>
+                <p class="heat-card-desc">Усиленный каркас с отделкой из сибирской лиственницы и нагревом от открытого огня.</p>
+                <div class="heat-card-foot"><span class="heat-tag">Открытый огонь</span><button type="button" class="btn btn-outline btn-sm js-pick-heat" data-pick-heat="stand">Примерить</button></div>
+              </div>
+            </article>
+            <article class="heat-card">
+              <img class="heat-card-img" src="assets/chan_wind.jpg" alt="Чан с ветрозащитой">
+              <div class="heat-card-body">
+                <div class="heat-card-top"><h3>С ветрозащитой</h3><span class="heat-card-price">от 136 500 ₽</span></div>
+                <p class="heat-card-desc">Закрытый контур защищает пламя от порывов ветра и экономит дрова, дымоход в комплекте.</p>
+                <div class="heat-card-foot"><span class="heat-tag">Защита от ветра + дымоход</span><button type="button" class="btn btn-outline btn-sm js-pick-heat" data-pick-heat="wind">Примерить</button></div>
+              </div>
+            </article>
+            <article class="heat-card">
+              <img class="heat-card-img" src="assets/chan_stove.jpg" alt="Чан на стационарной печи">
+              <div class="heat-card-body">
+                <div class="heat-card-top"><h3>На стационарной печи</h3><span class="heat-card-price">от 154 500 ₽</span></div>
+                <p class="heat-card-desc">Оптимальный баланс скорости прогрева, минимальных теплопотерь и удобной загрузки дров.</p>
+                <div class="heat-card-foot"><span class="heat-tag">Хит · Быстрый прогрев</span><button type="button" class="btn btn-primary btn-sm js-pick-heat" data-pick-heat="stove">Примерить</button></div>
+              </div>
+            </article>
+            <article class="heat-card">
+              <img class="heat-card-img" src="assets/chan_welded.jpg" alt="Чан с приварной печью">
+              <div class="heat-card-body">
+                <div class="heat-card-top"><h3>С приварной печью</h3><span class="heat-card-price">от 190 500 ₽</span></div>
+                <p class="heat-card-desc">Интегрированная топка с максимальной теплоотдачей для быстрого парения даже в сильный мороз.</p>
+                <div class="heat-card-foot"><span class="heat-tag">Максимум тепла зимой</span><button type="button" class="btn btn-outline btn-sm js-pick-heat" data-pick-heat="welded">Примерить</button></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec sec-alt" id="before-after">
+        <div class="wide-wrap">
+          <div class="sec-head">
+            <div><span class="kicker">До и после</span><h2 class="sec-title">Как меняется участок с чаном</h2></div>
+          </div>
+          <div class="ba-presets">
+            <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Пустой → Чан</button>
+            <button type="button" class="mode-pill" data-ba-preset="night">День → LED</button>
+            <button type="button" class="mode-pill" data-ba-preset="cover">Пар → Крышка</button>
+          </div>
+          <div class="ba-wrap" id="baWrap">
+            <img id="baAfterImg" class="ba-img" src="assets/chan_stove.jpg" alt="Терраса после установки чана">
+            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.jpg" alt="Пустая терраса до установки чана"></div>
+            <div class="ba-line" id="baLine"></div>
+            <div class="ba-handle" id="baHandle">↔</div>
+            <span class="ba-label left" id="baLabelLeft">До · пустая терраса</span>
+            <span class="ba-label right" id="baLabelRight">После · с чаном</span>
+          </div>
+          <div class="sec-head" style="margin-top:28px;">
+            <div><span class="kicker">Реальные фото</span><h2 class="sec-title">Живая атмосфера и отделка</h2></div>
+          </div>
+          <div class="real-grid">
+            <figure class="real-card" style="margin:0;">
+              <div class="real-photo-frame"><img src="assets/real_winter_forest.jpg" alt="Парение в хвойном лесу зимой"></div>
+              <figcaption class="real-photo-caption">Парение в зимнем сосновом лесу · сибирская лиственница, хвойный аромат и нержавеющий дымоход</figcaption>
+            </figure>
+            <figure class="real-card" style="margin:0;">
+              <div class="real-photo-frame"><img src="assets/real_iremel_matte.png" alt="Малый чан Иремель чёрный матовый"></div>
+              <figcaption class="real-photo-caption">Малый чан «Иремель» · чёрный матовый корпус, ветрозащита и удобная лестница с перилами</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="craft">
+        <div class="wide-wrap">
+          <div class="sec-head"><div><span class="kicker">Технология завода</span><h2 class="sec-title">Почему чан служит 30 лет</h2></div></div>
+          <div class="craft-grid">
+            <div class="craft-card"><span class="craft-num">01 / СТАЛЬ 2 ММ</span><h3>Пищевая AISI 304 и техническая AISI 430</h3><p>Нержавеющая сталь толщиной 2 мм устойчива к перепадам температур, влаге и постоянному контакту с водой круглый год.</p></div>
+            <div class="craft-card"><span class="craft-num">02 / ЛИСТВЕННИЦА</span><h3>Сибирская лиственница с пропиткой</h3><p>Сиденья, спинки, подлокотники и пол не гниют и становятся только прочнее от воды. Приятное на ощупь тёплое дерево.</p></div>
+            <div class="craft-card"><span class="craft-num">03 / СВАРКА И ГЕОМЕТРИЯ</span><h3>Двусторонняя проварка и удобный угол спинки</h3><p>Восемь или десять эргономичных граней поддерживают спину так, чтобы вы отдыхали без напряжения в шее и пояснице.</p></div>
+            <div class="craft-card"><span class="craft-num">04 / ЗИМНЕЕ ПАРЕНИЕ</span><h3>Комфортные +40 °C даже в -30 °C</h3><p>Нагрев до комфортной температуры занимает 1,5-2,5 часа. Вода медленно остывает и сохраняет мягкое тепло под открытым небом.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec sec-alt" id="options">
+        <div class="wide-wrap">
+          <div class="sec-head">
+            <div>
+              <span class="kicker">Аксессуары</span>
+              <h2 class="sec-title">Добавьте опции в один клик</h2>
+              <p class="sec-sub">Любая выбранная карточка сразу добавляется к вашему расчёту в конфигураторе.</p>
+            </div>
+          </div>
+          <div class="acc-grid">
+            <button type="button" class="acc-tile" data-opt-sync="cover"><strong>Термокрышка</strong><span class="acc-tile-foot"><span>17 000 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="led"><strong>Подсветка LED RGB</strong><span class="acc-tile-foot"><span>9 800 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="table_post"><strong>Столик на опоре</strong><span class="acc-tile-foot"><span>9 800 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="stairs_metal"><strong>Лестница с площадкой</strong><span class="acc-tile-foot"><span>15 600 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="stairs_wood"><strong>Лестница с поручнем</strong><span class="acc-tile-foot"><span>6 500 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="table_float"><strong>Плавающий столик</strong><span class="acc-tile-foot"><span>2 700 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="paddle"><strong>Весло для перемешивания</strong><span class="acc-tile-foot"><span>3 500 ₽</span><span>+</span></span></button>
+            <button type="button" class="acc-tile" data-opt-sync="emblem"><strong>Эмблема заказчика</strong><span class="acc-tile-foot"><span>6 500 ₽</span><span>+</span></span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="steps">
+        <div class="wide-wrap">
+          <div class="sec-head"><div><span class="kicker">Как проходит заказ</span><h2 class="sec-title">4 простых шага до первого пара</h2></div></div>
+          <div class="steps-list">
+            <div class="step-tile"><span class="step-num">1</span><h3>Сборка комплектации</h3><p>Выбираете чашу, сталь, печь и опции прямо здесь и отправляете в Telegram.</p></div>
+            <div class="step-tile"><span class="step-num">2</span><h3>Договор и рассрочка</h3><p>Фиксируем цену и сроки. Доступна онлайн-рассрочка за 2 минуты.</p></div>
+            <div class="step-tile"><span class="step-num">3</span><h3>Производство</h3><p>Изготавливаем чан на собственном заводе и проверяем каждый шов.</p></div>
+            <div class="step-tile"><span class="step-num">4</span><h3>Доставка по РФ</h3><p>Бережно доставляем в ваш город и даём инструкцию по первому запуску.</p></div>
+          </div>
+          <div class="gift-banner">
+            <div><h3>Подарок до конца месяца</h3><p>Дарим лестницу с поручнем или комплект дымохода при заказе чана с печью.</p></div>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-primary js-tg-order">Забронировать подарок</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec sec-alt" id="faq">
+        <div class="wide-wrap">
+          <div class="sec-head"><div><span class="kicker">Частые вопросы</span><h2 class="sec-title">Ответы перед заказом</h2></div></div>
+          <div class="faq-list">
+            <div class="faq-item is-open">
+              <button type="button" class="faq-q"><span>Чем отличается сталь AISI 304 от AISI 430?</span><span class="faq-icon">+</span></button>
+              <div class="faq-a">AISI 304 это пищевая нержавеющая сталь с максимальной стойкостью к коррозии, солям и травяным настоям. AISI 430 это надёжная техническая сталь по более доступной цене для домашнего использования.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q"><span>Сколько времени греется вода зимой?</span><span class="faq-icon">+</span></button>
+              <div class="faq-a">В среднем от 1,5 до 2,5 часов в зависимости от объёма чаши, температуры воздуха и типа печи. С термокрышкой прогрев идёт заметно быстрее.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q"><span>Доставляете ли вы в другие регионы России?</span><span class="faq-icon">+</span></button>
+              <div class="faq-a">Да, отправляем чаны по всей России с бережной упаковкой. Менеджер в Telegram рассчитает точную стоимость доставки до вашего участка.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q"><span>Нужен ли сложный фундамент под чан?</span><span class="faq-icon">+</span></button>
+              <div class="faq-a">Достаточно ровной твёрдой площадки: тротуарная плитка, щебёночная подушка, бетонная плита или усиленная деревянная терраса.</div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="sec" id="info-hub">
-      <div class="wide-wrap">
-        <div class="hub-panel" id="infoHubTabs">
-          <div class="hub-tabs" role="tablist">
-            <button class="hub-tab is-active" type="button" data-tab="craft">Производство</button>
-            <button class="hub-tab" type="button" data-tab="steps">4 шага</button>
-            <button class="hub-tab" type="button" data-tab="faq">Вопросы</button>
-          </div>
-
-          <div class="hub-pane is-active" data-pane="craft">
-            <div class="info-hub-grid">
-              <div class="info-tile"><strong>Срок службы 30 лет</strong><p>Сварка граней квалифицированными мастерами, сатинирование и пассивация швов.</p></div>
-              <div class="info-tile"><strong>Сталь AISI 304 и AISI 430</strong><p>Пищевая и техническая нержавейка толщиной 2 мм и 3 мм.</p></div>
-              <div class="info-tile"><strong>Лиственница ЭКСТРА и А, В</strong><p>Сиденья, спинки, подлокотники и пол после вакуумной сушки.</p></div>
-              <div class="info-tile"><strong>Доставка по всей РФ</strong><p>Челябинск, Екатеринбург, Москва, СПб, Казань, Самара, Тюмень, Новосибирск.</p></div>
-            </div>
-          </div>
-
-          <div class="hub-pane" data-pane="steps">
-            <div class="info-hub-grid">
-              <div class="info-tile"><strong>01 · Конфигурация</strong><p>Выбор чаши (Иремель, Таганай или Семигор), стали и типа печи.</p></div>
-              <div class="info-tile"><strong>02 · Сварка чаши</strong><p>Заводская сборка 8 или 10 граней, зачистка и пассивация швов.</p></div>
-              <div class="info-tile"><strong>03 · Отделка деревом</strong><p>Подгонка сибирской лиственницы, лестницы и дополнительных опций.</p></div>
-              <div class="info-tile"><strong>04 · Отгрузка ТК</strong><p>Бережная упаковка и доставка транспортной компанией до вашего города.</p></div>
-            </div>
-          </div>
-
-          <div class="hub-pane" data-pane="faq">
-            <div class="info-hub-grid">
-              <div class="info-tile"><strong>AISI 304 или AISI 430?</strong><p>Пищевая AISI 304 лучше держит соли, травы и коммерческую нагрузку; AISI 430 подходит для дачного парения.</p></div>
-              <div class="info-tile"><strong>Есть ли рассрочка?</strong><p>Да, оформление онлайн за 2 минуты без визита в офис.</p></div>
+      <section class="sec" id="contacts">
+        <div class="wide-wrap">
+          <div class="final-cta-card">
+            <span class="kicker">Готовый расчёт</span>
+            <h2>Отправьте сборку менеджеру в Telegram</h2>
+            <p id="finalSpecSummary">Таганай (4-6 чел) · AISI 304 · На стационарной печи · от 174 500 ₽</p>
+            <div class="final-cta-btns">
+              <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Написать в Telegram ✈</a>
+              <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <footer class="site-footer">
-      <div class="wide-wrap footer-row">
-        <span>Банные Чаны «Легенда Урала» · legendaurala.ru</span>
-        <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" style="color:var(--tg);font-weight:700;">Telegram @bannyechany74 ↗</a>
-      </div>
-    </footer>
-
-    <div class="tg-bottom-bar" id="tgBottomBar">
-      <div>
-        <div style="font-size:11px;color:var(--ink-3);">Ваш расчёт</div>
-        <strong id="mobTotal" style="font-family:var(--font-head);font-size:18px;">от 174 500 ₽</strong>
-      </div>
-      <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order">Написать в Telegram ✈</a>
+      <footer class="site-footer">
+        <div class="wide-wrap">Банные чаны «Легенда Урала» · legendaurala.ru · Собственное производство</div>
+      </footer>
     </div>
   </div>
 
-  <div class="app-toast" id="appToast" role="status"></div>
+  <div class="tg-main-dock" id="tgMainDock">
+    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText">Отправить расчёт в Telegram · от 174 500 ₽</a>
+  </div>
+  <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
+
   <script>
     window.__LEGENDA_SCENES__ = {
-      empty: './assets/scene_empty.webp?v=10',
-      embed: './assets/chan_embed.webp?v=10',
-      stand: './assets/chan_stand.webp?v=10',
-      wind: './assets/chan_wind.webp?v=10',
-      stove: './assets/chan_stove.webp?v=10',
-      welded: './assets/chan_welded.webp?v=10',
-      led: './assets/chan_led_night.webp?v=10',
-      cover: './assets/chan_cover.webp?v=10'
-    };
-    window.__LEGENDA_REAL__ = {
-      winter: './assets/real_winter_forest.webp?v=7',
-      iremel: './assets/real_iremel_matte.webp?v=10'
+      empty: 'assets/scene_empty.jpg',
+      embed: 'assets/chan_embed.jpg',
+      stand: 'assets/chan_stand.jpg',
+      wind: 'assets/chan_wind.jpg',
+      stove: 'assets/chan_stove.jpg',
+      welded: 'assets/chan_welded.jpg',
+      led: 'assets/chan_led_night.jpg',
+      cover: 'assets/chan_cover.jpg'
     };
   </script>
-  <script src="./app.js?v=11b"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
