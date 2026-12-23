@@ -349,7 +349,7 @@
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
     $$('[data-opt]').forEach((b) => b.classList.toggle('is-on', state.opts.has(b.dataset.opt)));
     const optsTabBtn = $('#calcPanelTabs .hub-tab[data-tab="opts"]');
-    if (optsTabBtn) optsTabBtn.textContent = state.opts.size ? `2. Опции · ${state.opts.size}` : '2. Опции (8)';
+    if (optsTabBtn) optsTabBtn.textContent = state.opts.size ? `2. Опции · ${state.opts.size}` : '2. Опции';
     $$('.mode-pill[data-mode]').forEach((b) => {
       const mode = b.dataset.mode;
       b.classList.toggle('is-on', (mode === 'auto' && !state.sceneOverride) || state.sceneOverride === mode);
