@@ -322,6 +322,9 @@
     });
 
         
+    $('#drumPrev')?.addEventListener('click', (e) => { e.stopPropagation(); stepHeat(-1); });
+    $('#drumNext')?.addEventListener('click', (e) => { e.stopPropagation(); stepHeat(1); });
+
     let lock = 0;
     stage.addEventListener('wheel', (e) => {
       e.preventDefault();
