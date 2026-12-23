@@ -52,7 +52,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
   function haptic() {
-    try { tg?.HapticFeedback?.selectionChanged?.(); } catch {}
+    try { if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) tg.HapticFeedback?.selectionChanged?.(); } catch {}
   }
 
   let toastT = 0;

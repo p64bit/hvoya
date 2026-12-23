@@ -515,3 +515,13 @@ body.is-mobile-sim .tg-bottom-bar { display: flex; }
   transition: opacity 0.25s, transform 0.25s var(--ease);
 }
 .app-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* v6 QA Director Polish: symmetrical 2x2 mode grid & 1-line tabs on 390px */
+@media (max-width: 560px) {
+  .stage-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .stage-modes .mode-pill { width: 100%; text-align: center; padding: 8px 6px; }
+  .hub-tab { white-space: nowrap; font-size: 12px; padding: 9px 4px; }
+}
+body.is-mobile-sim .stage-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+body.is-mobile-sim .stage-modes .mode-pill { width: 100%; text-align: center; padding: 8px 6px; }
+body.is-mobile-sim .hub-tab { white-space: nowrap; font-size: 12px; padding: 9px 4px; }
