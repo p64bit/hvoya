@@ -94,7 +94,14 @@
     }
   }
   bootTelegramWebApp();
-  document.getElementById('tgSdkScript')?.addEventListener('load', bootTelegramWebApp);
+  const looksLikeTg = /tgWebApp/i.test(location.hash + location.search) || /Telegram/i.test(navigator.userAgent) || typeof window.TelegramWebviewProxy !== 'undefined';
+  if (looksLikeTg && !(window.Telegram && window.Telegram.WebApp)) {
+    const s = document.createElement('script');
+    s.src = 'https://telegram.org/js/telegram-web-app.js';
+    s.async = true;
+    s.onload = bootTelegramWebApp;
+    document.head.appendChild(s);
+  }
 
   function applyTheme(t) {
     state.theme = t;
@@ -344,7 +351,7 @@
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
     $$('[data-opt]').forEach((b) => b.classList.toggle('is-on', state.opts.has(b.dataset.opt)));
     const optsTabBtn = $('#calcPanelTabs .hub-tab[data-tab="opts"]');
-    if (optsTabBtn) optsTabBtn.textContent = state.opts.size ? `2. Опции (${state.opts.size}/8)` : '2. Опции (8)';
+    if (optsTabBtn) optsTabBtn.textContent = state.opts.size ? `2. Опции · ${state.opts.size}` : '2. Опции (8)';
     $$('.mode-pill[data-mode]').forEach((b) => {
       const mode = b.dataset.mode;
       b.classList.toggle('is-on', (mode === 'auto' && !state.sceneOverride) || state.sceneOverride === mode);
@@ -474,5 +481,15 @@
       showToast('Номер ' + num + ' скопирован');
     });
   });
+
+
+  // v9: Hide sticky bottom bar whenever main summary-strip Telegram CTA is already in view
+  const sumStrip = $('.summary-strip');
+  if (sumStrip && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      const visible = entries[0] && entries[0].isIntersecting;
+      document.body.classList.toggle('hide-bottom-bar', Boolean(visible));
+    }, { threshold: 0.25 }).observe(sumStrip);
+  }
 
 })();

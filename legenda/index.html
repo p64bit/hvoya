@@ -7,9 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
-  <script id="tgSdkScript" src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script src="vendor/gsap.min.js" defer></script>
-  <link rel="stylesheet" href="./styles.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body id="top">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -145,6 +144,10 @@
               <div class="drum-box">
                 <div class="drum-top">
                   <span class="drum-label">Тип установки · свайп</span>
+                  <div class="drum-arrows">
+                    <button type="button" class="drum-step" id="drumPrev" aria-label="Предыдущий тип">▲</button>
+                    <button type="button" class="drum-step" id="drumNext" aria-label="Следующий тип">▼</button>
+                  </div>
                 </div>
                 <div class="pwheel-stage" id="heatDrumStage">
                   <div class="pwheel-arrow" aria-hidden="true">→</div>
@@ -307,6 +310,6 @@
       iremel: './assets/real_iremel_matte.webp'
     };
   </script>
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>
