@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
-  <script src="https://telegram.org/js/telegram-web-app.js?v=7"></script>
+  <script id="tgSdkScript" src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script src="vendor/gsap.min.js" defer></script>
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body id="top">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -215,7 +215,7 @@
               </div>
             </div>
             <div class="real-photo-frame">
-              <img id="realPhotoImg" loading="lazy" src="./assets/real_winter_forest.jpg" alt="Парение в банном чане Легенда Урала зимой в сосновом лесу">
+              <img id="realPhotoImg" loading="lazy" src="./assets/real_winter_forest.webp" alt="Парение в банном чане Легенда Урала зимой в сосновом лесу">
             </div>
             <p class="real-photo-caption" id="realPhotoCap">Парение в хвойном лесу · сибирская лиственница и дымоход</p>
           </div>
@@ -306,10 +306,10 @@
       cover: './assets/chan_cover.webp'
     };
     window.__LEGENDA_REAL__ = {
-      winter: './assets/real_winter_forest.jpg',
+      winter: './assets/real_winter_forest.webp',
       iremel: './assets/real_iremel_matte.webp'
     };
   </script>
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

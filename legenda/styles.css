@@ -536,3 +536,11 @@ body.is-mobile-sim .hub-tab { white-space: nowrap; font-size: 12px; padding: 9px
 body.is-tg-webapp #mobileSimBtn { display: none !important; }
 .seg-btn.is-active small { color: rgba(255, 255, 255, 0.96); opacity: 1; font-weight: 600; font-size: 11.5px; }
 .sm-meta { color: rgba(255, 248, 240, 0.72) !important; }
+
+/* v8 Infinity Polish: iOS safe-area & zero duplicate bottom bar inside Telegram MainButton */
+.tg-bottom-bar {
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+body.has-tg-mainbtn .tg-bottom-bar {
+  display: none !important;
+}

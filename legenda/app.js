@@ -2,8 +2,9 @@
   const SCENES = window.__LEGENDA_SCENES__ || {};
   const REAL_PHOTOS = window.__LEGENDA_REAL__ || {};
   const TG_URL = 'https://t.me/bannyechany74';
-  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  const isInsideTg = Boolean(tg && tg.initData && tg.initData.length > 0);
+  let tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  let isInsideTg = Boolean(tg && tg.initData && tg.initData.length > 0);
+  let tgMainBtnBound = false;
 
   const MODELS = {
     iremel: { name: 'Иремель', people: '2-4 чел', volume: '1 100 л', dims: '1800 x 920 мм', facets: '8 граней' },
@@ -65,15 +66,35 @@
     toastT = setTimeout(() => el.classList.remove('is-show'), 2400);
   }
 
-  if (tg) {
-    try {
-      tg.ready();
-      tg.expand();
-    } catch {}
+  function bootTelegramWebApp() {
+    tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    isInsideTg = Boolean(tg && tg.initData && tg.initData.length > 0);
+    if (tg) {
+      try { tg.ready(); tg.expand(); } catch {}
+    }
+    if (isInsideTg) {
+      document.body.classList.add('is-tg-webapp');
+      try {
+        const hex = state.theme === 'dark' ? '#0f0e0d' : '#f8f3ed';
+        tg.setHeaderColor?.(hex);
+        tg.setBackgroundColor?.(hex);
+      } catch {}
+      if (tg.MainButton && !tgMainBtnBound) {
+        tgMainBtnBound = true;
+        document.body.classList.add('has-tg-mainbtn');
+        try {
+          tg.MainButton.onClick(() => {
+            const href = buildTgLink();
+            if (tg.openTelegramLink) tg.openTelegramLink(href);
+            else window.open(href, '_blank');
+          });
+        } catch {}
+      }
+      if (typeof renderCalc === 'function') renderCalc();
+    }
   }
-  if (isInsideTg) {
-    document.body.classList.add('is-tg-webapp');
-  }
+  bootTelegramWebApp();
+  document.getElementById('tgSdkScript')?.addEventListener('load', bootTelegramWebApp);
 
   function applyTheme(t) {
     state.theme = t;
@@ -320,6 +341,8 @@
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
     $$('[data-opt]').forEach((b) => b.classList.toggle('is-on', state.opts.has(b.dataset.opt)));
+    const optsTabBtn = $('#calcPanelTabs .hub-tab[data-tab="opts"]');
+    if (optsTabBtn) optsTabBtn.textContent = state.opts.size ? `2. Опции (${state.opts.size}/8)` : '2. Опции (8)';
     $$('.mode-pill[data-mode]').forEach((b) => {
       const mode = b.dataset.mode;
       b.classList.toggle('is-on', (mode === 'auto' && !state.sceneOverride) || state.sceneOverride === mode);
@@ -409,6 +432,10 @@
     wrap.addEventListener('pointerdown', (e) => { drag = true; wrap.setPointerCapture(e.pointerId); move(e.clientX); });
     wrap.addEventListener('pointermove', (e) => { if (drag) move(e.clientX); });
     wrap.addEventListener('pointerup', () => { drag = false; });
+    wrap.addEventListener('pointercancel', () => { drag = false; });
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { if (before) before.style.width = `${wrap.offsetWidth}px`; }).observe(wrap);
+    }
     window.addEventListener('resize', () => { if (before) before.style.width = `${wrap.offsetWidth}px`; });
     setP(48);
   }
@@ -421,4 +448,11 @@
   initRealPhotos();
   initBA();
   initStaggeredMenu();
+
+  function preloadAllScenes() {
+    const urls = [...Object.values(SCENES), ...Object.values(REAL_PHOTOS)];
+    urls.forEach((u) => { if (u) { const im = new Image(); im.decoding = 'async'; im.src = u; } });
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(preloadAllScenes, { timeout: 1200 });
+  else setTimeout(preloadAllScenes, 600);
 })();
