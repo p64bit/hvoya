@@ -258,7 +258,7 @@
     const cur = HEAT_TYPES[state.heat];
     const basePrice = cur.prices[state.steel][state.model];
     $('#drumDesc').textContent = cur.desc;
-    $('#drumPrice').textContent = `${state.model === 'iremel' ? '' : 'от '}${fmt(basePrice)} ₽`;
+    const minHeatPrice = HEAT_TYPES.builtin.prices[state.steel][state.model]; const diff = basePrice - minHeatPrice; $('#drumPrice').textContent = diff <= 0 ? 'База' : `+${fmt(diff)} ₽ к базе`;
   }
 
   function stepHeat(delta) {
