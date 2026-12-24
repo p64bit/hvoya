@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body id="top" class="is-tg-frame">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -67,7 +67,7 @@
 
       <section class="hero-stage">
         <div class="hero-media-wrap">
-          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=16" alt="Легенда Урала">
+          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=17" alt="Легенда Урала">
           <div class="hero-wind-sway" aria-hidden="true"></div>
           <div class="hero-steam" aria-hidden="true"></div>
           <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
@@ -98,8 +98,8 @@
                 <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
               </div>
               <div class="stage-frame">
-                <img id="stageImgA" class="stage-img is-active" src="assets/chan_taganay.webp?v=16" alt="Банный чан">
-                <img id="stageImgB" class="stage-img" src="assets/chan_taganay.webp?v=16" alt="">
+                <img id="stageImgA" class="stage-img is-active" src="assets/chan_taganay.webp?v=17" alt="Банный чан">
+                <img id="stageImgB" class="stage-img" src="assets/chan_taganay.webp?v=17" alt="">
               </div>
               <div class="stage-modes">
                 <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
@@ -167,17 +167,14 @@
 
       <section class="sec sec-alt" id="before-after">
         <div class="wide-wrap">
-          <div class="sec-head">
-            <h2 class="sec-title">До и после</h2>
-          </div>
           <div class="ba-presets">
             <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Терраса</button>
             <button type="button" class="mode-pill" data-ba-preset="night">LED</button>
             <button type="button" class="mode-pill" data-ba-preset="cover">Крышка</button>
           </div>
           <div class="ba-wrap" id="baWrap">
-            <img id="baAfterImg" class="ba-img" src="assets/ba_after_chan.webp?v=16" alt="После">
-            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.webp?v=16" alt="До"></div>
+            <img id="baAfterImg" class="ba-img" src="assets/chan_taganay.webp?v=17" alt="После">
+            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/chan_taganay_empty.webp?v=17" alt="До"></div>
             <div class="ba-line" id="baLine"></div>
             <div class="ba-handle" id="baHandle">↔</div>
             <span class="ba-label left" id="baLabelLeft">До</span>
@@ -199,9 +196,8 @@
 
       <section class="sec" id="contacts">
         <div class="wide-wrap">
-          <p class="contacts-caption">Отправить готовый расчёт в Telegram</p>
         <div class="final-cta-btns">
-            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="finalOrderLabel">Отправить готовый расчёт в Telegram · от 174 500 ₽</span></a>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="finalOrderLabel">Отправить расчёт · от 174 500 ₽</span></a>
             <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
           </div>
         </div>
@@ -210,26 +206,35 @@
   </div>
 
   <div class="tg-main-dock" id="tgMainDock">
-    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="tgMainBtnLabel">Отправить расчёт в Telegram · от 174 500 ₽</span></a>
+    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="tgMainBtnLabel">Отправить расчёт · от 174 500 ₽</span></a>
   </div>
   <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
 
   <script>
     window.__LEGENDA_SCENES__ = {
-      iremel: 'assets/chan_iremel.webp?v=16',
-      taganay: 'assets/chan_taganay.webp?v=16',
-      semigor: 'assets/chan_semigor.webp?v=16',
-      empty: 'assets/scene_empty.webp?v=16',
-      embed: 'assets/chan_embed.webp?v=16',
-      stand: 'assets/chan_stand.webp?v=16',
-      wind: 'assets/chan_wind.webp?v=16',
-      stove: 'assets/chan_stove.webp?v=16',
-      welded: 'assets/chan_welded.webp?v=16',
-      led: 'assets/chan_led_night.webp?v=16',
-      cover: 'assets/chan_cover.webp?v=16',
-      ba_after: 'assets/ba_after_chan.webp?v=16'
+      iremel: 'assets/chan_iremel.webp?v=17',
+      taganay: 'assets/chan_taganay.webp?v=17',
+      semigor: 'assets/chan_semigor.webp?v=17',
+      empty: 'assets/scene_empty.webp?v=17',
+      embed: 'assets/chan_embed.webp?v=17',
+      stand: 'assets/chan_stand.webp?v=17',
+      wind: 'assets/chan_wind.webp?v=17',
+      stove: 'assets/chan_stove.webp?v=17',
+      welded: 'assets/chan_welded.webp?v=17',
+      led: 'assets/chan_led_night.webp?v=17',
+      cover: 'assets/chan_cover.webp?v=17',
+      iremel_led: 'assets/chan_iremel_led.webp?v=17',
+      iremel_cover: 'assets/chan_iremel_cover.webp?v=17',
+      iremel_empty: 'assets/chan_iremel_empty.webp?v=17',
+      taganay_led: 'assets/chan_taganay_led.webp?v=17',
+      taganay_cover: 'assets/chan_taganay_cover.webp?v=17',
+      taganay_empty: 'assets/chan_taganay_empty.webp?v=17',
+      semigor_led: 'assets/chan_semigor_led.webp?v=17',
+      semigor_cover: 'assets/chan_semigor_cover.webp?v=17',
+      semigor_empty: 'assets/chan_semigor_empty.webp?v=17',
+      ba_after: 'assets/ba_after_chan.webp?v=17'
     };
   </script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

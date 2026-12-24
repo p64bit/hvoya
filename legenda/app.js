@@ -41,6 +41,7 @@
     steel: 'aisi304',
     heat: 'stove',
     sceneOverride: null,
+    baPreset: 'terrace',
     visualFocus: 'model',
     opts: new Set(),
     city: 'Екатеринбург / Челябинск',
@@ -271,15 +272,17 @@
     if (hudModel) hudModel.textContent = `${m.name} · ${m.people} · ${m.volume}`;
 
     const baseScene = (state.heat === 'stove' || state.visualFocus === 'model') ? state.model : h.scene;
-    setStageScene(state.sceneOverride || baseScene);
+    const overrideKey = state.sceneOverride ? `${state.model}_${state.sceneOverride}` : null;
+    setStageScene((overrideKey && SCENES[overrideKey]) ? overrideKey : (state.sceneOverride || baseScene));
+    if (typeof updateBA === 'function') updateBA();
 
     const sumTotal = $('#sumTotal');
     if (sumTotal) sumTotal.textContent = `от ${fmt(total)} ₽`;
 
     const mainBtn = $('#tgMainBtnLabel') || $('#tgMainBtnText');
-    if (mainBtn) mainBtn.textContent = `Отправить расчёт в Telegram · от ${fmt(total)} ₽`;
+    if (mainBtn) mainBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
     const finalOrderBtn = $('#finalOrderLabel') || $('#finalOrderBtn');
-    if (finalOrderBtn) finalOrderBtn.textContent = `Отправить готовый расчёт в Telegram · от ${fmt(total)} ₽`;
+    if (finalOrderBtn) finalOrderBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
 
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
@@ -428,15 +431,27 @@
     setBaPct(50);
   }
 
-  $$('[data-ba-preset]').forEach((btn) => btn.addEventListener('click', () => {
-    const p = BA_PRESETS[btn.dataset.baPreset];
-    if (!p) return;
-    haptic();
-    $$('[data-ba-preset]').forEach((b) => b.classList.toggle('is-on', b === btn));
+  function updateBA() {
+    const m = state.model;
+    const map = {
+      terrace: { before: `${m}_empty`, after: m, left: 'До', right: 'После' },
+      night: { before: m, after: `${m}_led`, left: 'День', right: 'LED' },
+      cover: { before: m, after: `${m}_cover`, left: 'Открыт', right: 'Крышка' },
+    };
+    const p = map[state.baPreset] || map.terrace;
     if (baBeforeImg && SCENES[p.before]) baBeforeImg.src = SCENES[p.before];
     if (baAfterImg && SCENES[p.after]) baAfterImg.src = SCENES[p.after];
     if (baLabelLeft) baLabelLeft.textContent = p.left;
     if (baLabelRight) baLabelRight.textContent = p.right;
+  }
+
+  $$('[data-ba-preset]').forEach((btn) => btn.addEventListener('click', () => {
+    const key = btn.dataset.baPreset;
+    if (!key) return;
+    haptic();
+    state.baPreset = key;
+    $$('[data-ba-preset]').forEach((b) => b.classList.toggle('is-on', b === btn));
+    updateBA();
     setBaPct(50);
   }));
 
