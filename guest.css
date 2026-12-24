@@ -288,7 +288,9 @@
 }
 @media(max-width:460px){
   .brandMeta{display:none}
-  .appBarIn{min-height:48px}
+  .appBarIn{min-height:48px;gap:8px}
+  .brand{font-size:19.5px;gap:7px;max-width:100%}
+  .brandLogo{width:30px;height:30px}
 }
 @media(max-width:860px){
   .rTab{flex:0 0 144px;max-width:144px}

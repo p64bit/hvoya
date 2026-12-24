@@ -637,7 +637,6 @@ function mountShell(){
     <div class="wrap appBarIn">
       <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)} · ${esc(c.address.split(',')[0])}</span></div>
       <div class="inline topBtns">
-        <span id="authSlot"></span>
         ${b('chat',i('chat',18)+'<span>Помощник</span>','deskOnlyBtn')}
         ${b('mine',i('book',18)+'<span>Мои брони</span>','deskOnlyBtn')}
         ${iconBtn('openMap','pin','Яндекс Карты и маршрут','mapTopBtn')}
