@@ -1,0 +1,154 @@
+{
+  "name": "Бани Малевича",
+  "headline": "Бани на дровах · Москва",
+  "logo": "./clubs/bani-malevicha-msk/logo.webp",
+  "clubPhoto": "./clubs/bani-malevicha-msk/photo-09.webp",
+  "address": "Московская область, Одинцовский городской округ, парк Малевича, 3",
+  "phone": "+74997094784",
+  "vk": "https://vk.ru/banimalevicha",
+  "map": "https://yandex.ru/maps/org/92895259137/",
+  "coords": [
+    55.73927,
+    37.302346
+  ],
+  "about": "Режим работы: пн-пт 09:00–23:00; сб,вс 08:00–23:30. Рейтинг 4.9 на Яндекс Картах (454 оценок).",
+  "locationNote": "Московская область, Одинцовский городской округ, парк Малевича, 3 · рейтинг 4.9 (454 оценок на Яндекс Картах).",
+  "timezone": "Europe/Moscow",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 9,
+  "close": 23,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/bani-malevicha-msk/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Бани Малевича» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 2500,
+      "eveningRate": 3000,
+      "weekend": 3500,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/bani-malevicha-msk/photo-01.webp",
+        "./clubs/bani-malevicha-msk/photo-02.webp",
+        "./clubs/bani-malevicha-msk/photo-03.webp",
+        "./clubs/bani-malevicha-msk/photo-04.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал",
+      "enabled": true,
+      "photo": "./clubs/bani-malevicha-msk/photo-05.webp",
+      "tour": false,
+      "description": "Просторный зал «Бани Малевича» для компании до 8 гостей.",
+      "feature": "До 8 гостей",
+      "features": [
+        "Парная на дровах",
+        "Зона отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 8,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 3000,
+      "eveningRate": 3500,
+      "weekend": 3500,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/bani-malevicha-msk/photo-05.webp",
+        "./clubs/bani-malevicha-msk/photo-06.webp",
+        "./clubs/bani-malevicha-msk/photo-07.webp",
+        "./clubs/bani-malevicha-msk/photo-08.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Чан / купель",
+      "detail": "Подготовим к началу вашего сеанса.",
+      "price": 3000,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 4.9,
+    "count": 454,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Инесса Павленко",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Ходили с подругой по сертификату на женский разряд в будний день. Народу почти никого. Шикарный контингент · супер лакшери дамы с дочерьми. Все вежливые и красивые. У нас было 3 парения, банщицы · топ, как и весь процесс. Отдыхали в ресторане, вкусна"
+      },
+      {
+        "author": "Таисия З.",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Мне нравятся «Бани Малевича»: здесь приятно отдохнуть, вкусно поесть и провести время. Особенно хочется отметить пар-мастериц и официантов · они внимательные и доброжелательные. По вторникам бывает многолюдно, а в парной хотелось бы побольше спокойст"
+      },
+      {
+        "author": "Екатерина Королëва",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Ходила с дочерью, посетили два парения в общем пространстве и одно индивидуальное. Парения сопровождались ритмами бубна и этнической музыки. Пар очень мягкий и обволакивающий. Во время индивидуального парения я испытала такую гамму непередаваемых ощу"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Бани Малевича». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@bani_malevicha",
+    "managerPhone": "+74997094784",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}
