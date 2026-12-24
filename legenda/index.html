@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Легенда Урала</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=18">
+</head>
+<body id="top" class="is-tg-frame">
+  <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
+
+  <div class="sm-backdrop" id="smBackdrop" aria-hidden="true"></div>
+  <div class="sm-scope" id="smScope" aria-hidden="true">
+    <div class="sm-prelayers" id="smPreLayers" aria-hidden="true">
+      <div class="sm-prelayer" style="background:#193127"></div>
+      <div class="sm-prelayer" style="background:#d95525"></div>
+    </div>
+    <aside class="sm-panel" id="smPanel" aria-label="Навигация">
+      <div class="sm-panel-top"><span class="sm-eyebrow">ЛЕГЕНДА УРАЛА · МЕНЮ</span><button type="button" class="sm-close-inside" id="smCloseInside">Закрыть ×</button></div>
+      <nav>
+        <ul class="sm-nav-list">
+          <li><a href="#top" class="sm-link"><span class="sm-num">01</span><span class="sm-label">Главный</span></a></li>
+          <li><a href="#calc" class="sm-link"><span class="sm-num">02</span><span class="sm-label">Конфигуратор</span></a></li>
+          <li><a href="#before-after" class="sm-link"><span class="sm-num">03</span><span class="sm-label">До и после</span></a></li>
+          <li><a href="#contacts" class="sm-link"><span class="sm-num">04</span><span class="sm-label">Контакты</span></a></li>
+        </ul>
+      </nav>
+      <div class="sm-footer">
+        <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="sm-tg-btn js-tg-order"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span>Написать в Telegram</span></a>
+        <a href="tel:+79085772797" class="btn btn-outline" style="width:100%;">+7 (908) 577-27-97</a>
+      </div>
+    </aside>
+  </div>
+
+  <div class="tg-frame-shell">
+    <div class="tg-chrome-bar">
+      <span class="tg-chrome-left">Закрыть</span>
+      <div class="tg-chrome-center">
+        <strong>Легенда Урала</strong>
+      </div>
+      <button type="button" class="tg-chrome-right" id="frameToggleBtn" title="Развернуть">На весь экран</button>
+    </div>
+
+    <div class="app-shell">
+      <header class="site-header">
+        <div class="wide-wrap header-row">
+          <a href="#top" class="brand-logo-wrap" aria-label="Легенда Урала">
+            <img class="brand-logo-img" src="refs/logo.png" alt="Легенда Урала">
+          </a>
+          <div class="header-actions">
+            <button type="button" class="icon-pill" id="themeToggleBtn" aria-label="Сменить тему">☀</button>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order" aria-label="Telegram"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg></a>
+            <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel" aria-label="Меню">
+              <span class="sm-toggle-icon" id="smToggleIcon" aria-hidden="true">
+                <span class="sm-plus-h" id="smPlusH"></span>
+                <span class="sm-plus-v" id="smPlusV"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section class="hero-stage">
+        <div class="hero-media-wrap">
+          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=18" alt="Легенда Урала">
+          <div class="hero-wind-sway" aria-hidden="true"></div>
+          <div class="hero-steam" aria-hidden="true"></div>
+          <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
+          <div class="hero-scrim-top" aria-hidden="true"></div>
+          <div class="hero-scrim-bottom" aria-hidden="true"></div>
+        </div>
+        <div class="wide-wrap hero-bottom-dock">
+          <div class="hero-copy">
+            <h1 class="hero-title"><em>Легенда Урала</em></h1>
+          </div>
+          <div class="hero-cta-group">
+            <a href="#calc" class="btn btn-primary">Собрать чан</a>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span>Telegram</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="calc">
+        <div class="wide-wrap">
+          <div class="sec-head calc-head-row">
+            <h2 class="sec-title calc-title">Конфигуратор</h2>
+            <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
+          </div>
+
+          <div class="calc-hub">
+            <div class="stage-col">
+              <div class="stage-meta-bar">
+                <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
+              </div>
+              <div class="stage-frame">
+                <img id="stageImgA" class="stage-img is-active" src="assets/chan_taganay.webp?v=18" alt="Банный чан">
+                <img id="stageImgB" class="stage-img" src="assets/chan_taganay.webp?v=18" alt="">
+              </div>
+              <div class="stage-modes">
+                <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
+                <button class="mode-pill" type="button" data-mode="led">LED</button>
+                <button class="mode-pill" type="button" data-mode="cover">Крышка</button>
+                <button class="mode-pill" type="button" data-mode="empty">Без чана</button>
+              </div>
+            </div>
+
+            <div class="hub-panel" id="calcPanelTabs">
+              <div class="hub-tabs" role="tablist">
+                <button class="hub-tab is-active" type="button" data-tab="base">Чаша</button>
+                <button class="hub-tab" type="button" data-tab="opts">Опции</button>
+                <button class="hub-tab" type="button" data-tab="order">Город</button>
+              </div>
+              <div class="hub-pane is-active" data-pane="base">
+                <div class="seg-grid">
+                  <button class="seg-btn" type="button" data-model="iremel"><strong>Иремель</strong><small>2-4 · 1100 л</small></button>
+                  <button class="seg-btn is-active" type="button" data-model="taganay"><strong>Таганай</strong><small>4-6 · 1400 л</small></button>
+                  <button class="seg-btn" type="button" data-model="semigor"><strong>Семигор</strong><small>7-10 · 1900 л</small></button>
+                </div>
+                <div class="seg-grid cols-2">
+                  <button class="seg-btn" type="button" data-steel="aisi430"><strong>AISI 430</strong></button>
+                  <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong></button>
+                </div>
+                <div class="drum-box">
+                  <div class="pwheel-stage" id="heatDrumStage">
+                    <div class="pwheel-arrow" aria-hidden="true">→</div>
+                    <div class="pwheel-track" id="heatDrumTrack"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="hub-pane" data-pane="opts">
+                <div class="opts-grid">
+                  <button class="opt-card" type="button" data-opt="cover"><span>Крышка из лиственницы</span><span class="opt-p">15 700 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="led"><span>LED RGB</span><span class="opt-p">8 500 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="table_post"><span>Столик на опоре</span><span class="opt-p">8 500 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="stairs_metal"><span>Лестница с площадкой</span><span class="opt-p">13 600 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="stairs_wood"><span>Лестница с поручнем</span><span class="opt-p">5 300 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="table_float"><span>Плавающий столик</span><span class="opt-p">2 000 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="paddle"><span>Весло</span><span class="opt-p">2 700 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="emblem"><span>Эмблема</span><span class="opt-p">5 300 ₽</span></button>
+                </div>
+              </div>
+              <div class="hub-pane" data-pane="order">
+                <select id="citySelect" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;">
+                  <option>Екатеринбург / Челябинск</option>
+                  <option>Москва и область</option>
+                  <option>Санкт-Петербург</option>
+                  <option>Нижний Новгород / Казань</option>
+                  <option>Самара / Саратов</option>
+                  <option>Тюмень / Курган</option>
+                  <option>Новосибирск и Сибирь</option>
+                </select>
+                <button type="button" class="btn btn-outline" id="copySpecBtn" style="width:100%;">Скопировать</button>
+              </div>
+              <div class="summary-strip">
+                <strong id="sumTotal">от 174 500 ₽</strong>
+                <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span>Отправить расчёт</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec sec-alt" id="before-after">
+        <div class="wide-wrap">
+          <div class="ba-presets">
+            <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Терраса</button>
+            <button type="button" class="mode-pill" data-ba-preset="night">LED</button>
+            <button type="button" class="mode-pill" data-ba-preset="cover">Крышка</button>
+          </div>
+          <div class="ba-wrap" id="baWrap">
+            <img id="baAfterImg" class="ba-img" src="assets/chan_taganay.webp?v=18" alt="После">
+            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/chan_taganay_empty.webp?v=18" alt="До"></div>
+            <div class="ba-line" id="baLine"></div>
+            <div class="ba-handle" id="baHandle">↔</div>
+            <span class="ba-label left" id="baLabelLeft">До</span>
+            <span class="ba-label right" id="baLabelRight">После</span>
+          </div>
+          <div class="sec-head" style="margin-top:26px;">
+            <h2 class="sec-title">Фото</h2>
+          </div>
+          <div class="real-grid">
+            <figure class="real-card" style="margin:0;">
+              <div class="real-photo-frame"><img src="assets/real_winter_forest.webp" alt="Чан в лесу"></div>
+            </figure>
+            <figure class="real-card" style="margin:0;">
+              <div class="real-photo-frame"><img src="assets/real_iremel_matte.webp" alt="Чан Иремель"></div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="contacts">
+        <div class="wide-wrap">
+        <div class="final-cta-btns">
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="finalOrderLabel">Отправить расчёт · от 174 500 ₽</span></a>
+            <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tg-main-dock" id="tgMainDock">
+    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText"><svg class="tg-ico" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.94 4.34c.23-.96-.36-1.34-1.26-1L2.95 10.18c-1.2.47-1.19 1.14-.22 1.44l4.54 1.42 10.52-6.64c.5-.3.95-.14.58.19l-8.52 7.69-.32 4.7c.47 0 .68-.21.94-.47l2.26-2.2 4.7 3.47c.87.48 1.49.23 1.71-.8l3.09-14.64z"/></svg><span id="tgMainBtnLabel">Отправить расчёт · от 174 500 ₽</span></a>
+  </div>
+  <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
+
+  <script>
+    window.__LEGENDA_SCENES__ = {
+      iremel: 'assets/chan_iremel.webp?v=18',
+      taganay: 'assets/chan_taganay.webp?v=18',
+      semigor: 'assets/chan_semigor.webp?v=18',
+      empty: 'assets/scene_empty.webp?v=18',
+      embed: 'assets/chan_embed.webp?v=18',
+      stand: 'assets/chan_stand.webp?v=18',
+      wind: 'assets/chan_wind.webp?v=18',
+      stove: 'assets/chan_stove.webp?v=18',
+      welded: 'assets/chan_welded.webp?v=18',
+      led: 'assets/chan_led_night.webp?v=18',
+      cover: 'assets/chan_cover.webp?v=18',
+      iremel_led: 'assets/chan_iremel_led.webp?v=18',
+      iremel_cover: 'assets/chan_iremel_cover.webp?v=18',
+      iremel_empty: 'assets/chan_iremel_empty.webp?v=18',
+      taganay_led: 'assets/chan_taganay_led.webp?v=18',
+      taganay_cover: 'assets/chan_taganay_cover.webp?v=18',
+      taganay_empty: 'assets/chan_taganay_empty.webp?v=18',
+      semigor_led: 'assets/chan_semigor_led.webp?v=18',
+      semigor_cover: 'assets/chan_semigor_cover.webp?v=18',
+      semigor_empty: 'assets/chan_semigor_empty.webp?v=18',
+      ba_after: 'assets/ba_after_chan.webp?v=18'
+    };
+  </script>
+  <script src="app.js?v=18"></script>
+</body>
+</html>

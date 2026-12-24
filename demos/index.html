@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Демо бань · Telegram</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #121210;
+    --card: #1b1a17;
+    --border: rgba(255,255,255,.09);
+    --text: #f5f2eb;
+    --muted: #a6a095;
+    --accent: #d97736;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 18px 14px 32px; }
+  h1 { margin: 0 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .grid { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    text-decoration: none; color: inherit;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .card:active { transform: scale(.985); border-color: var(--accent); }
+  .thumb {
+    width: 72px; height: 72px; border-radius: 12px;
+    object-fit: cover; flex: 0 0 72px; background: #262420;
+  }
+  .info { flex: 1; min-width: 0; }
+  .title { font-size: 16px; font-weight: 700; line-height: 1.2; margin: 0 0 4px; }
+  .meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .go {
+    width: 34px; height: 34px; border-radius: 999px;
+    background: rgba(217,119,54,.16); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; flex: 0 0 34px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Демо приложений</h1>
+  <div class="grid">
+    <a class="card" href="../?c=the-banya-msk">
+      <img class="thumb" src="../clubs/the-banya-msk/photo-01.webp" alt="The Banya">
+      <div class="info">
+        <div class="title">The Banya</div>
+        <div class="meta">Москва · @the_banya</div>
+      </div>
+      <div class="go">›</div>
+    </a>
+    <a class="card" href="../?c=dom-paru-perm">
+      <img class="thumb" src="../clubs/dom-paru-perm/photo-01.webp" alt="Дом Пару">
+      <div class="info">
+        <div class="title">Дом Пару</div>
+        <div class="meta">Пермь · @DomPary</div>
+      </div>
+      <div class="go">›</div>
+    </a>
+    <a class="card" href="../?c=banya-po-permski-perm">
+      <img class="thumb" src="../clubs/banya-po-permski-perm/photo-01.webp" alt="Баня По-Пермски">
+      <div class="info">
+        <div class="title">Баня По-Пермски</div>
+        <div class="meta">Пермь · @Elena2704Elena</div>
+      </div>
+      <div class="go">›</div>
+    </a>
+    <a class="card" href="../legenda/?v=18">
+      <img class="thumb" src="../legenda/assets/hero_cinema.webp?v=18" alt="Легенда Урала">
+      <div class="info">
+        <div class="title">Легенда Урала</div>
+        <div class="meta">Челябинск · @bannyechany74</div>
+      </div>
+      <div class="go">›</div>
+    </a>
+  </div>
+</div>
+<script>
+  try {
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    }
+  } catch (e) {}
+</script>
+</body>
+</html>
