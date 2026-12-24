@@ -1,3 +1,3 @@
 import {initDemoApi} from './demo-api.mjs'
 await initDemoApi()
-await import('./guest.mjs?v=hdr3')
+await import('./guest.mjs')
