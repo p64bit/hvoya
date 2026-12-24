@@ -5,35 +5,35 @@
   const isInsideTg = Boolean(tg && tg.initData && tg.initData.length > 0);
 
   const MODELS = {
-    iremel: { name: 'Иремель', people: '2-4 чел', volume: '1 100 л', dims: '1800 x 920 мм', facets: '8 граней' },
-    taganay: { name: 'Таганай', people: '4-6 чел', volume: '1 400 л', dims: '2000 x 970 мм', facets: '8 граней' },
-    semigor: { name: 'Семигор', people: '7-10 чел', volume: '1 900 л', dims: '2350 x 1150 мм', facets: '10 граней' },
+    iremel: { name: 'Иремель', people: '2-4 чел', volume: '1 100 л' },
+    taganay: { name: 'Таганай', people: '4-6 чел', volume: '1 400 л' },
+    semigor: { name: 'Семигор', people: '7-10 чел', volume: '1 900 л' },
   };
 
   const HEAT_KEYS = ['embed', 'stand', 'wind', 'stove', 'welded'];
   const HEAT_TYPES = {
-    embed: { name: 'Для встраивания', desc: 'Чаша под террасу и самоотделку', scene: 'embed', prices: { aisi430: { iremel: 85000, taganay: 85000, semigor: 140000 }, aisi304: { iremel: 105000, taganay: 105000, semigor: 151000 } } },
-    stand: { name: 'На подставке', desc: 'Лиственница, открытый огонь', scene: 'stand', prices: { aisi430: { iremel: 117000, taganay: 117000, semigor: 176000 }, aisi304: { iremel: 137000, taganay: 137000, semigor: 187000 } } },
-    wind: { name: 'С ветрозащитой', desc: 'Защита огня от ветра + дымоход', scene: 'wind', prices: { aisi430: { iremel: 136500, taganay: 136500, semigor: 197500 }, aisi304: { iremel: 156500, taganay: 156500, semigor: 208500 } } },
-    stove: { name: 'На стационарной печи', desc: 'Быстрый нагрев + дымоход', scene: 'stove', prices: { aisi430: { iremel: 154500, taganay: 154500, semigor: 233500 }, aisi304: { iremel: 174500, taganay: 174500, semigor: 244500 } } },
-    welded: { name: 'С приварной печью', desc: 'Интегрированная топка + дымоход', scene: 'welded', prices: { aisi430: { iremel: 190500, taganay: 190500, semigor: 263000 }, aisi304: { iremel: 210500, taganay: 210500, semigor: 274000 } } },
+    embed: { name: 'Для встраивания', scene: 'embed', prices: { aisi430: { iremel: 85000, taganay: 85000, semigor: 140000 }, aisi304: { iremel: 105000, taganay: 105000, semigor: 151000 } } },
+    stand: { name: 'На подставке', scene: 'stand', prices: { aisi430: { iremel: 117000, taganay: 117000, semigor: 176000 }, aisi304: { iremel: 137000, taganay: 137000, semigor: 187000 } } },
+    wind: { name: 'С ветрозащитой', scene: 'wind', prices: { aisi430: { iremel: 136500, taganay: 136500, semigor: 197500 }, aisi304: { iremel: 156500, taganay: 156500, semigor: 208500 } } },
+    stove: { name: 'На стационарной печи', scene: 'stove', prices: { aisi430: { iremel: 154500, taganay: 154500, semigor: 233500 }, aisi304: { iremel: 174500, taganay: 174500, semigor: 244500 } } },
+    welded: { name: 'С приварной печью', scene: 'welded', prices: { aisi430: { iremel: 190500, taganay: 190500, semigor: 263000 }, aisi304: { iremel: 210500, taganay: 210500, semigor: 274000 } } },
   };
 
   const OPTIONS = [
     { key: 'cover', label: 'Термокрышка', price: 17000 },
-    { key: 'led', label: 'Подсветка LED RGB', price: 9800 },
+    { key: 'led', label: 'LED RGB', price: 9800 },
     { key: 'table_post', label: 'Столик на опоре', price: 9800 },
     { key: 'stairs_metal', label: 'Лестница с площадкой', price: 15600 },
     { key: 'stairs_wood', label: 'Лестница с поручнем', price: 6500 },
     { key: 'table_float', label: 'Плавающий столик', price: 2700 },
     { key: 'paddle', label: 'Весло', price: 3500 },
-    { key: 'emblem', label: 'Эмблема заказчика', price: 6500 },
+    { key: 'emblem', label: 'Эмблема', price: 6500 },
   ];
 
   const BA_PRESETS = {
-    terrace: { before: 'empty', after: 'ba_after', left: 'До · пустая терраса', right: 'После · с чаном' },
-    night: { before: 'ba_after', after: 'led', left: 'День · огонь и пар', right: 'Вечер · LED RGB' },
-    cover: { before: 'ba_after', after: 'cover', left: 'Открытый чан', right: 'С термокрышкой' },
+    terrace: { before: 'empty', after: 'ba_after', left: 'До', right: 'После' },
+    night: { before: 'ba_after', after: 'led', left: 'День', right: 'LED' },
+    cover: { before: 'ba_after', after: 'cover', left: 'Открыт', right: 'Крышка' },
   };
 
   const state = {
@@ -66,7 +66,7 @@
     el.textContent = msg;
     el.classList.add('is-show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => el.classList.remove('is-show'), 2300);
+    toastT = setTimeout(() => el.classList.remove('is-show'), 2000);
   }
 
   if (tg) {
@@ -83,7 +83,7 @@
   frameToggleBtn?.addEventListener('click', () => {
     state.tgFrame = !state.tgFrame;
     document.body.classList.toggle('is-tg-frame', state.tgFrame);
-    frameToggleBtn.textContent = state.tgFrame ? 'Во весь экран' : 'Рамка Telegram';
+    frameToggleBtn.textContent = state.tgFrame ? 'На весь экран' : 'Рамка';
     window.dispatchEvent(new Event('resize'));
   });
 
@@ -91,7 +91,7 @@
     state.theme = t;
     document.documentElement.setAttribute('data-theme', t);
     const btn = $('#themeToggleBtn');
-    if (btn) btn.textContent = t === 'dark' ? '☀ Светлая' : '☾ Тёмная';
+    if (btn) btn.textContent = t === 'dark' ? '☀' : '☾';
     try {
       if (isInsideTg && tg) {
         const hex = t === 'dark' ? '#0f0e0d' : '#f8f3ed';
@@ -120,7 +120,6 @@
     const preLayers = $$('#smPreLayers .sm-prelayer');
     const toggleBtn = $('#smToggleBtn');
     const closeInside = $('#smCloseInside');
-    const toggleText = $('#smToggleText');
     const plusH = $('#smPlusH');
     const plusV = $('#smPlusV');
     const labels = $$('.sm-label', panel);
@@ -158,7 +157,6 @@
         gsap.to(plusH, { rotate: 45, duration: 0.35, ease: 'power3.out' });
         gsap.to(plusV, { rotate: -45, duration: 0.35, ease: 'power3.out' });
       }
-      if (toggleText) gsap.to(toggleText, { yPercent: -50, duration: 0.35, ease: 'power3.out' });
       activeTl = tl;
     }
 
@@ -186,7 +184,6 @@
         gsap.to(plusH, { rotate: 0, duration: 0.3, ease: 'power3.out' });
         gsap.to(plusV, { rotate: 90, duration: 0.3, ease: 'power3.out' });
       }
-      if (toggleText) gsap.to(toggleText, { yPercent: 0, duration: 0.3, ease: 'power3.out' });
       activeTl = tl;
     }
 
@@ -244,65 +241,47 @@
     const m = MODELS[state.model];
     const h = HEAT_TYPES[state.heat];
     const { total } = calcTotal();
-    const steelName = state.steel === 'aisi304' ? 'AISI 304 (пищевая)' : 'AISI 430 (техническая)';
+    const steelName = state.steel === 'aisi304' ? 'AISI 304' : 'AISI 430';
     const chosenOpts = OPTIONS.filter((o) => state.opts.has(o.key)).map((o) => o.label);
     return [
-      'Здравствуйте! Хочу рассчитать банный чан «Легенда Урала»:',
-      `Модель: ${m.name} (${m.people}, ${m.volume})`,
+      'Легенда Урала:',
+      `${m.name} (${m.people}, ${m.volume})`,
       `Сталь: ${steelName}`,
-      `Установка и нагрев: ${h.name}`,
-      `Опции: ${chosenOpts.length ? chosenOpts.join(', ') : 'базовая комплектация'}`,
-      `Город доставки: ${state.city}`,
-      `Ориентир по каталогу: от ${fmt(total)} ₽`,
+      `Нагрев: ${h.name}`,
+      `Опции: ${chosenOpts.length ? chosenOpts.join(', ') : 'база'}`,
+      `Город: ${state.city}`,
+      `От ${fmt(total)} ₽`,
     ].join('\n');
   }
 
   function updateUI() {
     const m = MODELS[state.model];
     const h = HEAT_TYPES[state.heat];
-    const { base, total } = calcTotal();
+    const { total } = calcTotal();
 
     const hudScene = $('#hudScene');
     const hudModel = $('#hudModel');
     if (hudScene) {
-      if (state.sceneOverride === 'led') hudScene.textContent = 'Вечерний режим · LED RGB';
-      else if (state.sceneOverride === 'cover') hudScene.textContent = 'С термокрышкой';
-      else if (state.sceneOverride === 'empty') hudScene.textContent = 'Участок до установки';
+      if (state.sceneOverride === 'led') hudScene.textContent = 'LED RGB';
+      else if (state.sceneOverride === 'cover') hudScene.textContent = 'Термокрышка';
+      else if (state.sceneOverride === 'empty') hudScene.textContent = 'Без чана';
       else hudScene.textContent = h.name;
     }
     if (hudModel) hudModel.textContent = `${m.name} · ${m.people} · ${m.volume}`;
 
     setStageScene(state.sceneOverride || h.scene);
 
-    const drumDesc = $('#drumDesc');
-    const drumPrice = $('#drumPrice');
-    if (drumDesc) drumDesc.textContent = h.desc;
-    if (drumPrice) drumPrice.textContent = `от ${fmt(base)} ₽`;
-
     const sumTotal = $('#sumTotal');
     if (sumTotal) sumTotal.textContent = `от ${fmt(total)} ₽`;
 
-    const steelShort = state.steel === 'aisi304' ? 'AISI 304' : 'AISI 430';
-    const finalSpec = $('#finalSpecSummary');
-    if (finalSpec) {
-      const optCount = state.opts.size ? ` · +${state.opts.size} опц.` : '';
-      finalSpec.textContent = `${m.name} (${m.people}) · ${steelShort} · ${h.name}${optCount} · от ${fmt(total)} ₽`;
-    }
-
     const mainBtn = $('#tgMainBtnText');
-    if (mainBtn) mainBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
+    if (mainBtn) mainBtn.textContent = `Telegram · от ${fmt(total)} ₽`;
     const finalOrderBtn = $('#finalOrderBtn');
-    if (finalOrderBtn) finalOrderBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
+    if (finalOrderBtn) finalOrderBtn.textContent = `Telegram · от ${fmt(total)} ₽`;
 
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
     $$('[data-opt]').forEach((b) => b.classList.toggle('is-on', state.opts.has(b.dataset.opt)));
-    $$('[data-opt-sync]').forEach((b) => {
-      const on = state.opts.has(b.dataset.optSync);
-      b.classList.toggle('is-on', on);
-      const badge = b.querySelector('.acc-tile-foot span:last-child');
-      if (badge) badge.textContent = on ? '✓' : '+';
-    });
 
     const activeMode = state.sceneOverride || 'auto';
     $$('.stage-modes [data-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === activeMode));
@@ -312,7 +291,7 @@
 
     if (isInsideTg && tg && tg.MainButton) {
       try {
-        tg.MainButton.setText(`Отправить расчёт · от ${fmt(total)} ₽`);
+        tg.MainButton.setText(`Telegram · от ${fmt(total)} ₽`);
         tg.MainButton.show();
       } catch {}
     }
@@ -372,9 +351,6 @@
     updateUI();
   }
 
-  $('#drumPrev')?.addEventListener('click', () => setDrum(drumIndex - 1));
-  $('#drumNext')?.addEventListener('click', () => setDrum(drumIndex + 1));
-
   if (drumStage) {
     let startY = 0;
     let dragging = false;
@@ -414,29 +390,11 @@
   }
 
   $$('[data-opt]').forEach((btn) => btn.addEventListener('click', () => toggleOpt(btn.dataset.opt)));
-  $$('[data-opt-sync]').forEach((btn) => btn.addEventListener('click', () => {
-    toggleOpt(btn.dataset.optSync);
-    showToast(state.opts.has(btn.dataset.optSync) ? 'Опция добавлена в расчёт' : 'Опция убрана из расчёта');
-  }));
-
-  $$('.js-pick-model').forEach((btn) => btn.addEventListener('click', () => {
-    state.model = btn.dataset.pickModel;
-    haptic();
-    updateUI();
-    $('#calc')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast(`Выбрана модель ${MODELS[state.model].name}`);
-  }));
-  $$('.js-pick-heat').forEach((btn) => btn.addEventListener('click', () => {
-    const idx = HEAT_KEYS.indexOf(btn.dataset.pickHeat);
-    if (idx >= 0) setDrum(idx);
-    $('#calc')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast(`Показан тип: ${HEAT_TYPES[state.heat].name}`);
-  }));
 
   $('#citySelect')?.addEventListener('change', (e) => { state.city = e.target.value; updateUI(); });
   $('#copySpecBtn')?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(buildOrderText()); showToast('Расчёт скопирован в буфер'); }
-    catch { showToast('Готово · отправьте расчёт в Telegram'); }
+    try { await navigator.clipboard.writeText(buildOrderText()); showToast('Скопировано'); }
+    catch { showToast('Готово'); }
   });
 
   const baWrap = $('#baWrap');
@@ -477,15 +435,6 @@
     if (baLabelRight) baLabelRight.textContent = p.right;
     setBaPct(50);
   }));
-
-  $$('.faq-item').forEach((item) => {
-    $('.faq-q', item)?.addEventListener('click', () => {
-      haptic();
-      const willOpen = !item.classList.contains('is-open');
-      $$('.faq-item').forEach((x) => x.classList.remove('is-open'));
-      if (willOpen) item.classList.add('is-open');
-    });
-  });
 
   renderDrum();
   updateUI();

@@ -403,3 +403,8 @@ section[id] { scroll-margin-top: 72px; }
   font-size: 11px;
   padding: 5px 10px;
 }
+
+/* v15 Ultra-Minimal */
+.hero-stage { justify-content: flex-end; }
+.seg-grid.cols-2 .seg-btn { text-align: center; padding: 10px 8px; }
+.drum-box { padding: 8px 10px; }

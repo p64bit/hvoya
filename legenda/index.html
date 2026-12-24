@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <title>Легенда Урала · Банные чаны от производителя</title>
+  <title>Легенда Урала</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body id="top" class="is-tg-frame">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -22,22 +22,20 @@
     </div>
     <aside class="sm-panel" id="smPanel" aria-label="Навигация">
       <div class="sm-panel-top">
-        <span class="sm-eyebrow">ЛЕГЕНДА УРАЛА · МЕНЮ</span>
-        <button type="button" class="sm-close-inside" id="smCloseInside">Закрыть ×</button>
+        <span></span>
+        <button type="button" class="sm-close-inside" id="smCloseInside">×</button>
       </div>
       <nav>
         <ul class="sm-nav-list">
-          <li><a href="#top" class="sm-link"><span class="sm-num">01</span><span class="sm-label">Главный экран</span></a></li>
-          <li><a href="#calc" class="sm-link"><span class="sm-num">02</span><span class="sm-label">Фото-конфигуратор</span></a></li>
-          <li><a href="#before-after" class="sm-link"><span class="sm-num">03</span><span class="sm-label">До и после · Фото</span></a></li>
-          <li><a href="#faq" class="sm-link"><span class="sm-num">04</span><span class="sm-label">Частые вопросы</span></a></li>
-          <li><a href="#contacts" class="sm-link"><span class="sm-num">05</span><span class="sm-label">Контакты и заказ</span></a></li>
+          <li><a href="#top" class="sm-link"><span class="sm-num">01</span><span class="sm-label">Главный</span></a></li>
+          <li><a href="#calc" class="sm-link"><span class="sm-num">02</span><span class="sm-label">Конфигуратор</span></a></li>
+          <li><a href="#before-after" class="sm-link"><span class="sm-num">03</span><span class="sm-label">До и после</span></a></li>
+          <li><a href="#contacts" class="sm-link"><span class="sm-num">04</span><span class="sm-label">Контакты</span></a></li>
         </ul>
       </nav>
       <div class="sm-footer">
-        <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="sm-tg-btn js-tg-order">Написать в Telegram ↗</a>
+        <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="sm-tg-btn js-tg-order">Telegram ↗</a>
         <a href="tel:+79085772797" class="btn btn-outline" style="width:100%;">+7 (908) 577-27-97</a>
-        <p class="sm-meta">Собственное производство · Доставка по всей России · legendaurala.ru</p>
       </div>
     </aside>
   </div>
@@ -47,9 +45,8 @@
       <span class="tg-chrome-left">Закрыть</span>
       <div class="tg-chrome-center">
         <strong>Легенда Урала</strong>
-        <small>мини-приложение</small>
       </div>
-      <button type="button" class="tg-chrome-right" id="frameToggleBtn" title="Развернуть на весь экран">Во весь экран</button>
+      <button type="button" class="tg-chrome-right" id="frameToggleBtn" title="Развернуть">На весь экран</button>
     </div>
 
     <div class="app-shell">
@@ -59,12 +56,9 @@
             <img class="brand-logo-img" src="refs/logo.png" alt="Легенда Урала">
           </a>
           <div class="header-actions">
-            <button type="button" class="icon-pill" id="themeToggleBtn" title="Сменить тему">☀ Светлая</button>
-            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order"><span class="hide-xs">Telegram</span> ✈</a>
-            <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel">
-              <span class="sm-toggle-text-wrap hide-xs">
-                <span class="sm-toggle-text-inner" id="smToggleText"><span>Меню</span><span>Закрыть</span></span>
-              </span>
+            <button type="button" class="icon-pill" id="themeToggleBtn" aria-label="Сменить тему">☀</button>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="icon-pill is-tg js-tg-order" aria-label="Telegram">✈</a>
+            <button type="button" class="sm-toggle-btn" id="smToggleBtn" aria-expanded="false" aria-controls="smPanel" aria-label="Меню">
               <span class="sm-toggle-icon" id="smToggleIcon" aria-hidden="true">
                 <span class="sm-plus-h" id="smPlusH"></span>
                 <span class="sm-plus-v" id="smPlusV"></span>
@@ -76,42 +70,28 @@
 
       <section class="hero-stage">
         <div class="hero-media-wrap">
-          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=14" alt="Уральский банный чан Легенда Урала на дровах">
+          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=15" alt="Легенда Урала">
           <div class="hero-wind-sway" aria-hidden="true"></div>
           <div class="hero-steam" aria-hidden="true"></div>
           <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
           <div class="hero-scrim-top" aria-hidden="true"></div>
           <div class="hero-scrim-bottom" aria-hidden="true"></div>
         </div>
-        <div class="wide-wrap hero-top-row">
-          <span class="hero-chip"><span class="hero-dot"></span>Лестница или дымоход в подарок</span>
-          <span class="hero-chip">30 лет службы · Доставка по РФ</span>
-        </div>
         <div class="wide-wrap hero-bottom-dock">
           <div class="hero-copy">
-            <h1 class="hero-title">Банные чаны<br><em>Легенда Урала</em></h1>
-            <p class="hero-subline">AISI 304 / 430 · Сибирская лиственница · От 85 000 ₽</p>
+            <h1 class="hero-title"><em>Легенда Урала</em></h1>
           </div>
           <div class="hero-cta-group">
             <a href="#calc" class="btn btn-primary">Собрать чан</a>
-            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Написать в Telegram</a>
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Telegram</a>
           </div>
         </div>
       </section>
 
-      <div class="trust-strip">
-        <div class="wide-wrap trust-grid">
-          <div class="trust-cell"><strong>30 лет</strong><span>Срок службы чаши и швов</span></div>
-          <div class="trust-cell"><strong>AISI 304 / 430</strong><span>Пищевая и техническая сталь 2 мм</span></div>
-          <div class="trust-cell"><strong>2-10 мест</strong><span>Объём от 1 100 до 1 900 литров</span></div>
-          <div class="trust-cell"><strong>2 минуты</strong><span>Рассрочка онлайн по всей РФ</span></div>
-        </div>
-      </div>
-
       <section class="sec" id="calc">
         <div class="wide-wrap">
           <div class="sec-head calc-head-row">
-            <h2 class="sec-title calc-title">Фотоконфигуратор</h2>
+            <h2 class="sec-title calc-title">Конфигуратор</h2>
             <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
           </div>
 
@@ -121,22 +101,22 @@
                 <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
               </div>
               <div class="stage-frame">
-                <img id="stageImgA" class="stage-img is-active" src="assets/chan_stove.webp?v=14" alt="Предпросмотр банного чана">
-                <img id="stageImgB" class="stage-img" src="assets/chan_stove.webp?v=14" alt="">
+                <img id="stageImgA" class="stage-img is-active" src="assets/chan_stove.webp?v=15" alt="Банный чан">
+                <img id="stageImgB" class="stage-img" src="assets/chan_stove.webp?v=15" alt="">
               </div>
               <div class="stage-modes">
                 <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
-                <button class="mode-pill" type="button" data-mode="led">Вечер LED</button>
-                <button class="mode-pill" type="button" data-mode="cover">Термокрышка</button>
+                <button class="mode-pill" type="button" data-mode="led">LED</button>
+                <button class="mode-pill" type="button" data-mode="cover">Крышка</button>
                 <button class="mode-pill" type="button" data-mode="empty">Без чана</button>
               </div>
             </div>
 
             <div class="hub-panel" id="calcPanelTabs">
               <div class="hub-tabs" role="tablist">
-                <button class="hub-tab is-active" type="button" data-tab="base">1. Чаша</button>
-                <button class="hub-tab" type="button" data-tab="opts">2. Опции (8)</button>
-                <button class="hub-tab" type="button" data-tab="order">3. Доставка</button>
+                <button class="hub-tab is-active" type="button" data-tab="base">Чаша</button>
+                <button class="hub-tab" type="button" data-tab="opts">Опции</button>
+                <button class="hub-tab" type="button" data-tab="order">Город</button>
               </div>
               <div class="hub-pane is-active" data-pane="base">
                 <div class="seg-grid">
@@ -145,34 +125,26 @@
                   <button class="seg-btn" type="button" data-model="semigor"><strong>Семигор</strong><small>7-10 · 1900 л</small></button>
                 </div>
                 <div class="seg-grid cols-2">
-                  <button class="seg-btn" type="button" data-steel="aisi430"><strong>AISI 430</strong><small>Техническая</small></button>
-                  <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong><small>Пищевая</small></button>
+                  <button class="seg-btn" type="button" data-steel="aisi430"><strong>AISI 430</strong></button>
+                  <button class="seg-btn is-active" type="button" data-steel="aisi304"><strong>AISI 304</strong></button>
                 </div>
                 <div class="drum-box">
-                  <div class="drum-top">
-                    <span class="drum-label">Тип установки и нагрева · крутите свайпом или нажатием</span>
-                    
-                  </div>
                   <div class="pwheel-stage" id="heatDrumStage">
                     <div class="pwheel-arrow" aria-hidden="true">→</div>
                     <div class="pwheel-track" id="heatDrumTrack"></div>
-                  </div>
-                  <div class="drum-readout">
-                    <span id="drumDesc" class="drum-desc">Быстрый нагрев + дымоход</span>
-                    <strong id="drumPrice" class="drum-price">от 174 500 ₽</strong>
                   </div>
                 </div>
               </div>
               <div class="hub-pane" data-pane="opts">
                 <div class="opts-grid">
                   <button class="opt-card" type="button" data-opt="cover"><span>Термокрышка</span><span class="opt-p">17 000 ₽</span></button>
-                  <button class="opt-card" type="button" data-opt="led"><span>Подсветка LED RGB</span><span class="opt-p">9 800 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="led"><span>LED RGB</span><span class="opt-p">9 800 ₽</span></button>
                   <button class="opt-card" type="button" data-opt="table_post"><span>Столик на опоре</span><span class="opt-p">9 800 ₽</span></button>
                   <button class="opt-card" type="button" data-opt="stairs_metal"><span>Лестница с площадкой</span><span class="opt-p">15 600 ₽</span></button>
                   <button class="opt-card" type="button" data-opt="stairs_wood"><span>Лестница с поручнем</span><span class="opt-p">6 500 ₽</span></button>
                   <button class="opt-card" type="button" data-opt="table_float"><span>Плавающий столик</span><span class="opt-p">2 700 ₽</span></button>
                   <button class="opt-card" type="button" data-opt="paddle"><span>Весло</span><span class="opt-p">3 500 ₽</span></button>
-                  <button class="opt-card" type="button" data-opt="emblem"><span>Эмблема заказчика</span><span class="opt-p">6 500 ₽</span></button>
+                  <button class="opt-card" type="button" data-opt="emblem"><span>Эмблема</span><span class="opt-p">6 500 ₽</span></button>
                 </div>
               </div>
               <div class="hub-pane" data-pane="order">
@@ -185,12 +157,11 @@
                   <option>Тюмень / Курган</option>
                   <option>Новосибирск и Сибирь</option>
                 </select>
-                <button type="button" class="btn btn-outline" id="copySpecBtn" style="width:100%;">Скопировать расчёт текстом</button>
-                <p style="margin:0;font-size:12.5px;color:var(--ink-3);">Кнопка Telegram сразу подставит выбранную модель, печь, опции и город в сообщение менеджеру.</p>
+                <button type="button" class="btn btn-outline" id="copySpecBtn" style="width:100%;">Скопировать</button>
               </div>
               <div class="summary-strip">
-                <div><small>Итого по каталогу</small><strong id="sumTotal">от 174 500 ₽</strong></div>
-                <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order">В Telegram ✈</a>
+                <strong id="sumTotal">от 174 500 ₽</strong>
+                <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg btn-sm js-tg-order">Telegram ✈</a>
               </div>
             </div>
           </div>
@@ -203,93 +174,61 @@
             <h2 class="sec-title">До и после</h2>
           </div>
           <div class="ba-presets">
-            <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Пустой → Чан</button>
-            <button type="button" class="mode-pill" data-ba-preset="night">День → LED</button>
-            <button type="button" class="mode-pill" data-ba-preset="cover">Пар → Крышка</button>
+            <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Терраса</button>
+            <button type="button" class="mode-pill" data-ba-preset="night">LED</button>
+            <button type="button" class="mode-pill" data-ba-preset="cover">Крышка</button>
           </div>
           <div class="ba-wrap" id="baWrap">
-            <img id="baAfterImg" class="ba-img" src="assets/ba_after_chan.webp?v=14" alt="Терраса после установки чана">
-            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.webp?v=14" alt="Пустая терраса до установки чана"></div>
+            <img id="baAfterImg" class="ba-img" src="assets/ba_after_chan.webp?v=15" alt="После">
+            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.webp?v=15" alt="До"></div>
             <div class="ba-line" id="baLine"></div>
             <div class="ba-handle" id="baHandle">↔</div>
-            <span class="ba-label left" id="baLabelLeft">До · пустая терраса</span>
-            <span class="ba-label right" id="baLabelRight">После · с чаном</span>
+            <span class="ba-label left" id="baLabelLeft">До</span>
+            <span class="ba-label right" id="baLabelRight">После</span>
           </div>
-          <div class="sec-head" style="margin-top:28px;">
-            <h2 class="sec-title">Реальные фото</h2>
+          <div class="sec-head" style="margin-top:26px;">
+            <h2 class="sec-title">Фото</h2>
           </div>
           <div class="real-grid">
             <figure class="real-card" style="margin:0;">
-              <div class="real-photo-frame"><img src="assets/real_winter_forest.webp" alt="Парение в хвойном лесу зимой"></div>
+              <div class="real-photo-frame"><img src="assets/real_winter_forest.webp" alt="Чан в лесу"></div>
             </figure>
             <figure class="real-card" style="margin:0;">
-              <div class="real-photo-frame"><img src="assets/real_iremel_matte.webp" alt="Малый чан Иремель чёрный матовый"></div>
+              <div class="real-photo-frame"><img src="assets/real_iremel_matte.webp" alt="Чан Иремель"></div>
             </figure>
-          </div>
-        </div>
-      </section>
-
-      <section class="sec sec-alt" id="faq">
-        <div class="wide-wrap">
-          <div class="sec-head"><h2 class="sec-title">Частые вопросы</h2></div>
-          <div class="faq-list">
-            <div class="faq-item is-open">
-              <button type="button" class="faq-q"><span>Чем отличается сталь AISI 304 от AISI 430?</span><span class="faq-icon">+</span></button>
-              <div class="faq-a">AISI 304 это пищевая нержавеющая сталь с максимальной стойкостью к коррозии, солям и травяным настоям. AISI 430 это надёжная техническая сталь по более доступной цене для домашнего использования.</div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-q"><span>Сколько времени греется вода зимой?</span><span class="faq-icon">+</span></button>
-              <div class="faq-a">В среднем от 1,5 до 2,5 часов в зависимости от объёма чаши, температуры воздуха и типа печи. С термокрышкой прогрев идёт заметно быстрее.</div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-q"><span>Доставляете ли вы в другие регионы России?</span><span class="faq-icon">+</span></button>
-              <div class="faq-a">Да, отправляем чаны по всей России с бережной упаковкой. Менеджер в Telegram рассчитает точную стоимость доставки до вашего участка.</div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-q"><span>Нужен ли сложный фундамент под чан?</span><span class="faq-icon">+</span></button>
-              <div class="faq-a">Достаточно ровной твёрдой площадки: тротуарная плитка, щебёночная подушка, бетонная плита или усиленная деревянная терраса.</div>
-            </div>
           </div>
         </div>
       </section>
 
       <section class="sec" id="contacts">
         <div class="wide-wrap">
-          <div class="final-cta-card">
-            <h2>Готовый расчёт</h2>
-            <p id="finalSpecSummary">Таганай (4-6 чел) · AISI 304 · На стационарной печи · от 174 500 ₽</p>
-            <div class="final-cta-btns">
-              <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn">Отправить расчёт · от 174 500 ₽</a>
-              <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
-            </div>
+          <div class="final-cta-btns">
+            <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn">Telegram · от 174 500 ₽</a>
+            <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
           </div>
         </div>
       </section>
-
-      <footer class="site-footer">
-        <div class="wide-wrap">Банные чаны «Легенда Урала» · legendaurala.ru · Собственное производство</div>
-      </footer>
     </div>
   </div>
 
   <div class="tg-main-dock" id="tgMainDock">
-    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText">Отправить расчёт · от 174 500 ₽</a>
+    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText">Telegram · от 174 500 ₽</a>
   </div>
   <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
 
   <script>
     window.__LEGENDA_SCENES__ = {
-      empty: 'assets/scene_empty.webp?v=14',
-      embed: 'assets/chan_embed.webp?v=14',
-      stand: 'assets/chan_stand.webp?v=14',
-      wind: 'assets/chan_wind.webp?v=14',
-      stove: 'assets/chan_stove.webp?v=14',
-      welded: 'assets/chan_welded.webp?v=14',
-      led: 'assets/chan_led_night.webp?v=14',
-      cover: 'assets/chan_cover.webp?v=14',
-      ba_after: 'assets/ba_after_chan.webp?v=14'
+      empty: 'assets/scene_empty.webp?v=15',
+      embed: 'assets/chan_embed.webp?v=15',
+      stand: 'assets/chan_stand.webp?v=15',
+      wind: 'assets/chan_wind.webp?v=15',
+      stove: 'assets/chan_stove.webp?v=15',
+      welded: 'assets/chan_welded.webp?v=15',
+      led: 'assets/chan_led_night.webp?v=15',
+      cover: 'assets/chan_cover.webp?v=15',
+      ba_after: 'assets/ba_after_chan.webp?v=15'
     };
   </script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
