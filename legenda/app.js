@@ -20,14 +20,14 @@
   };
 
   const OPTIONS = [
-    { key: 'cover', label: 'Термокрышка', price: 17000 },
-    { key: 'led', label: 'LED RGB', price: 9800 },
-    { key: 'table_post', label: 'Столик на опоре', price: 9800 },
-    { key: 'stairs_metal', label: 'Лестница с площадкой', price: 15600 },
-    { key: 'stairs_wood', label: 'Лестница с поручнем', price: 6500 },
-    { key: 'table_float', label: 'Плавающий столик', price: 2700 },
-    { key: 'paddle', label: 'Весло', price: 3500 },
-    { key: 'emblem', label: 'Эмблема', price: 6500 },
+    { key: 'cover', label: 'Крышка из лиственницы', price: 15700 },
+    { key: 'led', label: 'LED RGB', price: 8500 },
+    { key: 'table_post', label: 'Столик на опоре', price: 8500 },
+    { key: 'stairs_metal', label: 'Лестница с площадкой', price: 13600 },
+    { key: 'stairs_wood', label: 'Лестница с поручнем', price: 5300 },
+    { key: 'table_float', label: 'Плавающий столик', price: 2000 },
+    { key: 'paddle', label: 'Весло', price: 2700 },
+    { key: 'emblem', label: 'Эмблема', price: 5300 },
   ];
 
   const BA_PRESETS = {
