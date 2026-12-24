@@ -31,9 +31,9 @@
   ];
 
   const BA_PRESETS = {
-    terrace: { before: 'empty', after: 'stove', left: 'До · пустая терраса', right: 'После · с чаном' },
-    night: { before: 'stove', after: 'led', left: 'День · огонь и пар', right: 'Вечер · LED RGB' },
-    cover: { before: 'stove', after: 'cover', left: 'Открытый чан', right: 'С термокрышкой' },
+    terrace: { before: 'empty', after: 'ba_after', left: 'До · пустая терраса', right: 'После · с чаном' },
+    night: { before: 'ba_after', after: 'led', left: 'День · огонь и пар', right: 'Вечер · LED RGB' },
+    cover: { before: 'ba_after', after: 'cover', left: 'Открытый чан', right: 'С термокрышкой' },
   };
 
   const state = {
