@@ -41,6 +41,7 @@
     steel: 'aisi304',
     heat: 'stove',
     sceneOverride: null,
+    visualFocus: 'model',
     opts: new Set(),
     city: 'Екатеринбург / Челябинск',
     theme: 'dark',
@@ -269,15 +270,16 @@
     }
     if (hudModel) hudModel.textContent = `${m.name} · ${m.people} · ${m.volume}`;
 
-    setStageScene(state.sceneOverride || h.scene);
+    const baseScene = (state.heat === 'stove' || state.visualFocus === 'model') ? state.model : h.scene;
+    setStageScene(state.sceneOverride || baseScene);
 
     const sumTotal = $('#sumTotal');
     if (sumTotal) sumTotal.textContent = `от ${fmt(total)} ₽`;
 
-    const mainBtn = $('#tgMainBtnText');
-    if (mainBtn) mainBtn.textContent = `Telegram · от ${fmt(total)} ₽`;
-    const finalOrderBtn = $('#finalOrderBtn');
-    if (finalOrderBtn) finalOrderBtn.textContent = `Telegram · от ${fmt(total)} ₽`;
+    const mainBtn = $('#tgMainBtnLabel') || $('#tgMainBtnText');
+    if (mainBtn) mainBtn.textContent = `Отправить расчёт в Telegram · от ${fmt(total)} ₽`;
+    const finalOrderBtn = $('#finalOrderLabel') || $('#finalOrderBtn');
+    if (finalOrderBtn) finalOrderBtn.textContent = `Отправить готовый расчёт в Telegram · от ${fmt(total)} ₽`;
 
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
@@ -291,7 +293,7 @@
 
     if (isInsideTg && tg && tg.MainButton) {
       try {
-        tg.MainButton.setText(`Telegram · от ${fmt(total)} ₽`);
+        tg.MainButton.setText(`Отправить расчёт в Telegram · от ${fmt(total)} ₽`);
         tg.MainButton.show();
       } catch {}
     }
@@ -346,6 +348,7 @@
     drumIndex = ((nextIdx % n) + n) % n;
     state.heat = HEAT_KEYS[drumIndex];
     state.sceneOverride = null;
+    state.visualFocus = state.heat === 'stove' ? 'model' : 'heat';
     haptic();
     renderDrum();
     updateUI();
@@ -371,11 +374,12 @@
     }, { passive: false });
   }
 
-  $$('[data-model]').forEach((btn) => btn.addEventListener('click', () => { state.model = btn.dataset.model; haptic(); updateUI(); }));
+  $$('[data-model]').forEach((btn) => btn.addEventListener('click', () => { state.model = btn.dataset.model; state.sceneOverride = null; state.visualFocus = 'model'; haptic(); updateUI(); }));
   $$('[data-steel]').forEach((btn) => btn.addEventListener('click', () => { state.steel = btn.dataset.steel; haptic(); updateUI(); }));
   $$('.stage-modes [data-mode]').forEach((btn) => btn.addEventListener('click', () => {
     const m = btn.dataset.mode;
     state.sceneOverride = m === 'auto' ? null : m;
+    if (m === 'auto') state.visualFocus = state.heat === 'stove' ? 'model' : 'heat';
     haptic();
     updateUI();
   }));

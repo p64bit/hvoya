@@ -408,3 +408,44 @@ section[id] { scroll-margin-top: 72px; }
 .hero-stage { justify-content: flex-end; }
 .seg-grid.cols-2 .seg-btn { text-align: center; padding: 10px 8px; }
 .drum-box { padding: 8px 10px; }
+
+/* === v16: Telegram SVG icon & contacts caption === */
+.tg-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+}
+.icon-pill.is-tg .tg-ico {
+  width: 19px;
+  height: 19px;
+}
+.btn-tg,
+.sm-tg-btn,
+.tg-main-btn,
+.icon-pill.is-tg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.sm-tg-btn,
+.tg-main-btn {
+  display: flex;
+  width: 100%;
+}
+.contacts-caption {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted, #a7b3a9);
+  text-align: center;
+}
+.sm-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #a7b3a9);
+}
