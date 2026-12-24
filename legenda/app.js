@@ -290,7 +290,9 @@
     }
 
     const mainBtn = $('#tgMainBtnText');
-    if (mainBtn) mainBtn.textContent = `Отправить расчёт в Telegram · от ${fmt(total)} ₽`;
+    if (mainBtn) mainBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
+    const finalOrderBtn = $('#finalOrderBtn');
+    if (finalOrderBtn) finalOrderBtn.textContent = `Отправить расчёт · от ${fmt(total)} ₽`;
 
     $$('[data-model]').forEach((b) => b.classList.toggle('is-active', b.dataset.model === state.model));
     $$('[data-steel]').forEach((b) => b.classList.toggle('is-active', b.dataset.steel === state.steel));
@@ -345,17 +347,17 @@
 
   function renderDrum() {
     const n = HEAT_KEYS.length;
+    const dx = [0, -6, -16, -28];
+    const bl = [0, 1.3, 3.0, 5.5];
+    const op = [1, 0.48, 0.22, 0];
     drumItems.forEach((el, i) => {
       let diff = i - drumIndex;
       if (diff > n / 2) diff -= n;
       if (diff < -n / 2) diff += n;
-      const abs = Math.abs(diff);
-      const y = diff * 34;
-      const scale = Math.max(0.74, 1 - abs * 0.13);
-      const opacity = abs === 0 ? 1 : abs === 1 ? 0.56 : 0.22;
-      el.style.transform = `translate3d(0, ${y}px, 0) scale(${scale})`;
-      el.style.opacity = String(opacity);
-      el.style.filter = abs > 1 ? 'blur(1px)' : 'none';
+      const c = Math.min(Math.abs(diff), 3);
+      el.style.transform = `translate3d(${dx[c]}px, ${diff * 38}px, 0) rotate(${diff * 3}deg) scale(${1 - c * 0.08})`;
+      el.style.opacity = String(op[c]);
+      el.style.filter = bl[c] ? `blur(${bl[c]}px)` : 'none';
       el.classList.toggle('is-center', diff === 0);
     });
   }

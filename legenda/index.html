@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&family=Jura:wght@500;600;700&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body id="top" class="is-tg-frame">
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
 
       <section class="hero-stage">
         <div class="hero-media-wrap">
-          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=13" alt="Уральский банный чан Легенда Урала на дровах">
+          <img class="hero-bg-img" src="assets/hero_cinema.webp?v=14" alt="Уральский банный чан Легенда Урала на дровах">
           <div class="hero-wind-sway" aria-hidden="true"></div>
           <div class="hero-steam" aria-hidden="true"></div>
           <div class="hero-steam hero-steam-2" aria-hidden="true"></div>
@@ -110,22 +110,19 @@
 
       <section class="sec" id="calc">
         <div class="wide-wrap">
-          <div class="sec-head">
-            <div>
-              <span class="kicker">Фото-конфигуратор</span>
-              <h2 class="sec-title">Крутите барабан и смотрите цену сразу</h2>
-            </div>
+          <div class="sec-head calc-head-row">
+            <h2 class="sec-title calc-title">Фотоконфигуратор</h2>
+            <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
           </div>
 
           <div class="calc-hub">
             <div class="stage-col">
               <div class="stage-meta-bar">
-                <span class="meta-badge is-live" id="hudScene">На стационарной печи</span>
                 <span class="meta-badge" id="hudModel">Таганай · 4-6 чел · 1 400 л</span>
               </div>
               <div class="stage-frame">
-                <img id="stageImgA" class="stage-img is-active" src="assets/chan_stove.webp?v=13" alt="Предпросмотр банного чана">
-                <img id="stageImgB" class="stage-img" src="assets/chan_stove.webp?v=13" alt="">
+                <img id="stageImgA" class="stage-img is-active" src="assets/chan_stove.webp?v=14" alt="Предпросмотр банного чана">
+                <img id="stageImgB" class="stage-img" src="assets/chan_stove.webp?v=14" alt="">
               </div>
               <div class="stage-modes">
                 <button class="mode-pill is-on" type="button" data-mode="auto">Нагрев</button>
@@ -157,7 +154,7 @@
                     
                   </div>
                   <div class="pwheel-stage" id="heatDrumStage">
-                    <div class="pwheel-focus-pill" aria-hidden="true"></div>
+                    <div class="pwheel-arrow" aria-hidden="true">→</div>
                     <div class="pwheel-track" id="heatDrumTrack"></div>
                   </div>
                   <div class="drum-readout">
@@ -203,7 +200,7 @@
       <section class="sec sec-alt" id="before-after">
         <div class="wide-wrap">
           <div class="sec-head">
-            <div><span class="kicker">До и после</span><h2 class="sec-title">Как меняется участок с чаном</h2></div>
+            <h2 class="sec-title">До и после</h2>
           </div>
           <div class="ba-presets">
             <button type="button" class="mode-pill is-on" data-ba-preset="terrace">Пустой → Чан</button>
@@ -211,24 +208,22 @@
             <button type="button" class="mode-pill" data-ba-preset="cover">Пар → Крышка</button>
           </div>
           <div class="ba-wrap" id="baWrap">
-            <img id="baAfterImg" class="ba-img" src="assets/ba_after_chan.webp?v=13" alt="Терраса после установки чана">
-            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.webp?v=13" alt="Пустая терраса до установки чана"></div>
+            <img id="baAfterImg" class="ba-img" src="assets/ba_after_chan.webp?v=14" alt="Терраса после установки чана">
+            <div class="ba-before-clip" id="baClip"><img id="baBeforeImg" src="assets/scene_empty.webp?v=14" alt="Пустая терраса до установки чана"></div>
             <div class="ba-line" id="baLine"></div>
             <div class="ba-handle" id="baHandle">↔</div>
             <span class="ba-label left" id="baLabelLeft">До · пустая терраса</span>
             <span class="ba-label right" id="baLabelRight">После · с чаном</span>
           </div>
           <div class="sec-head" style="margin-top:28px;">
-            <div><span class="kicker">Реальные фото</span><h2 class="sec-title">Живая атмосфера и отделка</h2></div>
+            <h2 class="sec-title">Реальные фото</h2>
           </div>
           <div class="real-grid">
             <figure class="real-card" style="margin:0;">
               <div class="real-photo-frame"><img src="assets/real_winter_forest.webp" alt="Парение в хвойном лесу зимой"></div>
-              <figcaption class="real-photo-caption">Парение в зимнем сосновом лесу · сибирская лиственница, хвойный аромат и нержавеющий дымоход</figcaption>
             </figure>
             <figure class="real-card" style="margin:0;">
               <div class="real-photo-frame"><img src="assets/real_iremel_matte.webp" alt="Малый чан Иремель чёрный матовый"></div>
-              <figcaption class="real-photo-caption">Малый чан «Иремель» · чёрный матовый корпус, ветрозащита и удобная лестница с перилами</figcaption>
             </figure>
           </div>
         </div>
@@ -236,7 +231,7 @@
 
       <section class="sec sec-alt" id="faq">
         <div class="wide-wrap">
-          <div class="sec-head"><div><span class="kicker">Частые вопросы</span><h2 class="sec-title">Ответы перед заказом</h2></div></div>
+          <div class="sec-head"><h2 class="sec-title">Частые вопросы</h2></div>
           <div class="faq-list">
             <div class="faq-item is-open">
               <button type="button" class="faq-q"><span>Чем отличается сталь AISI 304 от AISI 430?</span><span class="faq-icon">+</span></button>
@@ -261,11 +256,10 @@
       <section class="sec" id="contacts">
         <div class="wide-wrap">
           <div class="final-cta-card">
-            <span class="kicker">Готовый расчёт</span>
-            <h2>Отправьте сборку менеджеру в Telegram</h2>
+            <h2>Готовый расчёт</h2>
             <p id="finalSpecSummary">Таганай (4-6 чел) · AISI 304 · На стационарной печи · от 174 500 ₽</p>
             <div class="final-cta-btns">
-              <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order">Написать в Telegram ✈</a>
+              <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="btn btn-tg js-tg-order" id="finalOrderBtn">Отправить расчёт · от 174 500 ₽</a>
               <a href="tel:+79085772797" class="btn btn-outline">+7 (908) 577-27-97</a>
             </div>
           </div>
@@ -279,23 +273,23 @@
   </div>
 
   <div class="tg-main-dock" id="tgMainDock">
-    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText">Отправить расчёт в Telegram · от 174 500 ₽</a>
+    <a href="https://t.me/bannyechany74" target="_blank" rel="noopener noreferrer" class="tg-main-btn js-tg-order" id="tgMainBtnText">Отправить расчёт · от 174 500 ₽</a>
   </div>
   <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
 
   <script>
     window.__LEGENDA_SCENES__ = {
-      empty: 'assets/scene_empty.webp?v=13',
-      embed: 'assets/chan_embed.webp?v=13',
-      stand: 'assets/chan_stand.webp?v=13',
-      wind: 'assets/chan_wind.webp?v=13',
-      stove: 'assets/chan_stove.webp?v=13',
-      welded: 'assets/chan_welded.webp?v=13',
-      led: 'assets/chan_led_night.webp?v=13',
-      cover: 'assets/chan_cover.webp?v=13',
-      ba_after: 'assets/ba_after_chan.webp?v=13'
+      empty: 'assets/scene_empty.webp?v=14',
+      embed: 'assets/chan_embed.webp?v=14',
+      stand: 'assets/chan_stand.webp?v=14',
+      wind: 'assets/chan_wind.webp?v=14',
+      stove: 'assets/chan_stove.webp?v=14',
+      welded: 'assets/chan_welded.webp?v=14',
+      led: 'assets/chan_led_night.webp?v=14',
+      cover: 'assets/chan_cover.webp?v=14',
+      ba_after: 'assets/ba_after_chan.webp?v=14'
     };
   </script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
