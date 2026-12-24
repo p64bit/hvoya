@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru" data-theme="dark">
 <head>
-  <script>/* startapp-legenda-router */(function(){try{var qs=new URLSearchParams(location.search);var sp=qs.get("tgWebAppStartParam")||qs.get("startapp")||"";if(!sp&&location.hash){var hp=new URLSearchParams(location.hash.replace(/^#/,""));sp=hp.get("tgWebAppStartParam")||"";if(!sp&&hp.get("tgWebAppData")){sp=new URLSearchParams(hp.get("tgWebAppData")).get("start_param")||"";}}if(sp==="legenda"||sp==="legenda_urala"){location.replace("./legenda/?v=18"+(location.hash||""));}}catch(e){}})();</script>
+  <script>/* startapp-legenda-router */(function(){try{var qs=new URLSearchParams(location.search);var sp=qs.get("tgWebAppStartParam")||qs.get("startapp")||"";if(!sp&&location.hash){var hp=new URLSearchParams(location.hash.replace(/^#/,""));sp=hp.get("tgWebAppStartParam")||"";if(!sp&&hp.get("tgWebAppData")){sp=new URLSearchParams(hp.get("tgWebAppData")).get("start_param")||"";}}if(sp==="legenda"||sp==="legenda_urala"){location.replace("./legenda/?v=18"+(location.hash||""));return;}if(sp==="demos"){location.replace("./demos/?v=1"+(location.hash||""));return;}if(sp&&!qs.get("c")&&/^(?:c_)?[a-z0-9]+-[a-z0-9-]+$/.test(sp)){var slug=sp.replace(/^c_/,"");location.replace("./?c="+encodeURIComponent(slug)+(location.hash||""));}}catch(e){}})();</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0D">
