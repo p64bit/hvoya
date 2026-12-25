@@ -2,7 +2,7 @@
   "name": "На Воде",
   "headline": "Бани на дровах с горячим чаном на берегу реки · Воронеж",
   "logo": "./clubs/na-vode-voronezh/logo.webp",
-  "clubPhoto": "./clubs/na-vode-voronezh/photo-04.webp",
+  "clubPhoto": "./clubs/na-vode-voronezh/pan-1.webp",
   "address": "Воронеж, улица Казакова, 425",
   "phone": "+79805493222",
   "vk": "https://vk.ru/navode136",
@@ -28,7 +28,7 @@
       "id": "standart",
       "name": "Зона «Стандарт»",
       "enabled": true,
-      "photo": "./clubs/na-vode-voronezh/photo-02.webp",
+      "photo": "./clubs/na-vode-voronezh/std-1.webp",
       "tour": false,
       "description": "Уютная дровяная баня с горячим чаном на дровах, тёплой беседкой, тропическим душем и выходом к реке (прорубь). От 3 часов — 3 000 ₽/ч, от 6 часов — 2 800 ₽/ч, сутки (до 8 гостей) — 25 000 ₽. В праздники 31.12–09.01: 3 500 ₽/ч, сутки — 30 000 ₽. База на 6 гостей, свыше +700 ₽/чел (в праздники +1 000 ₽/чел).",
       "feature": "Баня + горячий чан на дровах · от 3 ч",
@@ -49,16 +49,17 @@
       "weekend": 3000,
       "allowsHot": false,
       "gallery": [
-        "./clubs/na-vode-voronezh/photo-02.webp",
-        "./clubs/na-vode-voronezh/photo-07.webp",
-        "./clubs/na-vode-voronezh/photo-08.webp"
+        "./clubs/na-vode-voronezh/std-1.webp",
+        "./clubs/na-vode-voronezh/std-2.webp",
+        "./clubs/na-vode-voronezh/std-3.webp",
+        "./clubs/na-vode-voronezh/photo-02.webp"
       ]
     },
     {
       "id": "srub",
       "name": "Зона «Сруб»",
       "enabled": true,
-      "photo": "./clubs/na-vode-voronezh/photo-03.webp",
+      "photo": "./clubs/na-vode-voronezh/srub-1.webp",
       "tour": false,
       "description": "Бревенчатый сруб с чугунной печью, системой «свежее дыхание», горячим чаном на дровах, прорубью и столом на 14 гостей. От 3 часов — 3 500 ₽/ч, от 6 часов — 3 300 ₽/ч, сутки (до 10 гостей) — 35 000 ₽. В праздники 31.12–09.01: 4 000 ₽/ч, сутки — 50 000 ₽. База на 6 гостей, свыше +700 ₽/чел (в праздники +1 000 ₽/чел).",
       "feature": "Сруб с чугунной печью + чан · от 3 ч",
@@ -79,16 +80,17 @@
       "weekend": 3500,
       "allowsHot": false,
       "gallery": [
-        "./clubs/na-vode-voronezh/photo-03.webp",
-        "./clubs/na-vode-voronezh/photo-06.webp",
-        "./clubs/na-vode-voronezh/photo-09.webp"
+        "./clubs/na-vode-voronezh/srub-1.webp",
+        "./clubs/na-vode-voronezh/srub-2.webp",
+        "./clubs/na-vode-voronezh/srub-3.webp",
+        "./clubs/na-vode-voronezh/photo-03.webp"
       ]
     },
     {
       "id": "panorama",
       "name": "Зона «Панорама»",
       "enabled": true,
-      "photo": "./clubs/na-vode-voronezh/photo-04.webp",
+      "photo": "./clubs/na-vode-voronezh/pan-1.webp",
       "tour": false,
       "description": "Новая баня с панорамным видом на реку, чугунной печью, системой «свежее дыхание», горячим чаном на дровах под открытым небом и прорубью. От 3 часов — 4 000 ₽/ч, от 6 часов — 3 800 ₽/ч, сутки (до 10 гостей) — 40 000 ₽. В праздники 31.12–09.01: 4 500 ₽/ч, сутки — 60 000 ₽. База на 6 гостей, свыше +700 ₽/чел (в праздники +1 000 ₽/чел).",
       "feature": "Новая баня с видом на реку + чан",
@@ -109,9 +111,11 @@
       "weekend": 4000,
       "allowsHot": false,
       "gallery": [
-        "./clubs/na-vode-voronezh/photo-04.webp",
-        "./clubs/na-vode-voronezh/photo-01.webp",
-        "./clubs/na-vode-voronezh/photo-05.webp"
+        "./clubs/na-vode-voronezh/pan-1.webp",
+        "./clubs/na-vode-voronezh/pan-2.webp",
+        "./clubs/na-vode-voronezh/pan-3.webp",
+        "./clubs/na-vode-voronezh/pan-4.webp",
+        "./clubs/na-vode-voronezh/chan-1.webp"
       ]
     }
   ],
