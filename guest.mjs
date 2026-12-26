@@ -8,6 +8,7 @@ const app=$('#app')
 const LIVE_CLIPS=new Set(['steam','forest','large'])
 let data, version, today, pick=null, install=null, lastAnimKey='', mounted=false
 let activeMediaKey='', lastCarKey='', lastRoomsKey='', lastMapKey='', prevTotal=null, brushMode=false, activePosterReady=true, lastDayDir=0, gridDragArmed=false
+let carScrollTarget=null, carScrollLockUntil=0
 let motionPaused=matchMedia('(prefers-reduced-motion: reduce)').matches
 let sel={room:'',date:'',people:2,duration:2,start:null,blocks:[],cleared:false,photoIdx:0,extras:{}}
 
@@ -368,7 +369,7 @@ function computeAllDayBlocks(r,date){
 }
 
 function renderSelectedPlanHTML(){
-  if(!sel.blocks.length)return ''
+  if(sel.blocks.length<2)return ''
   const uDays=new Set(sel.blocks.map(b=>b.date)).size
   const totH=sel.blocks.reduce((s,b)=>s+b.duration,0)
   const hasStitch=sel.blocks.some((b,k)=>sel.blocks[k+1]&&(dayOf(b.date)+b.start+b.duration*60)===(dayOf(sel.blocks[k+1].date)+sel.blocks[k+1].start))
@@ -377,15 +378,15 @@ function renderSelectedPlanHTML(){
     const span=`${hhmm(blk.start)}–${hhmm(blk.start+blk.duration*60)}`
     return `<div class="planChip ${cur?'isCur':''}">
       <button type="button" class="planChipGo" data-act="jumpBlockDate" data-value="${blk.date}" title="Перейти к ${dateLabel(blk.date)}"><b>${shortDate(blk.date)}</b><span>${span}</span><em>${blk.duration} ч</em></button>
-      <button type="button" class="planChipDel" data-act="removeBlock" data-idx="${idx}" aria-label="Убрать ${shortDate(blk.date)} ${span}" title="Убрать интервал">${i('close',12)}</button>
+      <button type="button" class="planChipDel" data-act="removeBlock" data-idx="${idx}" aria-label="Убрать ${shortDate(blk.date)} ${span}" title="Убрать">${i('close',12)}</button>
     </div>`
   }).join('')
   return `<div class="selPlan" id="selPlan">
     <div class="selPlanHead">
-      <span>Выбрано: <b>${uDays} ${plural(uDays,'день','дня','дней')} · ${hours(totH)}</b>${hasStitch?' · <em class="stitchTag">стыковка</em>':''}</span>
-      ${b('clearBlocks','Очистить всё','textLink planClearBtn')}
+      <span><b>${uDays>1?`${uDays} ${plural(uDays,'день','дня','дней')} · `:''}${hours(totH)}</b>${hasStitch?' · <em class="stitchTag">стыковка</em>':''}</span>
+      ${b('clearBlocks','Сбросить','textLink planClearBtn')}
     </div>
-    <div class="planChips" role="list" aria-label="Выбранные дни и интервалы">${chips}</div>
+    <div class="planChips" role="list" aria-label="Выбранные интервалы">${chips}</div>
   </div>`
 }
 
@@ -420,8 +421,8 @@ function renderCinemaScheduleHTML(r,avail){
   const ratePills=isWknd
     ?`<span class="ratePill isWarm">${isSpecDay?'Праздник':'Выходной'} · <b>${rub(r.weekend)}</b>/ч</span>`
     :r.weekday===r.eveningRate
-      ?`<span class="ratePill">Тариф · <b>${rub(r.weekday)}</b>/ч</span>`
-      :`<span class="ratePill">Днём <b>${rub(r.weekday)}</b>/ч</span><span class="ratePill isWarm">с ${hhmm(evMin)} · <b>${rub(r.eveningRate)}</b>/ч</span>`
+      ?`<span class="ratePill"><b>${rub(r.weekday)}</b>/ч</span>`
+      :`<span class="ratePill"><b>${rub(r.weekday)}</b>/ч</span><span class="ratePill isWarm">с ${hhmm(evMin)} · <b>${rub(r.eveningRate)}</b></span>`
 
   const dayBlocks=blocksForDate(sel.date)
   const dayExtraBusy=busyFromBlocks(r,sel.date,dayBlocks)
@@ -482,7 +483,7 @@ function renderCinemaScheduleHTML(r,avail){
     if(nextDay)acts.push(b('pickDay','Свободно '+shortDate(nextDay)+' '+i('arrow',14),'emptyActBtn primary',`data-value="${nextDay}"`))
     const altRoom=c.rooms.find(rm=>rm.enabled&&rm.id!==r.id&&rm.capacity>=sel.people&&validStartsFor(rm,sel.date,Math.max(minimum(c,rm,sel.date),sel.duration)).length)
     if(altRoom)acts.push(b('pickRoom','Свободна «'+esc(altRoom.name)+'»','emptyActBtn',`data-room="${altRoom.id}"`))
-    bottomBox=`<div class="emptySlots"><span>На ${dateLabel(sel.date)} нет окна на ${hours(sel.duration)}.</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
+    bottomBox=`<div class="emptySlots"><span>Нет окон на ${hours(sel.duration)}</span>${acts.length?`<div class="emptyActs">${acts.join('')}</div>`:''}</div>`
   }
 
   const allDay=computeAllDayBlocks(r,sel.date)
@@ -513,7 +514,7 @@ function renderCinemaScheduleHTML(r,avail){
       ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
     </div>
   </div>
-  ${brushMode?'<p class="brushBanner">Проведите пальцем по часам, чтобы выбрать или снять · затем нажмите «Готово»</p>':''}
+  ${brushMode?'<p class="brushBanner">Проведите по часам</p>':''}
   <div class="schedGrid ${brushMode?'isBrushMode':''}${slideCls}" role="group" aria-label="Выбор часов">${cells}</div>
   ${renderSelectedPlanHTML()}
   ${bottomBox}`
@@ -635,13 +636,13 @@ function mountShell(){
   app.innerHTML=`<div class="homeHintBar" id="homeHint" role="region" aria-label="Сохранить приложение на экран телефона" hidden></div>
   <header class="appBar">
     <div class="wrap appBarIn">
-      <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)} · ${esc(c.address.split(',')[0])}</span></div>
+      <div class="brandStack">${brand(c)}<span class="brandMeta">${hhmm(c.open*60)}–${hhmm(c.close*60)}</span></div>
       <div class="inline topBtns">
-        ${b('chat',i('chat',18)+'<span>Помощник</span>','deskOnlyBtn')}
-        ${b('mine',i('book',18)+'<span>Мои брони</span>','deskOnlyBtn')}
-        ${iconBtn('openMap','pin','Яндекс Карты и маршрут','mapTopBtn')}
+        ${b('chat',i('chat',18)+'<span>Чат</span>','deskOnlyBtn')}
+        ${b('mine',i('book',18)+'<span>Брони</span>','deskOnlyBtn')}
+        ${iconBtn('openMap','pin','Карта','mapTopBtn')}
         ${iconBtn('toggleTheme',currentTheme()==='dark'?'sun':'moon',currentTheme()==='dark'?'Светлая тема':'Тёмная тема','themeBtn')}
-        ${iconBtn('menu','menu','Меню и контакты')}
+        ${iconBtn('menu','menu','Меню')}
       </div>
     </div>
   </header>
@@ -657,8 +658,8 @@ function mountShell(){
           <div class="roomOverlay" id="roomOverlay"></div>
         </button>
         <div class="roomMediaActs" id="roomMediaActs"></div>
-        <button type="button" class="galNav prev" id="galPrev" data-act="photoStep" data-dir="-1" aria-label="Предыдущее фото" hidden>${i('left',16)}</button>
-        <button type="button" class="galNav next" id="galNext" data-act="photoStep" data-dir="1" aria-label="Следующее фото" hidden>${i('right',16)}</button>
+        <button type="button" class="galNav prev" id="galPrev" data-act="photoStep" data-dir="-1" aria-label="Предыдущее фото" hidden>${i('left',18)}</button>
+        <button type="button" class="galNav next" id="galNext" data-act="photoStep" data-dir="1" aria-label="Следующее фото" hidden>${i('right',18)}</button>
         <div class="hallDots" id="hallDots" aria-hidden="true"></div>
       </figure>
 
@@ -669,7 +670,7 @@ function mountShell(){
       <div class="paneBlock">
         <div class="blockHead">
           <span class="stepNum">1</span>
-          <h2>Дата и параметры</h2>
+          <h2>Дата</h2>
           <span class="monthLbl" id="monthLbl"></span>
           <div class="pickedWrap" id="clearAllDaysWrap" hidden>
             <span class="pickedTag daysTag" id="daysCountTag"></span>
@@ -688,7 +689,7 @@ function mountShell(){
       <div class="paneBlock">
         <div class="blockHead">
           <span class="stepNum">2</span>
-          <h2>Время посещения</h2>
+          <h2>Время</h2>
           <div class="pickedWrap" id="pickedWrap" hidden>
             <span class="pickedTag" id="pickedTag"></span>
             <button type="button" class="clearSelBtn" data-act="clearDayBlocks" aria-label="Убрать часы за этот день" title="Убрать часы за этот день">${i('close',13)}</button>
@@ -700,8 +701,7 @@ function mountShell(){
       <div class="paneBlock">
         <div class="blockHead">
           <span class="stepNum">3</span>
-          <h2>Дополнения</h2>
-          <span class="dim">По желанию</span>
+          <h2>Дополнительно</h2>
         </div>
         <div class="extraStrip" id="extraStrip" role="group" aria-label="Дополнения к визиту"></div>
       </div>
@@ -895,7 +895,7 @@ function bindSchedSwipe(){
   let sx=0, sy=0, t0=0, tracking=false
   host.addEventListener('touchstart',e=>{
     if(e.touches.length!==1||brushMode||gridDragArmed){tracking=false;return}
-    if(e.target?.closest?.('.planChips')){tracking=false;return}
+    if(e.target?.closest?.('.planChips,.schedDayBar')){tracking=false;return}
     sx=e.touches[0].clientX
     sy=e.touches[0].clientY
     t0=Date.now()
@@ -972,9 +972,9 @@ function bindRoomSwipe(){
       else stepRoom(dx<0?1:-1)
     }
   }
-  vis.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
+  vis.addEventListener('touchstart',e=>{if(e.target?.closest?.('.galNav,.roomMediaActs'))return;if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
   vis.addEventListener('touchend',e=>{if(e.changedTouches.length)finish(e.changedTouches[0].clientX,e.changedTouches[0].clientY)},{passive:true})
-  vis.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)start(e.clientX,e.clientY)})
+  vis.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.galNav,.roomMediaActs'))return;if(e.pointerType==='mouse'&&e.button===0)start(e.clientX,e.clientY)})
   vis.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')finish(e.clientX,e.clientY)})
 }
 
@@ -993,7 +993,7 @@ function syncRoomMedia(r,minD){
   const cap=$('#roomCap')
   if(cap)cap.innerHTML=`${i('guests',14)} до ${r.capacity} · от ${minD} ч`
   const ov=$('#roomOverlay')
-  if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1><p>${esc(r.feature)}</p></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
+  if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
   const acts=$('#roomMediaActs')
   if(acts)acts.innerHTML=clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''
   const gPrev=$('#galPrev'), gNext=$('#galNext')
@@ -1004,18 +1004,14 @@ function syncRoomMedia(r,minD){
 
   if(key!==activeMediaKey){
     activeMediaKey=key
+    activePosterReady=true
     const slot=$('#roomMediaSlot')
     if(slot){
-      const prevPosterSrc=$('.roomPoster.isReady',slot)?.getAttribute('src')||''
-      const underHtml=prevPosterSrc&&prevPosterSrc!==poster?`<img class="roomPosterPrev" src="${esc(prevPosterSrc)}" alt="" aria-hidden="true">`:''
-      const preDecoded=warmedDone.has(poster)
-      activePosterReady=preDecoded||!underHtml
-      slot.innerHTML=`${underHtml}<img class="roomPoster${(preDecoded||!underHtml)?' isReady':''}" src="${poster}" width="960" height="540" fetchpriority="high" decoding="async" alt="${esc(r.name)}">`+(useVid
+      slot.innerHTML=`<img class="roomPoster isReady" src="${poster}" width="960" height="540" fetchpriority="high" decoding="async" alt="${esc(r.name)}">`+(useVid
         ?`<video class="roomLiveVid" muted loop playsinline preload="none" aria-label="${esc(r.name)}"></video>`
         :'')
       const pImg=$('.roomPoster',slot)
       const rv=$('.roomLiveVid',slot)
-      let readyFired=false
       const startVid=()=>{
         if(!rv||!rv.isConnected||activeMediaKey!==key)return
         const reveal=()=>{rv.classList.add('isReady')}
@@ -1025,41 +1021,21 @@ function syncRoomMedia(r,minD){
         rv.muted=true
         rv.play().catch(()=>{})
       }
-      const onPosterReady=()=>{
-        if(readyFired||!pImg||!pImg.isConnected||activeMediaKey!==key)return
-        readyFired=true
-        activePosterReady=true
-        if(pImg.naturalWidth>0)warmedDone.add(poster)
-        pImg.classList.add('isReady')
-        const prevEl=$('.roomPosterPrev',slot)
-        if(prevEl)setTimeout(()=>prevEl.remove(),260)
-        if(rv)requestAnimationFrame(startVid)
-      }
       if(pImg){
-        if(pImg.complete&&pImg.naturalWidth>0){
-          onPosterReady()
-        }else{
-          pImg.addEventListener('load',onPosterReady,{once:true})
-          pImg.addEventListener('error',onPosterReady,{once:true})
-          if(typeof pImg.decode==='function')pImg.decode().then(onPosterReady,()=>{})
-          setTimeout(onPosterReady,650)
-        }
+        const markDone=()=>{if(pImg.naturalWidth>0)warmedDone.add(poster);if(rv)requestAnimationFrame(startVid)}
+        if(pImg.complete&&pImg.naturalWidth>0)markDone()
+        else pImg.addEventListener('load',markDone,{once:true})
       }
     }
     const dd=$('#deskDetails')
     if(dd)dd.innerHTML=`<p class="sub">${esc(r.description)}</p>
       <div class="specTags">${r.features.map(f=>`<span>${esc(f)}</span>`).join('')}</div>
-      <div class="clubCard">
-        <img src="${img(c.clubPhoto||(roomGallery(r)[1]||roomGallery(r)[0]||'services'))}" width="1350" height="900" loading="lazy" alt="К вашему визиту">
-        <div>
-          <strong>К вашему визиту</strong>${ratingLine(c)}
-          <p class="dim">${esc(c.about)}</p>
-          <div class="clubLinks">
-            ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
-            ${b('openYandexRoute',i('pin',13)+' Маршрут в Яндекс Картах','textLink')}
-            ${b('openMap','Показать карту','textLink')}
-            ${b('copyGuestLink','Скопировать ссылку для друзей','textLink')}
-          </div>
+      <div class="includedRow">
+        <span class="dim">${esc(c.about)}</span>
+        ${ratingLine(c)}
+        <div class="clubLinks">
+          ${c.phone?`<a href="tel:${esc(c.phone)}">${prettyPhone(c.phone)}</a>`:''}
+          ${b('copyGuestLink','Поделиться','textLink')}
         </div>
       </div>`
   }
@@ -1204,20 +1180,19 @@ function updateUI(autoPickSlot=false){
       lastMapKey=mKey
       locEl.innerHTML=`<div class="blockHead">
           <span class="locPinIc" aria-hidden="true">${i('pin',14)}</span>
-          <h2>Как добраться</h2>
+          <h2>На карте</h2>
           ${b('openMap','Крупнее '+i('expand',13),'locExpandBtn')}
         </div>
         <div class="locMeta">
           <strong>${esc(c.address)}</strong>
-          <span>Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}${c.phone?' · '+prettyPhone(c.phone):''}</span>
         </div>
         ${ym.widgetUrl?`<div class="ymapWrap">
           <iframe class="ymapFrame" src="${esc(ym.widgetUrl)}" title="Яндекс Карты · ${esc(c.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
           <span class="ymapBadge">Яндекс Карты</span>
         </div>`:''}
         <div class="locActs">
-          ${ym.routeUrl?b('openYandexRoute',i('pin',16)+'<span>Построить маршрут</span>','solid locRouteBtn'):''}
-          ${ym.pointUrl?b('openYandexMap',`<span>Открыть в Яндекс Картах</span>${i('ext',15)}`,'outline locOpenBtn'):''}
+          ${ym.routeUrl?b('openYandexRoute',i('pin',16)+'<span>Маршрут</span>','solid locRouteBtn'):''}
+          ${ym.pointUrl?b('openYandexMap',`<span>Яндекс Карты</span>${i('ext',15)}`,'outline locOpenBtn'):''}
         </div>`
     }
   }
@@ -1229,14 +1204,14 @@ function updateUI(autoPickSlot=false){
 
   const dBar=$('#deskBookBar')
   if(dBar)dBar.innerHTML=`<div>
-      <span class="dim">${sum?`${esc(r.name)} · ${sum.meta}`:'Выберите свободные часы'}</span>
-      <strong class="${pulseCls}">${sum?rub(sum.total):'Часы не выбраны'}${sum&&sel.people>=2?` <small>≈ ${rub(Math.round(sum.total/sel.people))}/чел.</small>`:''}</strong>
+      <span class="dim">${sum?`${esc(r.name)} · ${sum.meta}`:'Выберите время'}</span>
+      <strong class="${pulseCls}">${sum?rub(sum.total):'0 ₽'}${sum&&sel.people>=2?` <small>≈ ${rub(Math.round(sum.total/sel.people))}/чел.</small>`:''}</strong>
     </div>
     ${b('bookNow','Записаться '+i('arrow',17),'solid',sum?'':'disabled')}`
 
   const sBar=$('#stickyCheckout')
   if(sBar)sBar.innerHTML=`<div class="scMeta">
-      <span>${sum?sum.meta:'Выберите часы выше'}</span>
+      <span>${sum?sum.meta:'Выберите время'}</span>
       <b class="${pulseCls}">${sum?rub(sum.total):'0 ₽'}</b>
     </div>
     ${b('bookNow','Записаться '+i('arrow',16),'solid scBtn',sum?'':'disabled')}`
@@ -1307,41 +1282,38 @@ function renderMenuPanel(){
   const fullUrl=new URL(pageHref(),location.href).href
   const profileSub=prof.verified?(prof.name.split(' ')[0]||prof.telegram||'Подключён'):'Войти'
   panel.innerHTML=`<div class="smTop">
-      <span class="smEyebrow">МЕНЮ · ${esc(c.name)}</span>
+      <span class="smEyebrow">${esc(c.name)}</span>
       <button type="button" class="smCloseBtn" data-act="closeMenu" aria-label="Закрыть меню">Закрыть ${i('close',13)}</button>
     </div>
     <div class="smScroll">
       <section class="smBlock">
-        <p class="smSecLbl">Основное</p>
         <nav class="smNav" aria-label="Основные разделы">
           <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:0" data-act="auth"><span class="smNum">01</span><span class="smLabel">Профиль</span><span class="smMetaPill ${prof.verified?'isOn':''}">${esc(profileSub)}</span></button></div>
-          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:1" data-act="chat"><span class="smNum">02</span><span class="smLabel">Помощник</span><span class="smMetaTxt">подбор времени</span></button></div>
-          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:2" data-act="mine"><span class="smNum">03</span><span class="smLabel">Мои брони</span>${cnt?`<span class="smCountPill">${cnt>9?'9+':cnt}</span>`:'<span class="smMetaTxt">история</span>'}</button></div>
+          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:1" data-act="chat"><span class="smNum">02</span><span class="smLabel">Помощник</span></button></div>
+          <div class="smRowMask"><button type="button" class="smNavItem" style="--sm-i:2" data-act="mine"><span class="smNum">03</span><span class="smLabel">Мои брони</span>${cnt?`<span class="smCountPill">${cnt>9?'9+':cnt}</span>`:''}</button></div>
         </nav>
       </section>
 
       <section class="smBlock smFade" style="--sm-f:0">
-        <p class="smSecLbl">Приложение и доступ</p>
         <div class="smUtilGrid">
-          <button type="button" class="smTile" data-act="toggleTheme"><span class="smTileIc">${i(dark?'sun':'moon',18)}</span><span class="smTileLbl">${dark?'Светлая тема':'Тёмная тема'}</span></button>
-          <button type="button" class="smTile" data-act="install"><span class="smTileIc">${i('download',18)}</span><span class="smTileLbl">На главный экран</span></button>
+          <button type="button" class="smTile" data-act="toggleTheme"><span class="smTileIc">${i(dark?'sun':'moon',18)}</span><span class="smTileLbl">${dark?'Светлая':'Тёмная'}</span></button>
+          <button type="button" class="smTile" data-act="install"><span class="smTileIc">${i('download',18)}</span><span class="smTileLbl">На экран</span></button>
         </div>
         <div class="smLinkGroup">
-          ${b('copyGuestLink',`<span>Скопировать ссылку для друзей</span>${i('send',15)}`,'smGroupRow')}
-          ${b('openFullSite',`<span>Открыть сайт в браузере</span>${i('ext',15)}`,'smGroupRow fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
+          ${b('copyGuestLink',`<span>Поделиться ссылкой</span>${i('send',15)}`,'smGroupRow')}
+          ${b('openFullSite',`<span>Открыть в браузере</span>${i('ext',15)}`,'smGroupRow fullSiteMenuBtn',`data-value="${esc(fullUrl)}"`)}
         </div>
       </section>
 
       <footer class="smFooter smFade" style="--sm-f:1">
-        <p class="smSecLbl">Клуб и контакты</p>
         <div class="smClubBox">
           <strong>${esc(c.address)}</strong>
-          <span class="dim">Открыто ${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
+          <span class="dim">${hhmm(c.open*60)}–${hhmm(c.close*60)}</span>
           ${ratingLine(c)}
           ${(()=>{const tgH=c.assistant?.managerTelegram&&!c.assistant.managerTelegram.includes('hvoya_manager')?c.assistant.managerTelegram:'';const tgU=tgH?(tgH.startsWith('http')?tgH:'https://t.me/'+encodeURIComponent(tgH.replace(/^@+/,''))):'';return (c.phone||c.map||c.vk||tgU)?`<div class="smClubLinks">${c.phone?`<a href="tel:${esc(c.phone)}">${i('phone',14)} ${prettyPhone(c.phone)}</a>`:''}${tgU?`<a href="${esc(tgU)}" target="_blank" rel="noopener noreferrer">Telegram ${i('ext',13)}</a>`:''}${c.vk?`<a href="${esc(c.vk)}" target="_blank" rel="noopener noreferrer">VK ${i('ext',13)}</a>`:''}${b('openMap',i('pin',14)+' Карта','smInlineBtn')}${b('openYandexRoute','Маршрут '+i('ext',13),'smInlineBtn')}</div>`:''})()}
         </div>
         <div class="smBottomLinks">
-          <button type="button" class="smQuietLink" data-act="terms">Условия записи</button>
+          <button type="button" class="smQuietLink" data-act="terms">Условия</button>
         </div>
       </footer>
     </div>`
@@ -1508,7 +1480,20 @@ onAction(async(act,btn,event)=>{
   }
   if(act==='scrollDates'){
     const car=$('#dateCarousel')
-    if(car)car.scrollBy({left:Number(dir||1)*190,behavior:'smooth'})
+    const stepDir=Number(dir||1)
+    if(car){
+      const maxScroll=Math.max(0,car.scrollWidth-car.clientWidth)
+      const base=(carScrollTarget!==null&&Date.now()<carScrollLockUntil)?carScrollTarget:car.scrollLeft
+      const atEdge=(stepDir<0&&base<=2)||(stepDir>0&&base>=maxScroll-2)
+      if(maxScroll<=4||atEdge){
+        carScrollTarget=null
+        return stepScheduleDay(stepDir)
+      }
+      const next=Math.max(0,Math.min(maxScroll,base+stepDir*190))
+      carScrollTarget=next
+      carScrollLockUntil=Date.now()+420
+      car.scrollTo({left:next,behavior:'smooth'})
+    }
     return
   }
   if(act==='pickDur'){
@@ -1731,5 +1716,5 @@ load(true).then(()=>{
     try{const u=new URL(location.href);u.searchParams.delete('install');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch{}
     setTimeout(()=>installApp(),350)
   }
-  setTimeout(warmSiblingPosters,450)
+  warmSiblingPosters()
 }).catch(errorPage)

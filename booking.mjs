@@ -172,9 +172,9 @@ export function createBooking(ctx){
             details(r.id,idx+(dx<0?1:-1))
           }
         }
-        hero.addEventListener('touchstart',e=>{if(e.touches.length===1)st(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
+        hero.addEventListener('touchstart',e=>{if(e.target?.closest?.('.detailNav,.round'))return;if(e.touches.length===1)st(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})
         hero.addEventListener('touchend',e=>{if(e.changedTouches.length)fn(e.changedTouches[0].clientX,e.changedTouches[0].clientY)},{passive:true})
-        hero.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)st(e.clientX,e.clientY)})
+        hero.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.detailNav,.round'))return;if(e.pointerType==='mouse'&&e.button===0)st(e.clientX,e.clientY)})
         hero.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')fn(e.clientX,e.clientY)})
       }
     }

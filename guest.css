@@ -72,9 +72,8 @@
 .deskDetails{display:flex;flex-direction:column;gap:12px}
 .specTags{display:flex;flex-wrap:wrap;gap:6px}
 .specTags span{font-size:12.5px;padding:5px 10px;border-radius:8px;background:var(--white);border:1px solid var(--line);color:var(--smoke)}
-.clubCard{display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;padding:12px;border-radius:16px;background:var(--white);border:1px solid var(--line);align-items:center}
-.clubCard img{width:124px;height:96px;object-fit:cover;border-radius:11px}
-.clubCard strong{display:block;font-size:14.5px;margin-bottom:4px}
+.includedRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--white);border:1px solid var(--line)}
+.includedRow .clubLinks{margin-top:0}
 .clubLinks{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12.5px;color:var(--ink);font-weight:520}
 .clubLinks a{display:inline-flex;align-items:center;gap:4px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 
@@ -89,7 +88,7 @@
 
 /* Smooth 14-Day Date Carousel */
 .dateCarouselWrap{display:grid;grid-template-columns:28px minmax(0,1fr) 28px 38px;gap:5px;align-items:stretch}
-.dateCarousel{display:flex;gap:5px;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px}
+.dateCarousel{display:flex;gap:5px;overflow-x:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px}
 .dateCarousel::-webkit-scrollbar{display:none}
 .dateCarousel button{flex:0 0 50px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:11px;min-height:54px;background:var(--linen);padding:5px 2px;transition:transform .18s var(--ease),background .2s var(--ease),border-color .2s,color .2s}
 .dateCarousel button span{font-size:11px;color:var(--smoke);text-transform:capitalize}
@@ -340,7 +339,7 @@
 .durPills{grid-template-columns:repeat(5,minmax(0,1fr));height:32px;align-items:stretch}
 .durBtn{height:32px;min-height:32px;white-space:nowrap;padding:0 4px}
 .slotCell{height:44px;min-height:44px;max-height:44px;padding:4px 3px}
-.galNav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:30px;height:30px;border-radius:50%;background:rgba(12,13,16,.62);color:#F5F5F7;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);display:grid;place-items:center;transition:background .16s,transform .14s}
+.galNav{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(12,13,16,.68);color:#F5F5F7;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);display:grid;place-items:center;transition:background .16s,transform .14s}
 .galNav.prev{left:10px}
 .galNav.next{right:10px}
 .galNav:hover{background:rgba(12,13,16,.86)}
@@ -627,7 +626,7 @@ html.menuOpen body{overflow:hidden}
 .slotCell em{font-size:10.5px}
 .exPill{font-size:13.5px}
 .detailHero{touch-action:pan-y;user-select:none}
-.detailNav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:32px;height:32px;border-radius:50%;background:rgba(12,13,16,.65);color:#F5F5F7;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);display:grid;place-items:center}
+.detailNav{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(12,13,16,.68);color:#F5F5F7;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);display:grid;place-items:center}
 .detailNav.prev{left:12px}
 .detailNav.next{right:12px}
 .slots button.inRange{background:rgba(169,132,86,.18);border-color:var(--accent);color:var(--ink);font-weight:600}
@@ -763,7 +762,7 @@ html.menuOpen body{overflow:hidden}
 }
 [data-theme="dark"] .schedDayBar{background:#0E0F12}
 .schedDayBtn{
-  width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;
   display:grid;place-items:center;
   background:var(--white);border:1px solid var(--line);color:var(--ink);
   transition:border-color .15s,background .15s,color .15s,transform .12s;
