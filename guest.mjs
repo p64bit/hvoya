@@ -991,7 +991,7 @@ function syncRoomMedia(r,minD){
   const cap=$('#roomCap')
   if(cap)cap.innerHTML=`${i('guests',14)} до ${r.capacity} · от ${minD} ч`
   const ov=$('#roomOverlay')
-  if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1></div><span class="roomRate">от ${rub(least(r))}<small>/ч</small></span>`
+  if(ov)ov.innerHTML=`<div><h1>${esc(r.name)}</h1></div><span class="roomRate">${rub(least(r))}<small>/ч</small></span>`
   const acts=$('#roomMediaActs')
   if(acts)acts.innerHTML=clip?b('toggleMotion',i(motionPaused?'play':'pause',13),'mediaPill iconPill',`aria-label="${motionPaused?'Включить живое фото':'Пауза живого фото'}" aria-pressed="${!motionPaused}"`):''
   const gPrev=$('#galPrev'), gNext=$('#galNext')
@@ -1093,7 +1093,7 @@ function updateUI(autoPickSlot=false){
       rTabs.innerHTML=rooms.map(rm=>{
         const cover=img(roomGallery(rm)[0]||rm.photo)
         const on=rm.id===r.id
-        return b('pickRoom',`<span class="rCardThumb"><img src="${cover}" width="320" height="200" loading="eager" decoding="async" alt=""><i class="rCardDot" aria-hidden="true"></i></span><span class="rCardBody"><strong>${esc(rm.name)}</strong><span class="rCardMeta">до ${rm.capacity} · <em>от ${rub(least(rm))}</em></span></span>`,on?'rTab on':'rTab',`role="tab" aria-selected="${on}" data-room="${rm.id}"`)
+        return b('pickRoom',`<span class="rCardThumb"><img src="${cover}" width="320" height="200" loading="eager" decoding="async" alt=""><i class="rCardDot" aria-hidden="true"></i></span><span class="rCardBody"><strong>${esc(rm.name)}</strong><span class="rCardMeta">до ${rm.capacity} · <em>${rub(least(rm))}</em></span></span>`,on?'rTab on':'rTab',`role="tab" aria-selected="${on}" data-room="${rm.id}"`)
       }).join('')
       rTabs.scrollLeft=prevScroll
     }else{
