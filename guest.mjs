@@ -1175,8 +1175,10 @@ function updateUI(autoPickSlot=false){
   if(sdCur)sdCur.textContent=dayNavLbl
   const trq=$('#timeRateQuiet')
   if(trq){
-    const isW=weekend(c,sel.date)
-    trq.textContent=isW?`${rub(r.weekend)}/ч`:(r.weekday===r.eveningRate?`${rub(r.weekday)}/ч`:`${r.weekday.toLocaleString('ru-RU')}–${rub(r.eveningRate)}/ч`)
+    const isW=weekend(c,sel.date), isSp=c.specialDays.includes(sel.date)
+    trq.textContent=isW
+      ?`${isSp?'Праздник':'Выходной'} · ${rub(r.weekend)}/ч`
+      :(r.weekday===r.eveningRate?`${rub(r.weekday)}/ч`:`${rub(r.weekday)}/ч · с ${hhmm(c.evening*60)} ${rub(r.eveningRate)}`)
   }
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
