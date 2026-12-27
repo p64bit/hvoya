@@ -489,13 +489,7 @@ function renderCinemaScheduleHTML(r,avail){
   const slideCls=lastDayDir>0?' slideNext':lastDayDir<0?' slidePrev':''
   lastDayDir=0
 
-  return `<div class="schedHead">
-    <div class="rateRow">${ratePills}</div>
-    <div class="schedHeadActs">
-      ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
-    </div>
-  </div>
-  <div class="schedGrid ${brushMode?'isBrushMode':''}${slideCls}" role="group" aria-label="Выбор часов">${cells}</div>
+  return `<div class="schedGrid ${brushMode?'isBrushMode':''}${slideCls}" role="group" aria-label="Выбор часов">${cells}</div>
   ${renderSelectedPlanHTML()}
   ${bottomBox}`
 }
@@ -670,6 +664,7 @@ function mountShell(){
         <div class="blockHead">
           <span class="stepNum">2</span>
           <h2>Время</h2>
+          <span class="timeRateQuiet" id="timeRateQuiet"></span>
           <div class="pickedWrap" id="pickedWrap" hidden>
             <span class="pickedTag" id="pickedTag"></span>
             <button type="button" class="clearSelBtn" data-act="clearDayBlocks" aria-label="Убрать часы за этот день" title="Убрать часы за этот день">${i('close',13)}</button>
@@ -713,8 +708,22 @@ function mountShell(){
     <aside class="smPanel" id="smPanel" role="dialog" aria-modal="true" aria-label="Меню и контакты"></aside>
   </div>`
   for(const nav of $$('#galPrev,#galNext')){
-    nav.addEventListener('pointerdown',e=>e.stopPropagation())
+    nav.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return
+      e.preventDefault(); e.stopPropagation()
+      navPointerStamp=Date.now()+380
+      swipeSuppressClick=Date.now()+380
+      stepPhoto(Number(nav.dataset.dir||1))
+    })
     nav.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true})
+  }
+  for(const dnav of $$('#schedDayPrev,#schedDayNext')){
+    dnav.addEventListener('pointerdown',e=>{
+      if(dnav.disabled||(e.pointerType==='mouse'&&e.button!==0))return
+      e.preventDefault(); e.stopPropagation()
+      navPointerStamp=Date.now()+380
+      stepScheduleDay(Number(dnav.dataset.dir||1))
+    })
   }
   bindRoomSwipe()
   bindKeyboardNav()
@@ -905,7 +914,7 @@ function bindSchedSwipe(){
   host.addEventListener('touchcancel',()=>{tracking=false},{passive:true})
 }
 
-let swipeSuppressClick=0
+let swipeSuppressClick=0, navPointerStamp=0
 function stepRoom(dir){
   const rooms=data?.config?.rooms?.filter(r=>r.enabled)||[]
   if(rooms.length<2)return
@@ -1164,6 +1173,11 @@ function updateUI(autoPickSlot=false){
   if(sdPrev)sdPrev.disabled=!prevDay
   if(sdNext)sdNext.disabled=!nextDay
   if(sdCur)sdCur.textContent=dayNavLbl
+  const trq=$('#timeRateQuiet')
+  if(trq){
+    const isW=weekend(c,sel.date)
+    trq.textContent=isW?`${rub(r.weekend)}/ч`:(r.weekday===r.eveningRate?`${rub(r.weekday)}/ч`:`${rub(r.weekday)}–${rub(r.eveningRate)}/ч`)
+  }
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
 
@@ -1456,8 +1470,8 @@ async function load(paint=true){
 onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
   if(act==='pickRoom'){haptic('light');carScrollTarget=null;carScrollLockUntil=0;sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
-  if(act==='photoStep'){swipeSuppressClick=Date.now()+280;return stepPhoto(Number(dir||1))}
-  if(act==='stepDay')return stepScheduleDay(Number(dir||1))
+  if(act==='photoStep'){if(Date.now()<navPointerStamp)return;swipeSuppressClick=Date.now()+280;return stepPhoto(Number(dir||1))}
+  if(act==='stepDay'){if(Date.now()<navPointerStamp)return;return stepScheduleDay(Number(dir||1))}
   if(act==='pickDay'){
     haptic('light')
     sel.date=value
