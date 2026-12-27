@@ -845,9 +845,11 @@ html.menuOpen body{overflow:hidden}
 .blockHead{min-height:28px;gap:8px}
 .blockHead h2{font:600 16px/1.2 Onest,sans-serif;letter-spacing:-.02em;flex:0 0 auto}
 .timeRateQuiet{
-  font-size:13px;
+  font-size:12.5px;
   color:var(--smoke);
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  flex-shrink:0;
   margin-right:auto;
 }
 [data-theme="dark"] .timeRateQuiet{color:rgba(245,245,247,.5)}
@@ -1026,10 +1028,11 @@ html.menuOpen body{overflow:hidden}
 }
 .slotCell.isPicked b{font-weight:650}
 .slotCell.isBusy,.slotCell.isClean,.slotCell.isMuted{
-  opacity:.22!important;
+  opacity:.24!important;
   background:rgba(0,0,0,.025)!important;
   background-image:none!important;
   color:var(--ink)!important;
+  text-decoration:none!important;
   cursor:default;
 }
 [data-theme="dark"] .slotCell.isBusy,[data-theme="dark"] .slotCell.isClean,[data-theme="dark"] .slotCell.isMuted{

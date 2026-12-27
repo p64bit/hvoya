@@ -1176,7 +1176,7 @@ function updateUI(autoPickSlot=false){
   const trq=$('#timeRateQuiet')
   if(trq){
     const isW=weekend(c,sel.date)
-    trq.textContent=isW?`${rub(r.weekend)}/ч`:(r.weekday===r.eveningRate?`${rub(r.weekday)}/ч`:`${rub(r.weekday)}–${rub(r.eveningRate)}/ч`)
+    trq.textContent=isW?`${rub(r.weekend)}/ч`:(r.weekday===r.eveningRate?`${rub(r.weekday)}/ч`:`от ${rub(Math.min(r.weekday,r.eveningRate))}/ч`)
   }
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
