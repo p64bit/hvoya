@@ -845,13 +845,15 @@ html.menuOpen body{overflow:hidden}
 .blockHead{min-height:28px;gap:8px}
 .blockHead h2{font:600 16px/1.2 Onest,sans-serif;letter-spacing:-.02em;flex:0 0 auto}
 .timeRateQuiet{
-  font-size:12.5px;
+  font-size:13px;
   color:var(--smoke);
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
   flex-shrink:0;
-  margin-right:auto;
+  margin-left:auto;
 }
+#pickedTag{display:none!important}
+#pickedWrap{margin-left:0}
 [data-theme="dark"] .timeRateQuiet{color:rgba(245,245,247,.5)}
 .monthLbl{margin-left:auto}
 .pickedWrap{margin-left:auto}
