@@ -270,7 +270,7 @@ const INLINE_VENUE={
 }
 
 let seedConfig=null, memState=null, memPhotos={}, memStaff=false
-let KEY='hvoya-gh-demo:v2:default', AUTH_KEY='hvoya-gh-staff:v2:default', PHOTO_KEY='hvoya-gh-photos:v2:default'
+let KEY='hvoya-gh-demo:v3:default', AUTH_KEY='hvoya-gh-staff:v2:default', PHOTO_KEY='hvoya-gh-photos:v2:default'
 
 function rndId(){
   const b=new Uint8Array(6)
@@ -661,7 +661,7 @@ export async function initDemoApi(){
         const club=await r.json()
         if(club&&Array.isArray(club.rooms)&&club.rooms.length){
           const h='c-'+slug
-          KEY='hvoya-gh-demo:v2:'+h
+          KEY='hvoya-gh-demo:v3:'+h
           AUTH_KEY='hvoya-gh-staff:v2:'+h
           PHOTO_KEY='hvoya-gh-photos:v2:'+h
           globalThis.__HVOYA_CLUB_SLUG__=slug
@@ -682,7 +682,7 @@ export async function initDemoApi(){
   }
   const {token,data:preset}=readPresetFromEnv(location.search,tgSp)
   const h=presetHash(token)
-  KEY='hvoya-gh-demo:v2:'+h
+  KEY='hvoya-gh-demo:v3:'+h
   AUTH_KEY='hvoya-gh-staff:v2:'+h
   PHOTO_KEY='hvoya-gh-photos:v2:'+h
   globalThis.__HVOYA_CLUB_SLUG__=''

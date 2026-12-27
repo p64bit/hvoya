@@ -419,10 +419,10 @@ function renderCinemaScheduleHTML(r,avail){
 
   const isSpecDay=c.specialDays.includes(sel.date)
   const ratePills=isWknd
-    ?`<span class="ratePill isWarm">${isSpecDay?'Праздник':'Выходной'} · <b>${rub(r.weekend)}</b>/ч</span>`
+    ?`<span class="rateQuiet">${isSpecDay?'Праздник':'Выходной'} · <b>${rub(r.weekend)}</b>/ч</span>`
     :r.weekday===r.eveningRate
-      ?`<span class="ratePill"><b>${rub(r.weekday)}</b>/ч</span>`
-      :`<span class="ratePill"><b>${rub(r.weekday)}</b>/ч</span><span class="ratePill isWarm">с ${hhmm(evMin)} · <b>${rub(r.eveningRate)}</b></span>`
+      ?`<span class="rateQuiet"><b>${rub(r.weekday)}</b>/ч</span>`
+      :`<span class="rateQuiet"><b>${rub(r.weekday)}</b>/ч · с ${hhmm(evMin)} <b>${rub(r.eveningRate)}</b></span>`
 
   const dayBlocks=blocksForDate(sel.date)
   const dayExtraBusy=busyFromBlocks(r,sel.date,dayBlocks)
@@ -448,13 +448,7 @@ function renderCinemaScheduleHTML(r,avail){
       isLast?'isLast':''
     ].filter(Boolean).join(' ')
 
-    let tag=''
-    if(inSel){
-      if(isLast&&ownerBlk.duration>minD)tag='−1 ч'
-    }else if(isExt)tag='+1 ч'
-    else if(blk==='clean')tag='уборка'
-    else if(blk==='busy')tag='занято'
-    else if(blk==='past')tag='прошло'
+    const tag=''
 
     const title=inSel
       ?(ownerBlk.duration<=minD?`Нажмите, чтобы снять ${hours(ownerBlk.duration)}`:`Выбрано: ${hhmm(ownerBlk.start)}–${hhmm(ownerBlk.start+ownerBlk.duration*60)}`)
@@ -492,29 +486,15 @@ function renderCinemaScheduleHTML(r,avail){
   const isFull24=(c.close-c.open)===24&&allDay.length===1&&allDay[0].duration===24
   const allDayLbl=allDayOn?'Снять день':isFull24?'На сутки (24 ч)':`Весь день (${allDayHours} ч)`
 
-  const prevDay=findStepDate(-1), nextDay=findStepDate(1)
-  const rawDayLbl=sel.date===today
-    ?`Сегодня, ${shortDate(sel.date)}`
-    :sel.date===plusDay(today,1)
-      ?`Завтра, ${shortDate(sel.date)}`
-      :`${dateLabel(sel.date,{weekday:'short'}).replace(/\.$/,'')}, ${shortDate(sel.date)}`
-  const dayNavLbl=rawDayLbl?rawDayLbl[0].toUpperCase()+rawDayLbl.slice(1):shortDate(sel.date)
   const slideCls=lastDayDir>0?' slideNext':lastDayDir<0?' slidePrev':''
   lastDayDir=0
 
-  return `<div class="schedDayBar" role="group" aria-label="Переключение дня">
-    <button type="button" class="schedDayBtn" data-act="stepDay" data-dir="-1" ${prevDay?'':'disabled'} aria-label="Предыдущий день" title="Предыдущий день">${i('left',15)}</button>
-    <button type="button" class="schedDayCur" data-act="openCal" aria-label="Выбрать дату в календаре" title="Открыть календарь">${esc(dayNavLbl)}</button>
-    <button type="button" class="schedDayBtn" data-act="stepDay" data-dir="1" ${nextDay?'':'disabled'} aria-label="Следующий день" title="Следующий день">${i('right',15)}</button>
-  </div>
-  <div class="schedHead">
+  return `<div class="schedHead">
     <div class="rateRow">${ratePills}</div>
     <div class="schedHeadActs">
-      ${b('toggleBrush',brushMode?'Готово':'Выбрать',brushMode?'brushBtn on':'brushBtn',`aria-pressed="${brushMode}" title="${brushMode?'Завершить выделение проведением':'Режим выделения нескольких часов проведением пальца'}"`)}
       ${allDay.length?b('pickAllDay',allDayLbl,allDayOn?'allDayBtn on':'allDayBtn',`aria-pressed="${allDayOn}"`):''}
     </div>
   </div>
-  ${brushMode?'<p class="brushBanner">Проведите по часам</p>':''}
   <div class="schedGrid ${brushMode?'isBrushMode':''}${slideCls}" role="group" aria-label="Выбор часов">${cells}</div>
   ${renderSelectedPlanHTML()}
   ${bottomBox}`
@@ -611,13 +591,13 @@ function renderExtrasHTML(r){
     const isMulti=(e.max||1)>1
     if(!isMulti){
       const on=cnt>0
-      return b('toggleExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}</em>`,on?'exPill on':'exPill',`data-id="${e.id}" aria-pressed="${on}"`)
+      return b('toggleExtra',`<span class="exTitle">${esc(e.title)}</span><span class="exSub"><em>+${rub(e.price)}</em></span>`,on?'exPill on':'exPill',`data-id="${e.id}" aria-pressed="${on}"`)
     }
     if(cnt===0){
-      return b('stepExtra',`<span>${esc(e.title)}</span><em>+${rub(e.price)}/шт</em><b class="exAddPlus" aria-hidden="true">+</b>`,'exPill isMulti',`data-id="${e.id}" data-delta="1" aria-label="Добавить ${esc(e.title)}"`)
+      return b('stepExtra',`<span class="exTitle">${esc(e.title)}</span><span class="exSub"><em>+${rub(e.price)}</em><b class="exAddPlus" aria-hidden="true">+</b></span>`,'exPill isMulti',`data-id="${e.id}" data-delta="1" aria-label="Добавить ${esc(e.title)}"`)
     }
     return `<div class="exQtyPill on" data-exid="${esc(e.id)}">
-      <div class="exQtyInfo"><b>${esc(e.title)}</b><em>${cnt} × ${rub(e.price)} = ${rub(cnt*e.price)}</em></div>
+      <div class="exQtyInfo"><b>${esc(e.title)}</b><em>${rub(cnt*e.price)}</em></div>
       <div class="exQtyCtrl">
         ${iconBtn('stepExtra','minus',`Меньше · ${e.title}`,'exQtyBtn',`data-id="${e.id}" data-delta="-1"`)}
         <span class="exQtyNum" aria-live="polite">${cnt}</span>
@@ -695,6 +675,11 @@ function mountShell(){
             <button type="button" class="clearSelBtn" data-act="clearDayBlocks" aria-label="Убрать часы за этот день" title="Убрать часы за этот день">${i('close',13)}</button>
           </div>
         </div>
+        <div class="schedDayBar" id="schedDayBar" role="group" aria-label="Переключение дня">
+          <button type="button" class="schedDayBtn" id="schedDayPrev" data-act="stepDay" data-dir="-1" aria-label="Предыдущий день" title="Предыдущий день">${i('left',16)}</button>
+          <button type="button" class="schedDayCur" id="schedDayCur" data-act="openCal" aria-label="Выбрать дату в календаре" title="Открыть календарь"></button>
+          <button type="button" class="schedDayBtn" id="schedDayNext" data-act="stepDay" data-dir="1" aria-label="Следующий день" title="Следующий день">${i('right',16)}</button>
+        </div>
         <div id="schedBody"></div>
       </div>
 
@@ -727,6 +712,10 @@ function mountShell(){
     </div>
     <aside class="smPanel" id="smPanel" role="dialog" aria-modal="true" aria-label="Меню и контакты"></aside>
   </div>`
+  for(const nav of $$('#galPrev,#galNext')){
+    nav.addEventListener('pointerdown',e=>e.stopPropagation())
+    nav.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true})
+  }
   bindRoomSwipe()
   bindKeyboardNav()
   bindGridDrag()
@@ -923,7 +912,7 @@ function stepRoom(dir){
   const idx=rooms.findIndex(r=>r.id===sel.room)
   const next=rooms[((idx<0?0:idx)+dir+rooms.length)%rooms.length]
   haptic('light')
-  sel.room=next.id; sel.photoIdx=0; sel.blocks=[]; sel.start=null; sel.cleared=false
+  carScrollTarget=null; carScrollLockUntil=0; sel.room=next.id; sel.photoIdx=0; sel.blocks=[]; sel.start=null; sel.cleared=false
   updateUI(true)
   warmRoomGallery(next)
 }
@@ -1164,6 +1153,17 @@ function updateUI(autoPickSlot=false){
   const pWrap=$('#pickedWrap'), pTag=$('#pickedTag')
   if(pWrap)pWrap.hidden=!daySum
   if(pTag&&daySum)pTag.textContent=daySum.tag
+  const prevDay=findStepDate(-1), nextDay=findStepDate(1)
+  const rawDayLbl=sel.date===today
+    ?`Сегодня, ${shortDate(sel.date)}`
+    :sel.date===plusDay(today,1)
+      ?`Завтра, ${shortDate(sel.date)}`
+      :`${dateLabel(sel.date,{weekday:'short'}).replace(/\.$/,'')}, ${shortDate(sel.date)}`
+  const dayNavLbl=rawDayLbl?rawDayLbl[0].toUpperCase()+rawDayLbl.slice(1):shortDate(sel.date)
+  const sdPrev=$('#schedDayPrev'), sdCur=$('#schedDayCur'), sdNext=$('#schedDayNext')
+  if(sdPrev)sdPrev.disabled=!prevDay
+  if(sdNext)sdNext.disabled=!nextDay
+  if(sdCur)sdCur.textContent=dayNavLbl
   const sBody=$('#schedBody')
   if(sBody)sBody.innerHTML=renderCinemaScheduleHTML(r,avail)
 
@@ -1455,7 +1455,7 @@ async function load(paint=true){
 
 onAction(async(act,btn,event)=>{
   const {value,room,step,delta,id,dir}=btn.dataset
-  if(act==='pickRoom'){haptic('light');sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
+  if(act==='pickRoom'){haptic('light');carScrollTarget=null;carScrollLockUntil=0;sel.room=room;sel.photoIdx=0;sel.blocks=[];sel.start=null;sel.cleared=false;updateUI(true);warmRoomGallery(activeRoom());return}
   if(act==='photoStep'){swipeSuppressClick=Date.now()+280;return stepPhoto(Number(dir||1))}
   if(act==='stepDay')return stepScheduleDay(Number(dir||1))
   if(act==='pickDay'){
@@ -1675,20 +1675,10 @@ function warmRoomGallery(rm){
 }
 let warmed=false
 function warmSiblingPosters(){
-  if(warmed||!data)return
-  warmed=true
-  const cur=activeRoom()
-  const enabled=data.config.rooms.filter(r=>r.enabled)
-  const queue=[]
-  if(cur)for(const sl of roomGallery(cur))queue.push(img(sl))
-  for(const rm of enabled)if(rm.id!==cur?.id){const f=roomGallery(rm)[0];if(f)queue.push(img(f))}
-  for(const rm of enabled)if(rm.id!==cur?.id){for(const sl of roomGallery(rm).slice(1))queue.push(img(sl))}
-  const runBatch=async idx=>{
-    if(idx>=queue.length)return
-    await Promise.all(queue.slice(idx,idx+3).map(preloadImg))
-    setTimeout(()=>runBatch(idx+3),40)
+  const rooms=data?.config?.rooms?.filter(r=>r.enabled)||[]
+  for(const rm of rooms){
+    for(const sl of roomGallery(rm))if(sl)preloadImg(img(sl))
   }
-  runBatch(0)
 }
 function checkHashShortcut(){
   const tgProf=consumeTgAuthHash()

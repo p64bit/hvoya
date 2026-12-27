@@ -810,3 +810,315 @@ html.menuOpen body{overflow:hidden}
   .locActs{grid-template-columns:1fr}
   .ymapWrap{height:208px}
 }
+
+/* === V30 APPLE MINIMALISM & ZERO-VOID GRID === */
+.galNav,.carArrow,.schedDayBtn,.detailNav{
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:pointer;
+}
+
+/* Calm surface elevation, remove box-inside-box clutter */
+.paneBlock{
+  border-radius:20px;
+  padding:16px;
+  gap:12px;
+  border:1px solid rgba(0,0,0,.06);
+  box-shadow:none;
+}
+[data-theme="dark"] .paneBlock{
+  background:#141417;
+  border-color:rgba(255,255,255,.06);
+}
+.stepNum{display:none}
+.blockHead{min-height:28px;gap:10px}
+.blockHead h2{font:600 16px/1.2 Onest,sans-serif;letter-spacing:-.02em}
+
+/* Guests & Duration balanced full-width row */
+.ctrlBox{
+  border:none;
+  background:rgba(0,0,0,.035);
+  border-radius:14px;
+  padding:8px 10px;
+}
+[data-theme="dark"] .ctrlBox{background:rgba(255,255,255,.045)}
+.durPills{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:6px;
+  width:100%;
+}
+.durBtn{
+  width:100%;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  font-weight:550;
+}
+.durBtn:hover:not(:disabled){background:rgba(0,0,0,.05)}
+[data-theme="dark"] .durBtn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.durBtn.on{background:var(--cta-bg);color:var(--cta-ink);border-color:transparent}
+
+/* Date carousel: remove harsh green rings, clean Apple matte tiles */
+.dateCarousel button{
+  border:1px solid transparent!important;
+  background:rgba(0,0,0,.035);
+  border-radius:12px;
+}
+[data-theme="dark"] .dateCarousel button{
+  background:rgba(255,255,255,.045);
+}
+.dateCarousel button.on{
+  background:var(--cta-bg)!important;
+  color:var(--cta-ink)!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.18);
+}
+.carArrow,.carCalBtn{
+  border:none;
+  background:rgba(0,0,0,.04);
+  border-radius:12px;
+}
+[data-theme="dark"] .carArrow,[data-theme="dark"] .carCalBtn{
+  background:rgba(255,255,255,.05);
+}
+
+/* Borderless Apple day switcher */
+.schedDayBar{
+  padding:0;
+  border:none;
+  background:transparent!important;
+  gap:8px;
+}
+.schedDayBtn{
+  width:34px;height:34px;
+  border-radius:50%;
+  border:none;
+  background:rgba(0,0,0,.045);
+  color:var(--ink);
+  display:grid;place-items:center;
+  transition:background .15s,opacity .15s,transform .12s;
+}
+[data-theme="dark"] .schedDayBtn{background:rgba(255,255,255,.06)}
+.schedDayBtn:hover:not(:disabled){background:rgba(0,0,0,.09)}
+[data-theme="dark"] .schedDayBtn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.schedDayBtn:active:not(:disabled){transform:scale(.92)}
+.schedDayBtn:disabled{opacity:.24;cursor:default}
+.schedDayCur{
+  flex:1;
+  font:600 15px/1.2 Onest,sans-serif;
+  letter-spacing:-.015em;
+  color:var(--ink);
+  padding:6px 10px;
+  border-radius:10px;
+}
+.schedDayCur:hover{background:rgba(0,0,0,.04)}
+[data-theme="dark"] .schedDayCur:hover{background:rgba(255,255,255,.05)}
+
+/* Quiet single-line rate + all-day link */
+.schedHead{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:24px;
+}
+.rateQuiet{
+  font-size:13px;
+  color:var(--smoke);
+  font-variant-numeric:tabular-nums;
+}
+.rateQuiet b{color:var(--ink);font-weight:600}
+.allDayBtn{
+  border:none!important;
+  background:transparent!important;
+  padding:4px 8px;
+  min-height:28px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:560;
+  color:var(--accent);
+}
+.allDayBtn:hover{background:rgba(169,132,86,.12)!important}
+.allDayBtn.on{background:rgba(169,132,86,.18)!important;color:var(--ink)!important}
+
+/* Apple-minimalist Time Grid: ZERO stripes, ZERO strikethrough, ZERO dashed lines */
+.schedGrid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+.slotCell{
+  min-height:46px;
+  padding:8px 4px;
+  border-radius:12px;
+  border:1px solid transparent!important;
+  background:rgba(0,0,0,.04);
+  background-image:none!important;
+  color:var(--ink);
+  box-shadow:none!important;
+  transition:background .15s,color .15s,opacity .15s,transform .12s;
+}
+[data-theme="dark"] .slotCell{
+  background:rgba(255,255,255,.06);
+}
+.slotCell b{
+  font-size:14.5px;
+  font-weight:560;
+  letter-spacing:-.01em;
+  text-decoration:none!important;
+}
+.slotCell em{display:none!important}
+.slotCell.isFree:hover,.slotCell.isExtend:hover{
+  background:rgba(0,0,0,.09);
+}
+[data-theme="dark"] .slotCell.isFree:hover,[data-theme="dark"] .slotCell.isExtend:hover{
+  background:rgba(255,255,255,.12);
+}
+.slotCell.isPicked{
+  background:#141417!important;
+  color:#FFFFFF!important;
+}
+[data-theme="dark"] .slotCell.isPicked{
+  background:#F5F5F7!important;
+  color:#0B0B0D!important;
+}
+.slotCell.isPicked b{font-weight:650}
+.slotCell.isBusy,.slotCell.isClean,.slotCell.isMuted{
+  opacity:.22!important;
+  background:rgba(0,0,0,.025)!important;
+  background-image:none!important;
+  color:var(--ink)!important;
+  cursor:default;
+}
+[data-theme="dark"] .slotCell.isBusy,[data-theme="dark"] .slotCell.isClean,[data-theme="dark"] .slotCell.isMuted{
+  background:rgba(255,255,255,.025)!important;
+}
+.slotCell.isBusy b,.slotCell.isClean b,.slotCell.isMuted b{
+  text-decoration:none!important;
+}
+
+/* Add-ons: Balanced 2-column CSS Grid (ZERO empty space on the right!) */
+.extraStrip{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.exPill{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:6px;
+  width:100%;
+  min-height:62px;
+  padding:11px 12px;
+  border-radius:14px;
+  border:1px solid transparent;
+  background:rgba(0,0,0,.04);
+  text-align:left;
+}
+[data-theme="dark"] .exPill{
+  background:rgba(255,255,255,.055);
+}
+.exPill:hover{background:rgba(0,0,0,.075)}
+[data-theme="dark"] .exPill:hover{background:rgba(255,255,255,.09)}
+.exPill .exTitle{
+  font-size:14px;
+  font-weight:580;
+  color:var(--ink);
+  line-height:1.2;
+}
+.exPill .exSub{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  gap:6px;
+}
+.exPill em{
+  font-size:13px;
+  font-weight:520;
+  color:var(--smoke);
+}
+[data-theme="dark"] .exPill em{color:rgba(245,245,247,.62)}
+.exPill.on{
+  background:#141417!important;
+  border-color:transparent!important;
+  color:#FFFFFF!important;
+  box-shadow:none!important;
+}
+.exPill.on .exTitle{color:#FFFFFF!important}
+.exPill.on em{color:rgba(255,255,255,.72)!important}
+[data-theme="dark"] .exPill.on{
+  background:#F5F5F7!important;
+  color:#0B0B0D!important;
+}
+[data-theme="dark"] .exPill.on .exTitle{color:#0B0B0D!important}
+[data-theme="dark"] .exPill.on em{color:rgba(11,11,13,.68)!important}
+.exAddPlus{
+  width:22px;height:22px;border-radius:50%;
+  display:grid;place-items:center;
+  background:rgba(0,0,0,.06);
+  color:var(--ink);
+  font-size:14px;font-weight:600;line-height:1;
+}
+[data-theme="dark"] .exAddPlus{background:rgba(255,255,255,.1);color:#F5F5F7}
+.exQtyPill{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  min-height:62px;
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid transparent;
+  background:#141417;
+  color:#FFFFFF;
+  box-shadow:none;
+}
+[data-theme="dark"] .exQtyPill{
+  background:#F5F5F7;
+  color:#0B0B0D;
+}
+.exQtyInfo{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:6px;
+  width:100%;
+}
+.exQtyInfo b{font-size:14px;font-weight:620;line-height:1.2}
+.exQtyInfo em{font-style:normal;font-size:12.5px;opacity:.72;font-variant-numeric:tabular-nums}
+.exQtyCtrl{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  width:100%;
+}
+.exQtyBtn{
+  width:26px;height:26px;border-radius:50%;
+  border:none;
+  background:rgba(255,255,255,.14);
+  color:inherit;
+  display:grid;place-items:center;
+}
+[data-theme="dark"] .exQtyBtn{background:rgba(0,0,0,.1)}
+.exQtyNum{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* Map action buttons: equal 2-column width */
+.mapActs{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.mapActs a{
+  width:100%;
+  justify-content:center;
+  border-radius:12px;
+}
+
+@media(max-width:520px){
+  .paneBlock{padding:14px;border-radius:18px;gap:11px}
+  .schedGrid{gap:7px}
+  .slotCell{min-height:44px}
+}
