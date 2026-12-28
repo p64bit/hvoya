@@ -1,0 +1,127 @@
+{
+  "name": "Баня на воде Фьёрд",
+  "headline": "Бани на дровах · Москва",
+  "logo": "./clubs/banya-na-vode-ferd-krasnogorsk/logo.webp",
+  "clubPhoto": "./clubs/banya-na-vode-ferd-krasnogorsk/photo-09.webp",
+  "address": "Москва, Одинцовская улица, 1В",
+  "phone": "+79847048027",
+  "vk": "",
+  "map": "https://yandex.ru/maps/org/103955572539/",
+  "coords": [
+    55.786804,
+    37.406405
+  ],
+  "about": "Режим работы: ежедневно, 07:00–02:00. Рейтинг 5.0 на Яндекс Картах (63 оценок).",
+  "locationNote": "Москва, Одинцовская улица, 1В · рейтинг 5.0 (63 оценок на Яндекс Картах).",
+  "timezone": "Europe/Moscow",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 9,
+  "close": 24,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "fjord-main",
+      "name": "Баня на воде Фьёрд",
+      "enabled": true,
+      "photo": "./clubs/banya-na-vode-ferd-krasnogorsk/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Баня на воде Фьёрд» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 6,
+      "included": 6,
+      "extraGuest": 1000,
+      "min": 3,
+      "weekMin": 3,
+      "weekday": 5000,
+      "eveningRate": 5000,
+      "weekend": 7000,
+      "allowsHot": false,
+      "gallery": [
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-01.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-02.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-03.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-04.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-05.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-06.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-07.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-08.webp",
+        "./clubs/banya-na-vode-ferd-krasnogorsk/photo-09.webp"
+      ],
+      "desc": "Отдельная плавучая баня на дровах на Москве-реке у Серебряного бора. Панорамные окна с видом на воду и лес, парная на дровах, прорубь и зона отдыха до 6 гостей."
+    }
+  ],
+  "extras": [
+    {
+      "id": "venik-dub",
+      "name": "Веник дубовый",
+      "price": 950,
+      "unit": "шт"
+    },
+    {
+      "id": "parenie-legkiy",
+      "name": "Парение «Лёгкий пар» (3 ч, 2-4 чел.)",
+      "price": 10000,
+      "unit": "программа"
+    },
+    {
+      "id": "parenie-glubokoe",
+      "name": "Парение «Глубокое расслабление» (3 ч, 2-4 чел.)",
+      "price": 16000,
+      "unit": "программа"
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 5.0,
+    "count": 63,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "KoshkinPV",
+        "room": "Баня на воде Фьёрд",
+        "rating": 5,
+        "text": "Искали баню для семейного отдыха с детьми · и не прогадали. Внутри очень чисто, чувствуется, что за помещением следят. Парная прогревается быстро, но при этом не «сушит» воздух, дышится легко. Есть просторная комната отдыха, где дети могли поиграть, "
+      },
+      {
+        "author": "анна з.",
+        "room": "Баня на воде Фьёрд",
+        "rating": 5,
+        "text": "Идеальное место для качественно отдыха! Очень понравился роскошный вид из бани с панорамными окнами на реку с лесом - это просто вау 😍 Качество бани превзошло ожидания: парение было без духоты, с идеальным балансом температуры и влажности, а атмосфер"
+      },
+      {
+        "author": "Эва-Мария Матвеева",
+        "room": "Баня на воде Фьёрд",
+        "rating": 5,
+        "text": "Была много наслышана об этой бане на воде, и вчера впервые наконец-то посетила. Осталась в восторге ! Баня так удачно расположена, что складывается впечатление, будто ты совсем не в городе, но где-то в дикой Норвегии… Смотреть на золотые деревья и ре"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Баня на воде Фьёрд». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@fjerdbanya",
+    "managerPhone": "+79847048027",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}
