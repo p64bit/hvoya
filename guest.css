@@ -1114,9 +1114,12 @@ html.menuOpen body{overflow:hidden}
 .exQtyPill{
   display:flex;
   flex-direction:column;
+  align-items:stretch;
   justify-content:space-between;
   gap:8px;
   width:100%;
+  min-width:0;
+  overflow:hidden;
   min-height:66px;
   padding:10px 12px;
   border-radius:14px;
@@ -1132,12 +1135,19 @@ html.menuOpen body{overflow:hidden}
 }
 .exQtyInfo{
   display:flex;
-  align-items:baseline;
-  justify-content:space-between;
-  gap:6px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:4px;
+  width:100%;
+  min-width:0;
+}
+.exQtyInfo b{
+  font-size:14px;font-weight:600;line-height:1.22;color:inherit;
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;word-break:break-word;
   width:100%;
 }
-.exQtyInfo b{font-size:14px;font-weight:600;line-height:1.2;color:inherit}
 .exQtyInfo em{font-style:normal;font-size:13px;font-weight:560;color:#8A6130;font-variant-numeric:tabular-nums}
 [data-theme="dark"] .exQtyInfo em{color:#E7C48B!important}
 .exQtyCtrl{

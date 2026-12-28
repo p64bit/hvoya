@@ -1086,6 +1086,12 @@ function updateUI(autoPickSlot=false){
   // 2. Swipeable Bath Photo Cards carousel (zero-flicker cached DOM + pure horizontal centering)
   const rTabs=$('#roomTabs')
   if(rTabs){
+    if(rooms.length<=1){
+      rTabs.hidden=true
+      if(rTabs.children.length)rTabs.innerHTML=''
+      lastRoomsKey='single'
+    }else{
+      rTabs.hidden=false
     const rKey=rooms.map(rm=>`${rm.id}|${rm.name}|${rm.capacity}|${least(rm)}|${roomGallery(rm)[0]||rm.photo}`).join(';')+'|'+data.version
     if(rKey!==lastRoomsKey||!rTabs.children.length){
       const prevScroll=rTabs.scrollLeft
@@ -1107,6 +1113,7 @@ function updateUI(autoPickSlot=false){
     if(activeCard&&rTabs.scrollWidth>rTabs.clientWidth+2){
       const targetLeft=Math.max(0,activeCard.offsetLeft-(rTabs.clientWidth-activeCard.offsetWidth)/2)
       if(Math.abs(rTabs.scrollLeft-targetLeft)>4)rTabs.scrollTo({left:targetLeft,behavior:'smooth'})
+    }
     }
   }
   syncRoomMedia(r,minD)
