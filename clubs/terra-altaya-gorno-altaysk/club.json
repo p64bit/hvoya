@@ -1,0 +1,154 @@
+{
+  "name": "Терра Алтая",
+  "headline": "Бани на дровах · Горно-Алтайск",
+  "logo": "./clubs/terra-altaya-gorno-altaysk/logo.webp",
+  "clubPhoto": "./clubs/terra-altaya-gorno-altaysk/photo-09.webp",
+  "address": "Алтайский район, Айский сельсовет, территория Урочище Черемшанка, 80",
+  "phone": "+78002223960",
+  "vk": "http://vk.ru/terraaltaya",
+  "map": "https://yandex.ru/maps/org/1776939255/",
+  "coords": [
+    52.000435,
+    85.859457
+  ],
+  "about": "Режим работы: ежедневно, 08:00–23:00. Рейтинг 4.5 на Яндекс Картах (35 оценок).",
+  "locationNote": "Алтайский район, Айский сельсовет, территория Урочище Черемшанка, 80 · рейтинг 4.5 (35 оценок на Яндекс Картах).",
+  "timezone": "Europe/Moscow",
+  "lead": 60,
+  "clean": 30,
+  "hotLead": 120,
+  "horizon": 60,
+  "evening": 17,
+  "open": 8,
+  "close": 23,
+  "closedDays": [],
+  "specialDays": [],
+  "rooms": [
+    {
+      "id": "main",
+      "name": "Основной зал",
+      "enabled": true,
+      "photo": "./clubs/terra-altaya-gorno-altaysk/photo-01.webp",
+      "tour": false,
+      "description": "Уютный зал «Терра Алтая» с парной, зоной отдыха и всем необходимым к вашему визиту.",
+      "feature": "Русская парная на дровах",
+      "features": [
+        "Парная на дровах",
+        "Комната отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 6,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 2,
+      "weekday": 2500,
+      "eveningRate": 3000,
+      "weekend": 3500,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/terra-altaya-gorno-altaysk/photo-01.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-02.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-03.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-04.webp"
+      ]
+    },
+    {
+      "id": "large",
+      "name": "Большой зал",
+      "enabled": true,
+      "photo": "./clubs/terra-altaya-gorno-altaysk/photo-05.webp",
+      "tour": false,
+      "description": "Просторный зал «Терра Алтая» для компании до 8 гостей.",
+      "feature": "До 8 гостей",
+      "features": [
+        "Парная на дровах",
+        "Зона отдыха",
+        "Парковка",
+        "Wi-Fi"
+      ],
+      "capacity": 8,
+      "included": 8,
+      "extraGuest": 300,
+      "min": 2,
+      "weekMin": 3,
+      "weekday": 3000,
+      "eveningRate": 3500,
+      "weekend": 3500,
+      "allowsHot": true,
+      "gallery": [
+        "./clubs/terra-altaya-gorno-altaysk/photo-05.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-06.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-07.webp",
+        "./clubs/terra-altaya-gorno-altaysk/photo-08.webp"
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "hot",
+      "title": "Чан / купель",
+      "detail": "Подготовим к началу вашего сеанса.",
+      "price": 3000,
+      "max": 1
+    },
+    {
+      "id": "broom",
+      "title": "Дубовый веник",
+      "detail": "Запарим к началу сеанса.",
+      "price": 450,
+      "max": 10
+    },
+    {
+      "id": "robe",
+      "title": "Махровый халат",
+      "detail": "Аренда на время визита.",
+      "price": 350,
+      "max": 10
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "code": "PERVY",
+    "percent": 10,
+    "label": "Скидка 10% на первый визит"
+  },
+  "reviews": {
+    "enabled": true,
+    "rating": 4.5,
+    "count": 35,
+    "source": "Яндекс Карты",
+    "items": [
+      {
+        "author": "Константин Петров",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Отдыхали семьёй по пантовой путевке,понравилось все.Еда очень вкусная,порции большие,за 6 дней меню разнообразное,проживание было в зеркальной сфере и потом ещё в куполе,есть все необходимое-микроволновка,чайник,кухонные принадлежности,полотенца,гель"
+      },
+      {
+        "author": "Дарья Ярошук",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "Начну с того, что база отдыха находится на другом берегу Катуни, нежели в основном пролегает маршрут любителей горного. Ехать стоит через поворот на Платово, там положена новая грунтовая дорога и проблем в пути не возникает. Есть ещё возможность прое"
+      },
+      {
+        "author": "Nataliy Lygina",
+        "room": "Основной зал",
+        "rating": 5,
+        "text": "От всей души благодарим команду Терра Алтая за потрясающий отдых! С самого первого дня чувствовалась невероятная забота. Руководители проекта создали потрясающую атмосферу, а весь персонал был невероятно вежлив отзывчив и внимателен. Отдельное спасиб"
+      }
+    ]
+  },
+  "assistant": {
+    "greeting": "Здравствуйте! Это помощник «Терра Алтая». Помогу выбрать зал, свободные часы и посчитать стоимость.",
+    "managerTelegram": "@terra_altaya",
+    "managerPhone": "+78002223960",
+    "suggestions": [
+      "Завтра вечером на четверых",
+      "Сколько стоит час?",
+      "Как вас найти?"
+    ],
+    "blocks": []
+  }
+}
