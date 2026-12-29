@@ -1,3 +1,3 @@
-import {initDemoApi} from './demo-api.mjs?v=1798532909641'
+import {initDemoApi} from './demo-api.mjs?v=1798533769107'
 await initDemoApi()
-await import('./guest.mjs?v=1798532909641')
+await import('./guest.mjs?v=1798533769107')
