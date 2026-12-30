@@ -247,6 +247,7 @@
   .deskOnlyBtn,.deskDetails,.deskBookBar{display:none!important}
   .bookShell{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 0 18px}
   .schedPane,.roomPane{gap:10px}
+  .schedPane{position:static;top:auto}
   .roomVisual{aspect-ratio:16/8.2}
   .roomOverlay h1{font-size:21px}
   .roomOverlay p{font-size:12px}
